@@ -16,7 +16,7 @@ const SYMBOLS = ["XAU/USD", "EUR/USD", "BTC/USD"];
 
 export default function PlatformsSection() {
   const prices = useLivePrices(SYMBOLS);
-  const [symbol, setSymbol] = useState(SYMBOLS[0]);
+  const [symbol, setSymbol] = useState("BTC/USD");
   const instrument = getInstrument(symbol);
 
   return (

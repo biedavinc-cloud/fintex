@@ -47,6 +47,8 @@ export default function PriceChart({ instrument, price, height = "clamp(240px, 4
   const min = live.length ? Math.min(...live.map((candle) => candle.low), price || Infinity) : (price || 1) * 0.999;
   const span = max - min || 1;
   const slot = W / Math.max(live.length, 1);
+  // The live-price marker only exists with a quote and history to place it against.
+  const showPrice = live.length > 0 && Number.isFinite(Number(price)) && price > 0;
   const bodyW = Math.max(slot * 0.58, 1.6);
   const yOf = (value) => CHART_BOTTOM - ((value - min) / span) * (CHART_BOTTOM - TOP);
   const change = quote?.change_pct ?? 0;
@@ -127,7 +129,7 @@ export default function PriceChart({ instrument, price, height = "clamp(240px, 4
         </div>
       </div>
 
-      <div className="relative flex">
+      <div className="relative flex overflow-hidden">
         <div className="relative min-w-0 flex-1">
           {!live.length && (
             <div className="absolute inset-0 z-10 grid place-items-center text-[11px] text-[#6B7280]">
@@ -167,16 +169,18 @@ export default function PriceChart({ instrument, price, height = "clamp(240px, 4
               <path d={maPath} fill="none" stroke="#60A5FA" strokeWidth="1.2" opacity="0.85" strokeLinejoin="round" />
             )}
 
-            <line
-              x1="0"
-              y1={yOf(price)}
-              x2={W}
-              y2={yOf(price)}
-              stroke={positive ? "#10B981" : "#EF4444"}
-              strokeWidth="1"
-              strokeDasharray="4 4"
-              opacity="0.75"
-            />
+            {showPrice && (
+              <line
+                x1="0"
+                y1={yOf(price)}
+                x2={W}
+                y2={yOf(price)}
+                stroke={positive ? "#10B981" : "#EF4444"}
+                strokeWidth="1"
+                strokeDasharray="4 4"
+                opacity="0.75"
+              />
+            )}
 
             {hovered && (
               <g>
@@ -203,14 +207,16 @@ export default function PriceChart({ instrument, price, height = "clamp(240px, 4
             )}
           </svg>
 
-          <span
-            className={`tnum absolute right-0 -translate-y-1/2 px-1.5 py-0.5 text-[10px] font-semibold text-[#090D16] ${
-              positive ? "bg-[#10B981]" : "bg-[#EF4444]"
-            }`}
-            style={{ top: `${(yOf(price) / H) * 100}%` }}
-          >
-            {formatPrice(price, instrument.digits)}
-          </span>
+          {showPrice && (
+            <span
+              className={`tnum absolute right-0 -translate-y-1/2 px-1.5 py-0.5 text-[10px] font-semibold text-[#090D16] ${
+                positive ? "bg-[#10B981]" : "bg-[#EF4444]"
+              }`}
+              style={{ top: `${Math.min(100, Math.max(0, (yOf(price) / H) * 100))}%` }}
+            >
+              {formatPrice(price, instrument.digits)}
+            </span>
+          )}
 
           {hovered && (
             <div

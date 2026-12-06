@@ -19,11 +19,11 @@ import CtaBand from "@/components/site/CtaBand";
 export const Route = createFileRoute("/_site/")({
   head: () => ({
     meta: [
-      { title: "Fintex Capital · CMA Cat. 1 UAE broker" },
+      { title: "Fintex Capital · Trading CFD multi-actifs en direct" },
       {
         name: "description",
         content:
-          "Cyprus-headquartered multi-asset broker, CMA Category 1 regulated in Dubai. Trade Forex, indices, metals, energies and crypto CFDs from one login.",
+          "Tradez Forex, indices, métaux, énergies et crypto CFD en direct depuis un seul compte, sur le web et sur mobile.",
       },
     ],
   }),

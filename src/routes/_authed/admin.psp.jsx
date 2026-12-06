@@ -82,7 +82,7 @@ function VaultsPage() {
   );
 }
 
-const SOURCE_LABEL = { binance: "Binance · crypto (sans clé)", twelvedata: "Twelve Data · FX, métaux, indices, énergies" };
+const SOURCE_LABEL = { crypto: "Crypto · Binance / Kraken (sans clé)", binance: "Binance · crypto (sans clé)", twelvedata: "Twelve Data · FX, métaux, indices, énergies" };
 
 function MarketFeedPanel() {
   const [feed, setFeed] = useState(null);

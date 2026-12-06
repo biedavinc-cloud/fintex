@@ -1,6 +1,7 @@
 // Live market data for the CFD book.
 //
-//   Crypto      Binance public market data (data-api.binance.vision, no key): 24h ticker with real bid/ask.
+//   Crypto      Binance public market data (data-api.binance.vision, no key): 24h ticker with real bid/ask;
+//               Kraken public API (no key) when Binance refuses the edge location.
 //   FX, metals, Twelve Data REST (/quote, /time_series) with the API key stored in the super admin vault
 //   indices,    "twelvedata". Twelve Data's free Basic plan is for evaluation only and not licensed for
 //   energies    commercial use: production needs a paid plan (Grow covers FX, metals and commodities; US indices
@@ -13,12 +14,22 @@ import { INSTRUMENTS, getInstrument } from "@/lib/instruments";
 import { getPspCredentials, vaultReady } from "@/lib/vault.server";
 
 const BINANCE = "https://data-api.binance.vision/api/v3";
+const KRAKEN = "https://api.kraken.com/0/public";
 const TWELVE = "https://api.twelvedata.com";
 
 export const CRYPTO_REFRESH_S = 3;
 const DEFAULT_TWELVE_REFRESH_S = 20;
 
 const BINANCE_SYMBOLS = { "BTC/USD": "BTCUSDT", "ETH/USD": "ETHUSDT", "SOL/USD": "SOLUSDT", "XRP/USD": "XRPUSDT" };
+// Kraken public market data: fallback when Binance refuses the edge location (HTTP 403/451 in some regions).
+// Response keys are Kraken's internal pair names (XXBTZUSD…) or the requested altname (SOLUSD).
+const KRAKEN_PAIRS = {
+  "BTC/USD": ["XBTUSD", "XXBTZUSD"],
+  "ETH/USD": ["ETHUSD", "XETHZUSD"],
+  "SOL/USD": ["SOLUSD", "SOLUSD"],
+  "XRP/USD": ["XRPUSD", "XXRPZUSD"],
+};
+const krakenRow = (result, desk) => result?.[KRAKEN_PAIRS[desk][1]] ?? result?.[KRAKEN_PAIRS[desk][0]];
 
 // Twelve Data tickers for the desk's CFDs. Overridable from the vault (field symbol_map, JSON).
 const TWELVE_SYMBOLS = {
@@ -117,6 +128,44 @@ async function fetchBinanceQuotes() {
   return out;
 }
 
+async function fetchKrakenQuotes() {
+  const pairs = Object.values(KRAKEN_PAIRS).map(([alt]) => alt).join(",");
+  const body = await fetchJson(`${KRAKEN}/Ticker?pair=${pairs}`);
+  if (body?.error?.length) throw new Error(body.error.join(", "));
+  const out = [];
+  for (const symbol of Object.keys(KRAKEN_PAIRS)) {
+    const row = krakenRow(body.result, symbol);
+    const bid = num(row?.b?.[0]);
+    const ask = num(row?.a?.[0]);
+    const last = num(row?.c?.[0]);
+    const open = num(row?.o);
+    const mid = bid && ask ? (bid + ask) / 2 : last;
+    if (!mid) continue;
+    out.push({
+      symbol,
+      mid,
+      bid,
+      ask,
+      change_pct: open && last ? ((last - open) / open) * 100 : 0,
+      market_open: true,
+      quote_time: new Date().toISOString(),
+      source: "kraken",
+    });
+  }
+  return out;
+}
+
+// Crypto quotes: Binance first, Kraken when Binance is unavailable from this location.
+async function fetchCryptoQuotes() {
+  try {
+    const quotes = await fetchBinanceQuotes();
+    if (quotes.length) return quotes;
+  } catch (error) {
+    console.warn("market_data_binance", error?.message ?? error);
+  }
+  return fetchKrakenQuotes();
+}
+
 async function fetchTwelveQuotes(config) {
   const entries = Object.entries(config.map).filter(([desk]) => getInstrument(desk) && !isCrypto(desk));
   if (!entries.length) return [];
@@ -193,7 +242,7 @@ async function refreshSource(source, fetcher, seconds) {
 // Refreshes every stale source (in parallel). Safe to call from many requests at once.
 export async function refreshMarketData({ force = false } = {}) {
   const config = await twelveConfig();
-  const jobs = [refreshSource("binance", fetchBinanceQuotes, force ? 0 : CRYPTO_REFRESH_S)];
+  const jobs = [refreshSource("crypto", fetchCryptoQuotes, force ? 0 : CRYPTO_REFRESH_S)];
   if (config.apiKey) jobs.push(refreshSource("twelvedata", () => fetchTwelveQuotes(config), force ? 0 : config.refresh));
   await Promise.all(jobs);
 }
@@ -237,7 +286,7 @@ export async function getMarketSnapshot() {
 // A quote can be traded on if its market is open and it is recent for its source.
 function isTradable(quote, config) {
   if (!quote || !quote.market_open) return false;
-  const maxAge = quote.source === "binance" ? 20 : Math.max(90, config.refresh * 3);
+  const maxAge = quote.source === "twelvedata" ? Math.max(90, config.refresh * 3) : 20;
   return quote.age <= maxAge;
 }
 
@@ -267,12 +316,12 @@ export const getStoredQuotes = readQuotes;
 // ---- candles --------------------------------------------------------------------------------------
 
 const TIMEFRAMES = {
-  M1: { binance: "1m", twelve: "1min", ttl: 60 },
-  M5: { binance: "5m", twelve: "5min", ttl: 120 },
-  M15: { binance: "15m", twelve: "15min", ttl: 300 },
-  H1: { binance: "1h", twelve: "1h", ttl: 600 },
-  H4: { binance: "4h", twelve: "4h", ttl: 1800 },
-  D1: { binance: "1d", twelve: "1day", ttl: 3600 },
+  M1: { binance: "1m", kraken: 1, twelve: "1min", ttl: 60 },
+  M5: { binance: "5m", kraken: 5, twelve: "5min", ttl: 120 },
+  M15: { binance: "15m", kraken: 15, twelve: "15min", ttl: 300 },
+  H1: { binance: "1h", kraken: 60, twelve: "1h", ttl: 600 },
+  H4: { binance: "4h", kraken: 240, twelve: "4h", ttl: 1800 },
+  D1: { binance: "1d", kraken: 1440, twelve: "1day", ttl: 3600 },
 };
 
 export async function getCandles(symbol, timeframe, count = 72) {
@@ -285,8 +334,16 @@ export async function getCandles(symbol, timeframe, count = 72) {
   let candles = null;
   try {
     if (isCrypto(symbol)) {
-      const rows = await fetchJson(`${BINANCE}/klines?symbol=${BINANCE_SYMBOLS[symbol]}&interval=${tf.binance}&limit=${count}`);
-      candles = rows.map((r) => ({ t: Number(r[0]), o: Number(r[1]), h: Number(r[2]), l: Number(r[3]), c: Number(r[4]), v: Number(r[5]) }));
+      try {
+        const rows = await fetchJson(`${BINANCE}/klines?symbol=${BINANCE_SYMBOLS[symbol]}&interval=${tf.binance}&limit=${count}`);
+        candles = rows.map((r) => ({ t: Number(r[0]), o: Number(r[1]), h: Number(r[2]), l: Number(r[3]), c: Number(r[4]), v: Number(r[5]) }));
+      } catch {
+        const body = await fetchJson(`${KRAKEN}/OHLC?pair=${KRAKEN_PAIRS[symbol][0]}&interval=${tf.kraken}`);
+        if (body?.error?.length) throw new Error(body.error.join(", "));
+        candles = (krakenRow(body.result, symbol) ?? [])
+          .slice(-count)
+          .map((r) => ({ t: Number(r[0]) * 1000, o: Number(r[1]), h: Number(r[2]), l: Number(r[3]), c: Number(r[4]), v: Number(r[6]) }));
+      }
     } else {
       const config = await twelveConfig();
       if (config.apiKey && config.map[symbol]) {
@@ -330,12 +387,17 @@ export async function marketFeedStatus() {
   return {
     multiAssetConfigured: Boolean(config.apiKey),
     refreshSeconds: config.refresh,
-    sources: states.map((s) => ({
-      source: s.source,
-      last_attempt: new Date(s.last_attempt).toISOString(),
-      last_error: s.last_error,
-      instruments: counts.find((c) => c.source === s.source)?.n ?? 0,
-      last_quote: counts.find((c) => c.source === s.source)?.last ?? null,
-    })),
+    sources: states.map((s) => {
+      const members = counts.filter((c) => (s.source === "crypto" ? ["binance", "kraken"].includes(c.source) : c.source === s.source));
+      const last = members.map((c) => new Date(c.last).getTime()).sort((a, b) => b - a)[0];
+      return {
+        source: s.source,
+        last_attempt: new Date(s.last_attempt).toISOString(),
+        last_error: s.last_error,
+        instruments: members.reduce((sum, c) => sum + c.n, 0),
+        last_quote: last ? new Date(last).toISOString() : null,
+        providers: members.map((c) => c.source),
+      };
+    }),
   };
 }

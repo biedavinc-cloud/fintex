@@ -116,3 +116,30 @@ create table if not exists market_candles (
 -- Un seul profil et un seul compte de trading par client (évite les doublons en cas de requêtes simultanées).
 create unique index if not exists records_one_profile_uidx on records (created_by_id) where entity = 'ClientProfile';
 create unique index if not exists records_one_account_uidx on records (created_by_id) where entity = 'TradingAccount';
+
+-- Garde-fou base de données : au moins deux super administrateurs actifs doivent toujours rester.
+-- Toute rétrogradation, désactivation ou suppression qui ferait passer leur nombre sous 2 est refusée,
+-- quel que soit le chemin (application, console SQL). Le verrou consultatif sérialise les changements
+-- simultanés pour que deux retraits concurrents ne puissent pas passer ensemble.
+create or replace function protect_last_super_admins() returns trigger
+language plpgsql as $fn$
+declare
+  was_active boolean := old.role = 'admin' and old.staff_role = 'super_admin' and not old.disabled;
+  still_active boolean := tg_op = 'UPDATE' and new.role = 'admin' and new.staff_role = 'super_admin' and not new.disabled;
+  remaining int;
+begin
+  if was_active and not still_active then
+    perform pg_advisory_xact_lock(hashtext('fintex_super_admins'));
+    select count(*) into remaining from app_users
+      where role = 'admin' and staff_role = 'super_admin' and not disabled and id <> old.id;
+    if remaining < 2 then
+      raise exception 'Au moins deux super administrateurs doivent rester actifs.' using errcode = 'P0001';
+    end if;
+  end if;
+  return case when tg_op = 'DELETE' then old else new end;
+end
+$fn$;
+
+drop trigger if exists protect_last_super_admins on app_users;
+create trigger protect_last_super_admins before update or delete on app_users
+  for each row execute function protect_last_super_admins();

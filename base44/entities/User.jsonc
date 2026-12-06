@@ -1,0 +1,88 @@
+{
+  "name": "User",
+  "type": "object",
+  "properties": {
+    "role": {
+      "type": "string",
+      "description": "Built-in app role. 'admin' unlocks the back-office (all staff members use it); 'user' is a trading client.",
+      "enum": [
+        "admin",
+        "user"
+      ]
+    },
+    "staff_role": {
+      "type": "string",
+      "description": "Back-office job function, used by the super admin screens. Only meaningful when role = admin.",
+      "enum": [
+        "super_admin",
+        "admin",
+        "finance",
+        "compliance",
+        "support"
+      ],
+      "enumColors": [
+        "red",
+        "blue",
+        "green",
+        "purple",
+        "yellow"
+      ]
+    },
+    "phone": {
+      "type": "string"
+    },
+    "country": {
+      "type": "string"
+    },
+    "trading_experience": {
+      "type": "string",
+      "enum": [
+        "D\u00e9butant",
+        "Interm\u00e9diaire",
+        "Avanc\u00e9",
+        "Professionnel"
+      ]
+    },
+    "preferred_asset": {
+      "type": "string",
+      "enum": [
+        "Forex",
+        "Indices",
+        "Metals",
+        "Energies",
+        "Crypto"
+      ]
+    },
+    "risk_per_trade": {
+      "type": "number"
+    },
+    "max_daily_loss": {
+      "type": "number"
+    },
+    "default_sl_pips": {
+      "type": "number"
+    },
+    "default_tp_pips": {
+      "type": "number"
+    },
+    "notify_on_open": {
+      "type": "boolean",
+      "description": "Push a platform notification when a position opens"
+    },
+    "notify_on_close": {
+      "type": "boolean",
+      "description": "Push a platform notification when a position closes"
+    },
+    "notify_email": {
+      "type": "boolean",
+      "description": "Receive account emails from the desk"
+    },
+    "confirm_orders": {
+      "type": "boolean",
+      "description": "Ask for confirmation before submitting an order"
+    }
+  },
+  "required": [
+    "role"
+  ]
+}

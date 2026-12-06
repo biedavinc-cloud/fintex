@@ -1,0 +1,91 @@
+{
+  "name": "PriceAlert",
+  "type": "object",
+  "properties": {
+    "symbol": {
+      "type": "string"
+    },
+    "direction": {
+      "type": "string",
+      "enum": [
+        "above",
+        "below"
+      ],
+      "enumColors": [
+        "green",
+        "red"
+      ]
+    },
+    "target_price": {
+      "type": "number"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "triggered",
+        "cancelled"
+      ],
+      "default": "active",
+      "enumColors": [
+        "blue",
+        "green",
+        "gray"
+      ]
+    },
+    "triggered_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "triggered_price": {
+      "type": "number"
+    },
+    "note": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "symbol",
+    "direction",
+    "target_price",
+    "status"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

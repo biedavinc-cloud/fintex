@@ -1,0 +1,168 @@
+import { useCallback, useEffect, useState } from "react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { toast } from "sonner";
+import { Clock, Mail, MapPin, Phone } from "lucide-react";
+import { base44 } from "@/api/base44Client";
+import { useAuth } from "@/lib/AuthContext";
+import { formatDateTime } from "@/lib/format";
+import AppShell from "@/components/app/AppShell";
+import PageHeader from "@/components/app/PageHeader";
+import Panel from "@/components/app/Panel";
+import { Badge, PrimaryButton, SelectField, TextAreaField, TextField } from "@/components/app/ui";
+
+export const Route = createFileRoute("/_authed/contact-support")({
+  head: () => ({ meta: [{ title: "Contact support · Fintex Capital" }] }),
+  component: ContactPage,
+});
+
+const CATEGORIES = ["Compte", "Dépôt / Retrait", "Plateforme", "Vérification", "Trading", "Autre"];
+const PRIORITIES = [
+  { value: "low", label: "Faible" },
+  { value: "normal", label: "Normale" },
+  { value: "high", label: "Urgente" },
+];
+
+const CHANNELS = [
+  { icon: Mail, label: "E-mail", value: "support@fintexcapital.ae" },
+  { icon: Phone, label: "Téléphone", value: "+971 4 000 0000" },
+  { icon: Clock, label: "Horaires", value: "Dim – Jeu · 08:00 – 18:00 GST" },
+  { icon: MapPin, label: "Bureau", value: "Limassol, Chypre · licence CMA Dubaï 20200000258" },
+];
+
+function ContactPage() {
+  const { user } = useAuth();
+  const [form, setForm] = useState({ subject: "", category: CATEGORIES[0], priority: "normal", message: "" });
+  const [tickets, setTickets] = useState([]);
+  const [busy, setBusy] = useState(false);
+
+  const loadTickets = useCallback(async () => {
+    if (!user?.id) return;
+    const rows = await base44.entities.SupportTicket.filter(
+      { created_by_id: user.id },
+      { sort: "-created_date", limit: 4 }
+    );
+    setTickets(Array.isArray(rows) ? rows : rows.items ?? []);
+  }, [user?.id]);
+
+  useEffect(() => {
+    loadTickets().catch(() => {});
+  }, [loadTickets]);
+
+  const submit = async (event) => {
+    event.preventDefault();
+    if (form.subject.trim().length < 3 || form.message.trim().length < 10) {
+      toast.error("Renseignez un objet et un message d'au moins 10 caractères");
+      return;
+    }
+    setBusy(true);
+    try {
+      await base44.entities.SupportTicket.create({
+        subject: form.subject.trim(),
+        category: form.category,
+        priority: form.priority,
+        message: form.message.trim(),
+        status: "open",
+      });
+      setForm({ subject: "", category: CATEGORIES[0], priority: "normal", message: "" });
+      await loadTickets();
+      toast.success("Ticket envoyé au desk support");
+    } catch (error) {
+      toast.error(error?.message || "Envoi impossible");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <AppShell>
+      <PageHeader
+        eyebrow="Support"
+        title="Contacter le desk"
+        subtitle="Ouvrez un ticket : chaque demande est horodatée et suivie jusqu'à sa résolution."
+        actions={
+          <Link
+            to="/support-client"
+            className="border border-[#1F2937] px-3 py-1.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[#9CA3AF] hover:text-[#F9FAFB]"
+          >
+            Mes tickets
+          </Link>
+        }
+      />
+
+      <div className="grid gap-3 lg:grid-cols-[1.35fr_1fr]">
+        <Panel title="Nouveau ticket" subtitle="Réponse sous 4 heures ouvrées">
+          <form onSubmit={submit} className="space-y-3">
+            <TextField
+              label="Objet"
+              value={form.subject}
+              onChange={(event) => setForm({ ...form, subject: event.target.value })}
+              placeholder="Ex. dépôt USDT non crédité"
+              required
+            />
+            <div className="grid gap-3 sm:grid-cols-2">
+              <SelectField label="Catégorie" value={form.category} onChange={(event) => setForm({ ...form, category: event.target.value })}>
+                {CATEGORIES.map((category) => (
+                  <option key={category} value={category}>{category}</option>
+                ))}
+              </SelectField>
+              <SelectField label="Priorité" value={form.priority} onChange={(event) => setForm({ ...form, priority: event.target.value })}>
+                {PRIORITIES.map((priority) => (
+                  <option key={priority.value} value={priority.value}>{priority.label}</option>
+                ))}
+              </SelectField>
+            </div>
+            <TextAreaField
+              label="Message"
+              value={form.message}
+              onChange={(event) => setForm({ ...form, message: event.target.value })}
+              placeholder="Décrivez votre demande, avec la référence de l'opération concernée si applicable."
+              required
+            />
+            <PrimaryButton type="submit" disabled={busy} className="w-full">
+              {busy ? "Envoi…" : "Envoyer le ticket"}
+            </PrimaryButton>
+            <p className="text-[10px] leading-relaxed text-[#6B7280]">
+              Ne transmettez jamais vos identifiants ou votre mot de passe, même à un agent du support.
+            </p>
+          </form>
+        </Panel>
+
+        <div className="space-y-3">
+          <Panel title="Canaux directs" subtitle="Desk clientèle">
+            <div className="space-y-2.5">
+              {CHANNELS.map((channel) => (
+                <div key={channel.label} className="flex items-start gap-2.5 border-b border-[#1F2937]/60 pb-2 last:border-0 last:pb-0">
+                  <channel.icon className="mt-0.5 h-3.5 w-3.5 text-[#10B981]" />
+                  <div>
+                    <p className="text-[9px] uppercase tracking-[0.14em] text-[#6B7280]">{channel.label}</p>
+                    <p className="text-[11.5px] text-[#F9FAFB]">{channel.value}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </Panel>
+
+          <Panel title="Derniers tickets" subtitle="Suivi de vos demandes" bodyClassName="">
+            {tickets.length === 0 ? (
+              <p className="px-4 py-6 text-center text-[11px] text-[#6B7280]">Aucun ticket ouvert.</p>
+            ) : (
+              tickets.map((ticket) => (
+                <div key={ticket.id} className="border-b border-[#1F2937]/70 px-4 py-2.5 last:border-0">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="truncate text-[11.5px] font-semibold text-[#F9FAFB]">{ticket.subject}</p>
+                    <Badge tone={ticket.status === "answered" ? "up" : ticket.status === "closed" ? "neutral" : "warn"}>
+                      {ticket.status === "answered" ? "Répondu" : ticket.status === "closed" ? "Clos" : "Ouvert"}
+                    </Badge>
+                  </div>
+                  <p className="text-[9.5px] text-[#6B7280]">
+                    {ticket.category} · {formatDateTime(ticket.created_date)}
+                  </p>
+                </div>
+              ))
+            )}
+          </Panel>
+        </div>
+      </div>
+    </AppShell>
+  );
+}

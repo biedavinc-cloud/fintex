@@ -1,0 +1,166 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 219 74% 15%;
+    --card: 0 0% 100%;
+    --card-foreground: 219 74% 15%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 219 74% 15%;
+    --primary: 212 72% 34%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 210 40% 96%;
+    --secondary-foreground: 219 74% 15%;
+    --muted: 210 40% 96%;
+    --muted-foreground: 215 16% 45%;
+    --accent: 210 40% 94%;
+    --accent-foreground: 219 74% 15%;
+    --destructive: 350 80% 48%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 214 24% 89%;
+    --input: 214 24% 88%;
+    --ring: 212 72% 34%;
+    --chart-1: 212 72% 34%;
+    --chart-2: 160 84% 32%;
+    --chart-3: 30 32% 57%;
+    --chart-4: 219 74% 15%;
+    --chart-5: 350 80% 48%;
+    --radius: 0.75rem;
+    --ink: 219 74% 15%;
+    --brand: 212 72% 34%;
+    --cream: 44 33% 96%;
+    --up: 160 84% 32%;
+    --down: 350 80% 48%;
+    --gold: 30 32% 57%;
+    --navy: 219 74% 15%;
+    --cta: 356 74% 41%;
+    --cta-foreground: 0 0% 100%;
+    --font-heading: "Manrope", ui-sans-serif, system-ui, sans-serif;
+    --font-body: "Inter", ui-sans-serif, system-ui, sans-serif;
+    --font-display: "Manrope", ui-sans-serif, system-ui, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    --sidebar-background: 0 0% 98%;
+    --sidebar-foreground: 240 5.3% 26.1%;
+    --sidebar-primary: 240 5.9% 10%;
+    --sidebar-primary-foreground: 0 0% 98%;
+    --sidebar-accent: 240 4.8% 95.9%;
+    --sidebar-accent-foreground: 240 5.9% 10%;
+    --sidebar-border: 220 13% 91%;
+    --sidebar-ring: 217.2 91.2% 59.8%;
+  }
+
+  /* Night mode: same palette, inverted surfaces. Navy bands stay navy. */
+  .dark {
+    color-scheme: dark;
+    --background: 219 44% 6%;
+    --foreground: 210 35% 96%;
+    --card: 219 36% 11%;
+    --card-foreground: 210 35% 96%;
+    --popover: 219 36% 11%;
+    --popover-foreground: 210 35% 96%;
+    --primary: 210 90% 60%;
+    --primary-foreground: 219 45% 8%;
+    --secondary: 219 30% 16%;
+    --secondary-foreground: 210 35% 96%;
+    --muted: 219 30% 16%;
+    --muted-foreground: 215 20% 68%;
+    --accent: 219 30% 18%;
+    --accent-foreground: 210 35% 96%;
+    --destructive: 356 82% 60%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 219 26% 22%;
+    --input: 219 26% 24%;
+    --ring: 210 90% 60%;
+    --ink: 210 35% 96%;
+    --brand: 210 88% 58%;
+    --cream: 219 34% 9%;
+    --up: 158 62% 50%;
+    --down: 356 82% 62%;
+    --gold: 40 55% 62%;
+    --cta: 356 78% 48%;
+    --cta-foreground: 0 0% 100%;
+    --primary: 356 78% 48%;
+    --primary-foreground: 0 0% 100%;
+    --ring: 356 78% 48%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  body {
+    @apply bg-background text-foreground font-body antialiased;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-display;
+  }
+}
+
+@keyframes ticker-scroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.ticker-track {
+  display: flex;
+  width: max-content;
+  animation: ticker-scroll 60s linear infinite;
+}
+
+.ticker-track:hover {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ticker-track {
+    animation: none;
+  }
+}
+
+@keyframes float-card {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-9px);
+  }
+}
+
+.float-card {
+  animation: float-card 7s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .float-card {
+    animation: none;
+  }
+}
+
+/* Auth screens: every control is a pill (unlayered so it beats the utility radius). */
+.auth-shell button {
+  border-radius: 9999px;
+}
+
+@layer utilities {
+  .tnum {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .eyebrow {
+    @apply text-[11px] font-semibold uppercase tracking-[0.22em] text-brand;
+  }
+}

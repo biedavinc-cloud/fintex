@@ -1,0 +1,37 @@
+const STATS = [
+  { value: "AED 30M", label: "Paid-up capital" },
+  { value: "Cat. 1", label: "CMA licence tier" },
+  { value: "1:400", label: "Max leverage" },
+  { value: "1000+", label: "Tradable instruments" },
+];
+
+export default function StatsSection() {
+  return (
+    <section className="border-y border-border bg-card py-14">
+      <div className="mx-auto max-w-[1240px] px-5 lg:px-8">
+        <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
+          <div>
+            <p className="eyebrow">By the numbers</p>
+            <h2 className="mt-3 font-display text-[28px] font-extrabold tracking-[-0.025em] text-ink sm:text-[34px]">
+              Built on substance.
+            </h2>
+          </div>
+          <p className="max-w-[380px] text-[13px] leading-relaxed text-ink/50">
+            No slogans. Verifiable facts you can audit — regulator, capital, custody, scope.
+          </p>
+        </div>
+
+        <div className="mt-8 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-border bg-border lg:grid-cols-4">
+          {STATS.map((stat) => (
+            <div key={stat.label} className="bg-card px-6 py-7">
+              <p className="font-display text-[26px] font-extrabold leading-none tracking-tight text-ink sm:text-[32px]">
+                {stat.value}
+              </p>
+              <p className="mt-2 text-[11.5px] font-medium uppercase tracking-[0.12em] text-ink/45">{stat.label}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}

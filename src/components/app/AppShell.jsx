@@ -1,0 +1,260 @@
+import { useState } from "react";
+import { Link, useRouterState } from "@tanstack/react-router";
+import {
+  ArrowLeft,
+  BadgeCheck,
+  BarChart3,
+  Banknote,
+  Bell,
+  BellRing,
+  BookOpen,
+  CalendarClock,
+  CandlestickChart,
+  FileText,
+  GraduationCap,
+  HelpCircle,
+  History,
+  LayoutDashboard,
+  LayoutGrid,
+  LifeBuoy,
+  LineChart,
+  Lock,
+  LogOut,
+  Menu,
+  MessageSquare,
+  Newspaper,
+  Receipt,
+  Settings,
+  ShieldCheck,
+  UserRound,
+  Wallet,
+} from "lucide-react";
+import { useAuth } from "@/lib/AuthContext";
+import { FintexMark } from "@/components/brand/FintexLogo";
+import { useOnboarding } from "@/hooks/useOnboarding";
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+
+const STEP_HINT = {
+  profile: "complétez vos informations personnelles",
+  kyc: "transmettez votre pièce d'identité",
+  deposit: "effectuez votre premier dépôt (minimum 10 $)",
+  questionnaire: "complétez le questionnaire d'adéquation",
+};
+
+const NAV_GROUPS = [
+  {
+    label: "Pilotage",
+    items: [
+      { to: "/tableau-bord", label: "Tableau de bord", icon: LayoutDashboard },
+      { to: "/terminal", label: "Terminal", icon: CandlestickChart },
+      { to: "/portfolio", label: "Portefeuille", icon: Wallet },
+      { to: "/selection-actifs", label: "Sélection d'actifs", icon: LayoutGrid },
+    ],
+  },
+  {
+    label: "Positions",
+    items: [
+      { to: "/details-position", label: "Détails de position", icon: LineChart },
+      { to: "/historique-positions", label: "Ordres & positions", icon: History },
+      { to: "/gestion-risques", label: "Gestion des risques", icon: ShieldCheck },
+      { to: "/alertes-trading", label: "Alertes", icon: BellRing },
+    ],
+  },
+  {
+    label: "Compte",
+    items: [
+      { to: "/gestion-compte", label: "Gestion du compte", icon: UserRound },
+      { to: "/gestion-fonds", label: "Dépôts & retraits", icon: Banknote },
+      { to: "/historique-financier", label: "Historique financier", icon: Receipt },
+      { to: "/historique-transactions", label: "Transactions", icon: History },
+      { to: "/verification-kyc", label: "Vérification KYC", icon: BadgeCheck },
+      { to: "/centre-securite", label: "Sécurité", icon: Lock },
+      { to: "/parametres-trading", label: "Paramètres", icon: Settings },
+      { to: "/profil-utilisateur", label: "Profil", icon: UserRound },
+    ],
+  },
+  {
+    label: "Analyse",
+    items: [
+      { to: "/analyse-performance", label: "Performance", icon: BarChart3 },
+      { to: "/centre-notifications", label: "Notifications", icon: Bell },
+    ],
+  },
+  {
+    label: "Marchés",
+    items: [
+      { to: "/calendrier-economique", label: "Calendrier éco.", icon: CalendarClock },
+      { to: "/actualites", label: "Actualités", icon: Newspaper },
+      { to: "/education", label: "Éducation", icon: GraduationCap },
+      { to: "/blog", label: "Blog", icon: BookOpen },
+      { to: "/tableau-frais", label: "Tarifs & spreads", icon: Receipt },
+    ],
+  },
+  {
+    label: "Aide",
+    items: [
+      { to: "/faq-trading", label: "FAQ trading", icon: HelpCircle },
+      { to: "/support-client", label: "Mes tickets", icon: LifeBuoy },
+      { to: "/contact-support", label: "Contact support", icon: MessageSquare },
+      { to: "/conditions-utilisation", label: "Conditions", icon: FileText },
+    ],
+  },
+];
+
+function Brand() {
+  return (
+    <Link to="/tableau-bord" className="flex items-center gap-2">
+      <FintexMark size={26} />
+      <span className="font-display text-[16px] font-extrabold tracking-tight text-[#F9FAFB]">Fintex</span>
+      <span className="text-[8.5px] font-semibold uppercase tracking-[0.24em] text-[#6B7280]">Capital</span>
+    </Link>
+  );
+}
+
+function NavLinks({ pathname, onNavigate }) {
+  return (
+    <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
+      {NAV_GROUPS.map((group) => (
+        <div key={group.label}>
+          <p className="px-2 pb-1.5 text-[9px] font-semibold uppercase tracking-[0.2em] text-[#4B5563]">{group.label}</p>
+          <div className="space-y-0.5">
+            {group.items.map((item) => {
+              const active = pathname === item.to;
+              return (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  onClick={onNavigate}
+                  className={`flex items-center gap-2.5 px-2.5 py-2 text-[12px] transition-colors ${
+                    active
+                      ? "bg-[#182234] text-[#F9FAFB] shadow-[inset_2px_0_0_#10B981]"
+                      : "text-[#9CA3AF] hover:bg-[#151E2D] hover:text-[#F9FAFB]"
+                  }`}
+                >
+                  <item.icon className="h-3.5 w-3.5" />
+                  {item.label}
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      ))}
+    </nav>
+  );
+}
+
+function SidebarFooter({ user, tier, logout }) {
+  return (
+    <div className="border-t border-[#1F2937] px-3 py-3">
+      <div className="flex items-center justify-between">
+        <span className="text-[9px] font-semibold uppercase tracking-[0.16em] text-[#6B7280]">Compte démo</span>
+        <span className="text-[9px] font-bold uppercase tracking-[0.14em] text-[#10B981]">{tier ?? "Prime"}</span>
+      </div>
+      <p className="mt-1.5 truncate text-[10.5px] text-[#9CA3AF]">{user?.email}</p>
+      {user?.role === "admin" && (
+        <Link
+          to="/admin"
+          className="mt-2 flex items-center justify-center gap-1.5 border border-[#C8A96A]/40 px-2 py-1.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-[#C8A96A] hover:bg-[#C8A96A]/10"
+        >
+          Back-office
+        </Link>
+      )}
+      <div className="mt-2 flex items-center gap-1.5">
+        <Link
+          to="/"
+          className="flex flex-1 items-center justify-center gap-1.5 border border-[#1F2937] px-2 py-1.5 text-[10px] font-semibold text-[#9CA3AF] transition-colors hover:text-[#F9FAFB]"
+        >
+          <ArrowLeft className="h-3 w-3" /> Site
+        </Link>
+        <button
+          type="button"
+          onClick={() => logout()}
+          className="grid h-7 w-7 place-items-center border border-[#1F2937] text-[#9CA3AF] transition-colors hover:text-[#EF4444]"
+          aria-label="Déconnexion"
+        >
+          <LogOut className="h-3 w-3" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export default function AppShell({ children, tier }) {
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const { user, logout } = useAuth();
+  const { state: onboarding } = useOnboarding();
+  const [open, setOpen] = useState(false);
+
+  return (
+    <div className="min-h-screen bg-[#090D16] text-[#F9FAFB]">
+      <div className="lg:flex">
+        <aside className="sticky top-0 hidden h-screen w-[228px] shrink-0 flex-col border-r border-[#1F2937] bg-[#0B111C] lg:flex">
+          <div className="flex h-14 items-center border-b border-[#1F2937] px-4">
+            <Brand />
+          </div>
+          <NavLinks pathname={pathname} />
+          <SidebarFooter user={user} tier={tier} logout={logout} />
+        </aside>
+
+        <div className="min-w-0 flex-1">
+          <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-[#1F2937] bg-[#0B111C]/95 px-3 backdrop-blur lg:px-5">
+            <div className="flex items-center gap-2">
+              <Sheet open={open} onOpenChange={setOpen}>
+                <SheetTrigger asChild>
+                  <button
+                    type="button"
+                    className="grid h-8 w-8 place-items-center border border-[#1F2937] text-[#9CA3AF] lg:hidden"
+                    aria-label="Navigation"
+                  >
+                    <Menu className="h-4 w-4" />
+                  </button>
+                </SheetTrigger>
+                <SheetContent side="left" className="w-[268px] border-[#1F2937] bg-[#0B111C] p-0">
+                  <SheetTitle className="sr-only">Navigation Fintex</SheetTitle>
+                  <div className="flex h-full flex-col">
+                    <div className="flex h-14 shrink-0 items-center border-b border-[#1F2937] px-4">
+                      <Brand />
+                    </div>
+                    <NavLinks pathname={pathname} onNavigate={() => setOpen(false)} />
+                    <SidebarFooter user={user} tier={tier} logout={logout} />
+                  </div>
+                </SheetContent>
+              </Sheet>
+              <span className="font-display text-[13px] font-bold tracking-tight text-[#F9FAFB] lg:hidden">
+                Fintex Capital
+              </span>
+              <span className="hidden items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#6B7280] lg:flex">
+                <span className="h-1.5 w-1.5 animate-pulse bg-[#10B981]" />
+                Marchés ouverts · démo
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="border border-[#1F2937] bg-[#111827] px-2.5 py-1 text-[9.5px] font-bold uppercase tracking-[0.14em] text-[#9CA3AF]">
+                {tier ?? "Prime"}
+              </span>
+              <span className="hidden max-w-[180px] truncate text-[10.5px] text-[#6B7280] sm:block">{user?.email}</span>
+            </div>
+          </header>
+
+          {onboarding && onboarding.nextStep !== "complete" && (
+            <div className="border-b border-[#C8A96A]/30 bg-[#C8A96A]/10 px-3 py-2 lg:px-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-[10.5px] text-[#E8D8B0]">
+                  Activation du compte · {STEP_HINT[onboarding.nextStep] ?? "finalisez votre dossier"}
+                </p>
+                <Link
+                  to="/onboarding"
+                  className="text-[9.5px] font-bold uppercase tracking-[0.14em] text-[#C8A96A] hover:text-[#F9FAFB]"
+                >
+                  Reprendre l'ouverture de compte →
+                </Link>
+              </div>
+            </div>
+          )}
+
+          <main className="px-3 py-4 lg:px-5 lg:py-5">{children}</main>
+        </div>
+      </div>
+    </div>
+  );
+}

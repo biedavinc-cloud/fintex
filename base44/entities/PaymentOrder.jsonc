@@ -1,0 +1,127 @@
+{
+  "name": "PaymentOrder",
+  "type": "object",
+  "properties": {
+    "type": {
+      "type": "string",
+      "enum": [
+        "deposit",
+        "withdrawal"
+      ],
+      "enumColors": [
+        "green",
+        "red"
+      ]
+    },
+    "provider": {
+      "type": "string",
+      "enum": [
+        "izichange_usdt",
+        "usdt_trc20",
+        "payunit",
+        "paypal",
+        "bank_transfer"
+      ],
+      "enumColors": [
+        "yellow",
+        "green",
+        "blue",
+        "purple",
+        "gray"
+      ]
+    },
+    "amount": {
+      "type": "number",
+      "description": "Montant en USD (devise de la plateforme)"
+    },
+    "currency": {
+      "type": "string",
+      "default": "USD"
+    },
+    "fee": {
+      "type": "number",
+      "default": 0
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "awaiting_review",
+        "completed",
+        "rejected",
+        "cancelled"
+      ],
+      "default": "pending",
+      "enumColors": [
+        "yellow",
+        "blue",
+        "green",
+        "red",
+        "gray"
+      ]
+    },
+    "reference": {
+      "type": "string"
+    },
+    "external_ref": {
+      "type": "string",
+      "description": "Transaction hash or PSP reference supplied by the client"
+    },
+    "destination": {
+      "type": "string",
+      "description": "Payout address or account for withdrawals"
+    },
+    "instructions": {
+      "type": "string"
+    },
+    "client_name": {
+      "type": "string"
+    },
+    "client_email": {
+      "type": "string"
+    },
+    "admin_note": {
+      "type": "string"
+    },
+    "reviewed_by": {
+      "type": "string"
+    },
+    "reviewed_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "type",
+    "provider",
+    "amount",
+    "status"
+  ],
+  "rls": {
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

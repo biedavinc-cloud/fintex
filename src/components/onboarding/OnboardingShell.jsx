@@ -1,0 +1,90 @@
+import { Check, ShieldCheck } from "lucide-react";
+import FintexLogo from "@/components/brand/FintexLogo";
+
+export const ONBOARDING_STEPS = [
+  { key: "profile", label: "Profil", hint: "Identité & résidence" },
+  { key: "kyc", label: "Vérification", hint: "KYC réglementaire" },
+  { key: "deposit", label: "Dépôt", hint: "Minimum 10 USD" },
+  { key: "questionnaire", label: "Adéquation", hint: "Profil de risque" },
+];
+
+function Brand() {
+  return <FintexLogo dark size={34} to="/tableau-bord" />;
+}
+
+export default function OnboardingShell({ step, completed, onSelect, children }) {
+  const currentIndex = ONBOARDING_STEPS.findIndex((item) => item.key === step);
+
+  return (
+    <div className="min-h-screen bg-[#090D16] text-[#F9FAFB]">
+      <div className="mx-auto grid min-h-screen max-w-[1180px] lg:grid-cols-[300px_1fr]">
+        <aside className="border-b border-[#1F2937] bg-[#0B111C] px-5 py-5 lg:border-b-0 lg:border-r lg:py-8">
+          <Brand />
+          <p className="mt-1 text-[10px] uppercase tracking-[0.2em] text-[#4B5563]">Ouverture de compte</p>
+
+          <ol className="mt-7 space-y-1">
+            {ONBOARDING_STEPS.map((item, index) => {
+              const done = completed[item.key];
+              const active = item.key === step;
+              const reachable = active || done;
+              return (
+                <li key={item.key}>
+                  <button
+                    type="button"
+                    disabled={!reachable}
+                    onClick={() => reachable && onSelect(item.key)}
+                    className={`flex w-full items-center gap-3 px-2.5 py-2.5 text-left transition-colors ${
+                      active ? "bg-[#182234] shadow-[inset_2px_0_0_#10B981]" : ""
+                    } ${reachable ? "cursor-pointer" : "cursor-default opacity-60"}`}
+                  >
+                    <span
+                      className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border text-[10px] font-bold ${
+                        done
+                          ? "border-[#10B981] bg-[#10B981] text-[#06241A]"
+                          : active
+                            ? "border-[#10B981] text-[#10B981]"
+                            : "border-[#374151] text-[#6B7280]"
+                      }`}
+                    >
+                      {done ? <Check className="h-3 w-3" /> : index + 1}
+                    </span>
+                    <span className="min-w-0">
+                      <span className={`block text-[12px] font-semibold ${active ? "text-[#F9FAFB]" : "text-[#9CA3AF]"}`}>
+                        {item.label}
+                      </span>
+                      <span className="block text-[9.5px] uppercase tracking-[0.12em] text-[#4B5563]">{item.hint}</span>
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+
+          <div className="mt-8 hidden border border-[#1F2937] bg-[#111827] p-3 lg:block">
+            <p className="flex items-center gap-1.5 text-[9.5px] font-semibold uppercase tracking-[0.14em] text-[#10B981]">
+              <ShieldCheck className="h-3 w-3" /> Environnement sécurisé
+            </p>
+            <p className="mt-1.5 text-[10px] leading-relaxed text-[#6B7280]">
+              Vos documents sont chiffrés et conservés de façon privée. La vérification est effectuée par le desk
+              conformité de Fintex Capital.
+            </p>
+          </div>
+
+          <div className="mt-6 hidden lg:block">
+            <p className="text-[9px] uppercase tracking-[0.16em] text-[#4B5563]">Étape {Math.max(currentIndex + 1, 1)} sur 4</p>
+            <div className="mt-1.5 flex gap-1">
+              {ONBOARDING_STEPS.map((item, index) => (
+                <span
+                  key={item.key}
+                  className={`h-[3px] flex-1 ${index <= currentIndex ? "bg-[#10B981]" : "bg-[#1F2937]"}`}
+                />
+              ))}
+            </div>
+          </div>
+        </aside>
+
+        <main className="px-4 py-6 sm:px-6 lg:px-10 lg:py-10">{children}</main>
+      </div>
+    </div>
+  );
+}

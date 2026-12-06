@@ -1,0 +1,135 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { requireUser } from "@/lib/auth-middleware";
+import { computeNextStep, getDepositState, getProfile, loadAccount } from "@/lib/clients.server";
+import { dispatchCrmEvent } from "@/lib/crm.server";
+import { notifyUser } from "@/lib/notify.server";
+import { MIN_DEPOSIT, MIN_WITHDRAWAL } from "@/lib/psp";
+import { QUESTIONS, riskToleranceFor, scoreAnswers } from "@/lib/questionnaire";
+
+const asList = (result) => (Array.isArray(result) ? result : result?.items ?? []);
+
+export const getOnboarding = createServerFn({ method: "GET" })
+  .middleware([requireUser])
+  .handler(async ({ context }) => {
+    const base44 = context.getBase44();
+    const userId = context.user.id;
+    const profile = await getProfile(base44, userId, { create: true });
+    const account = await loadAccount(base44, userId);
+    const [docs, orders, depositState] = await Promise.all([
+      base44.entities.KycDocument.filter({ created_by_id: userId }, { sort: "-created_date", limit: 20 }),
+      base44.entities.PaymentOrder.filter({ created_by_id: userId }, { sort: "-created_date", limit: 30 }),
+      getDepositState(base44, userId),
+    ]);
+    const funded = depositState.completed >= MIN_DEPOSIT || depositState.open;
+    return {
+      profile,
+      account,
+      docs: asList(docs),
+      orders: asList(orders),
+      depositTotal: depositState.completed,
+      funded,
+      nextStep: computeNextStep(profile, funded),
+      minDeposit: MIN_DEPOSIT,
+      minWithdrawal: MIN_WITHDRAWAL,
+      user: { email: context.user.email, full_name: context.user.full_name },
+    };
+  });
+
+export const saveClientProfile = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(
+    z.object({
+      full_name: z.string().min(2).max(120),
+      phone: z.string().min(6).max(30),
+      country: z.string().min(2).max(60),
+      nationality: z.string().max(60).optional(),
+      city: z.string().max(80).optional(),
+      address: z.string().max(200).optional(),
+      postal_code: z.string().max(20).optional(),
+      date_of_birth: z.string().min(8).max(20),
+      occupation: z.string().max(80).optional(),
+      employment_status: z.string().max(40).optional(),
+      annual_income: z.string().max(40).optional(),
+      source_of_funds: z.string().max(40).optional(),
+      trading_experience: z.string().max(40).optional(),
+    })
+  )
+  .handler(async ({ data, context }) => {
+    const base44 = context.getBase44();
+    const profile = await getProfile(base44, context.user.id, { create: true });
+    const wasComplete = Boolean(profile.full_name && profile.country && profile.phone && profile.date_of_birth);
+    const updated = await base44.entities.ClientProfile.update(profile.id, {
+      ...data,
+      email: context.user.email,
+      onboarding_step: profile.kyc_status === "not_started" ? "kyc" : profile.onboarding_step,
+    });
+    if (!wasComplete) {
+      await dispatchCrmEvent(base44, "client.profile_completed", {
+        client: { email: context.user.email, name: data.full_name, country: data.country, phone: data.phone },
+      });
+    }
+    return updated;
+  });
+
+export const submitKycDocument = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(
+    z.object({
+      doc_type: z.enum(["Emirates ID", "Passeport", "Justificatif de domicile", "Autre"]),
+      file_uri: z.string().min(1).max(500),
+      file_name: z.string().min(1).max(160),
+      id_number: z.string().max(40).optional(),
+    })
+  )
+  .handler(async ({ data, context }) => {
+    const base44 = context.getBase44();
+    const profile = await getProfile(base44, context.user.id, { create: true });
+    const doc = await base44.entities.KycDocument.create({
+      doc_type: data.doc_type,
+      file_uri: data.file_uri,
+      file_name: data.file_name,
+      status: "pending",
+      uploaded_at: new Date().toISOString(),
+    });
+    await base44.entities.ClientProfile.update(profile.id, {
+      kyc_status: "pending",
+      kyc_submitted_at: new Date().toISOString(),
+      kyc_note: "",
+      id_number: data.id_number || profile.id_number,
+      onboarding_step: "deposit",
+    });
+    await dispatchCrmEvent(base44, "kyc.submitted", {
+      client: { email: context.user.email, name: profile.full_name, country: profile.country },
+      document: { type: data.doc_type, file: data.file_name },
+    });
+    await notifyUser(base44, context.user.id, {
+      title: "Document reçu",
+      message: `${data.doc_type} transmis au desk conformité. Vérification sous 24 h ouvrées.`,
+      category: "kyc",
+      severity: "info",
+      link: "/verification-kyc",
+    });
+    return doc;
+  });
+
+export const submitQuestionnaire = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.object({ answers: z.array(z.number().int().min(0).max(3)).length(QUESTIONS.length) }))
+  .handler(async ({ data, context }) => {
+    const base44 = context.getBase44();
+    const profile = await getProfile(base44, context.user.id, { create: true });
+    const score = scoreAnswers(data.answers);
+    const updated = await base44.entities.ClientProfile.update(profile.id, {
+      questionnaire_answers: JSON.stringify(data.answers),
+      questionnaire_score: score,
+      questionnaire_completed: true,
+      risk_tolerance: riskToleranceFor(score),
+      onboarding_step: "complete",
+    });
+    await dispatchCrmEvent(base44, "client.profile_completed", {
+      client: { email: context.user.email, name: profile.full_name, country: profile.country },
+      questionnaire: { score, risk: riskToleranceFor(score) },
+    });
+    return updated;
+  });

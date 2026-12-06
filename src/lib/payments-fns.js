@@ -1,0 +1,179 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { requireUser } from "@/lib/auth-middleware";
+import { getProfile, loadAccount, round2 } from "@/lib/clients.server";
+import { dispatchCrmEvent, getPlatformSettings } from "@/lib/crm.server";
+import { MIN_DEPOSIT, MIN_WITHDRAWAL, buildInstructions, providerLabel } from "@/lib/psp";
+import { bonusState } from "@/lib/wagering";
+
+const asList = (result) => (Array.isArray(result) ? result : result?.items ?? []);
+const PROVIDER = z.enum(["izichange_usdt", "usdt_trc20", "payunit", "paypal", "bank_transfer"]);
+
+const makeReference = (prefix) =>
+  `${prefix}-${Date.now().toString(36).toUpperCase()}${Math.floor(Math.random() * 900 + 100)}`;
+
+// Thresholds and welcome bonus configured by the desk (admin > Paramètres).
+export const getFundsSettings = createServerFn({ method: "GET" })
+  .middleware([requireUser])
+  .handler(async ({ context }) => {
+    const settings = await getPlatformSettings(context.getBase44());
+    return {
+      min_deposit: Number(settings?.min_deposit ?? MIN_DEPOSIT),
+      min_withdrawal: Number(settings?.min_withdrawal ?? MIN_WITHDRAWAL),
+      welcome_bonus_enabled: Boolean(settings?.welcome_bonus_enabled),
+      welcome_bonus_percent: Number(settings?.welcome_bonus_percent ?? 0),
+      bonus_type: settings?.bonus_type ?? "percent",
+      bonus_fixed: Number(settings?.bonus_fixed ?? 0),
+      bonus_rule: settings?.bonus_rule ?? "first_deposit",
+      bonus_min_deposit: Number(settings?.bonus_min_deposit ?? 0),
+      bonus_max: Number(settings?.bonus_max ?? 0),
+      bonus_wagering_multiplier: Number(settings?.bonus_wagering_multiplier ?? 1),
+      bonus_min_volume: Number(settings?.bonus_min_volume ?? 0),
+      deposit_note: settings?.deposit_note ?? "",
+      withdrawal_note: settings?.withdrawal_note ?? "",
+    };
+  });
+
+export const listMyOrders = createServerFn({ method: "GET" })
+  .middleware([requireUser])
+  .handler(async ({ context }) =>
+    asList(
+      await context
+        .getBase44()
+        .entities.PaymentOrder.filter({ created_by_id: context.user.id }, { sort: "-created_date", limit: 40 })
+    )
+  );
+
+export const createDepositOrder = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.object({ amount: z.number().min(1).max(250000), provider: PROVIDER }))
+  .handler(async ({ data, context }) => {
+    const base44 = context.getBase44();
+    const settings = await getPlatformSettings(base44);
+    const minDeposit = Number(settings?.min_deposit ?? MIN_DEPOSIT);
+    if (data.amount < minDeposit) throw new Error(`Le dépôt minimum est de ${minDeposit} USD.`);
+    const profile = await getProfile(base44, context.user.id, { create: true });
+    if (!profile || profile.kyc_status === "not_started") {
+      throw new Error("Complétez votre vérification d'identité avant d'effectuer un dépôt.");
+    }
+    const reference = makeReference("DEP");
+    const order = await base44.entities.PaymentOrder.create({
+      type: "deposit",
+      provider: data.provider,
+      amount: round2(data.amount),
+      currency: "USD",
+      status: "pending",
+      reference,
+      instructions: buildInstructions(data.provider, data.amount, reference, settings ?? {}),
+      client_name: profile.full_name,
+      client_email: context.user.email,
+    });
+    await base44.entities.Transaction.create({
+      type: "deposit",
+      amount: round2(data.amount),
+      currency: "USD",
+      method: providerLabel(data.provider),
+      status: "pending",
+      reference,
+      note: "Dépôt en attente de validation par le desk",
+    });
+    await dispatchCrmEvent(base44, "deposit.requested", {
+      client: { email: context.user.email, name: profile.full_name },
+      payment: { reference, amount: data.amount, provider: data.provider },
+    });
+    return order;
+  });
+
+export const createWithdrawalOrder = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(
+    z.object({
+      amount: z.number().min(1).max(250000),
+      provider: PROVIDER,
+      destination: z.string().min(4).max(200),
+    })
+  )
+  .handler(async ({ data, context }) => {
+    const base44 = context.getBase44();
+    const settings = await getPlatformSettings(base44);
+    const minWithdrawal = Number(settings?.min_withdrawal ?? MIN_WITHDRAWAL);
+    if (data.amount < minWithdrawal) throw new Error(`Le retrait minimum est de ${minWithdrawal} USD.`);
+    const profile = await getProfile(base44, context.user.id);
+    if (!profile || profile.kyc_status !== "approved") {
+      throw new Error("Votre vérification d'identité doit être validée avant tout retrait.");
+    }
+    const service = base44.asServiceRole;
+    const account = await loadAccount(service, context.user.id);
+    const state = bonusState(account);
+    if (state.locked && data.amount > state.available) {
+      throw new Error(
+        `$${state.bonus.toFixed(2)} de bonus reste verrouillé : ${state.traded} / ${state.required} lot(s) négocié(s). Montant retirable : $${state.available.toFixed(2)}.`
+      );
+    }
+    if (data.amount > state.available) throw new Error("Solde disponible insuffisant pour ce retrait.");
+
+    const reference = makeReference("WDR");
+    const balance = round2(account.balance - data.amount);
+    await service.entities.TradingAccount.update(account.id, { balance });
+    const order = await base44.entities.PaymentOrder.create({
+      type: "withdrawal",
+      provider: data.provider,
+      amount: round2(data.amount),
+      currency: "USD",
+      status: "pending",
+      reference,
+      destination: data.destination,
+      client_name: profile.full_name,
+      client_email: context.user.email,
+    });
+    await base44.entities.Transaction.create({
+      type: "withdrawal",
+      amount: round2(data.amount),
+      currency: "USD",
+      method: providerLabel(data.provider),
+      status: "pending",
+      reference,
+      note: "Retrait en cours de traitement",
+    });
+    await dispatchCrmEvent(base44, "withdrawal.requested", {
+      client: { email: context.user.email, name: profile.full_name },
+      payment: { reference, amount: data.amount, provider: data.provider },
+    });
+    return { order, balance };
+  });
+
+export const markOrderPaid = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.object({ orderId: z.string().min(1), externalRef: z.string().min(3).max(160) }))
+  .handler(async ({ data, context }) => {
+    const service = context.getBase44().asServiceRole;
+    const order = await service.entities.PaymentOrder.get(data.orderId);
+    if (order.created_by_id !== context.user.id) throw new Error("Opération introuvable.");
+    if (order.type !== "deposit" || order.status !== "pending") throw new Error("Cette demande ne peut plus être modifiée.");
+    return service.entities.PaymentOrder.update(order.id, {
+      status: "awaiting_review",
+      external_ref: data.externalRef,
+    });
+  });
+
+export const cancelMyOrder = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.object({ orderId: z.string().min(1) }))
+  .handler(async ({ data, context }) => {
+    const service = context.getBase44().asServiceRole;
+    const order = await service.entities.PaymentOrder.get(data.orderId);
+    if (order.created_by_id !== context.user.id) throw new Error("Opération introuvable.");
+    if (order.status !== "pending") throw new Error("Cette demande ne peut plus être annulée.");
+
+    await service.entities.PaymentOrder.update(order.id, { status: "cancelled", admin_note: "Annulé par le client" });
+    const transactions = asList(await service.entities.Transaction.filter({ reference: order.reference }));
+    if (transactions[0]) await service.entities.Transaction.update(transactions[0].id, { status: "failed" });
+
+    if (order.type === "withdrawal") {
+      const account = await loadAccount(service, context.user.id);
+      await service.entities.TradingAccount.update(account.id, {
+        balance: round2(account.balance + order.amount),
+      });
+    }
+    return { cancelled: true };
+  });

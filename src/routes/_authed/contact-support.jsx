@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { Clock, Mail, MapPin, Phone } from "lucide-react";
-import { base44 } from "@/api/base44Client";
+import { db } from "@/api/client";
 import { useAuth } from "@/lib/AuthContext";
 import { formatDateTime } from "@/lib/format";
 import AppShell from "@/components/app/AppShell";
@@ -37,7 +37,7 @@ function ContactPage() {
 
   const loadTickets = useCallback(async () => {
     if (!user?.id) return;
-    const rows = await base44.entities.SupportTicket.filter(
+    const rows = await db.entities.SupportTicket.filter(
       { created_by_id: user.id },
       { sort: "-created_date", limit: 4 }
     );
@@ -56,7 +56,7 @@ function ContactPage() {
     }
     setBusy(true);
     try {
-      await base44.entities.SupportTicket.create({
+      await db.entities.SupportTicket.create({
         subject: form.subject.trim(),
         category: form.category,
         priority: form.priority,

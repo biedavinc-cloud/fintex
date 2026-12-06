@@ -1,60 +1,69 @@
-import { createClientFromRequest, getAccessToken } from "@base44/sdk";
 import { createMiddleware } from "@tanstack/react-start";
 import { getRequest, setResponseStatus } from "@tanstack/react-start/server";
 
-// Both middlewares hand handlers the same lazy `context.getBase44()`: a
-// function, not the client, because the client needs the platform headers and
-// a handler that never touches Base44 must still answer without them. The
-// platform sets those headers on every request that reaches the server; a
-// visitor's Authorization header makes the client act as that visitor.
-const withGetBase44 = (next, request = getRequest()) => {
-  let client;
-  return next({ context: { getBase44: () => (client ??= createClientFromRequest(request)) } });
+// Server-only modules are loaded lazily so this file stays importable from the browser bundle
+// (server functions reference it, and their client stubs keep the import).
+const loadServer = () => Promise.all([import("@/lib/auth.server"), import("@/lib/entities.server")]);
+
+// Every server function and server route gets `context.getDb()`: a data store acting as the visitor
+// (entity access rules apply), with `.asServiceRole` for trusted server-side work.
+async function buildContext(request) {
+  const [{ getSessionUser }, { createStore }] = await loadServer();
+  const user = await getSessionUser(request);
+  const store = createStore({ user });
+  return { getDb: () => store, sessionUser: user };
+}
+
+// Cross-site request guard: a mutating request from another origin is refused, on top of SameSite cookies.
+function sameOrigin(request) {
+  if (["GET", "HEAD", "OPTIONS"].includes(request.method)) return true;
+  const origin = request.headers.get("origin");
+  if (!origin) return true;
+  try {
+    return new URL(origin).host === new URL(request.url).host;
+  } catch {
+    return false;
+  }
+}
+
+export const dbFunctionMiddleware = createMiddleware({ type: "function" }).server(async ({ next }) => {
+  const request = getRequest();
+  return next({ context: await buildContext(request) });
+});
+
+// Page and route requests stay lazy: a public page never touches the database.
+export const dbRequestMiddleware = createMiddleware({ type: "request" }).server(async ({ next, request }) => {
+  if (!sameOrigin(request)) return new Response("Origine refusée", { status: 403 });
+  let pending;
+  return next({ context: { getRequestContext: () => (pending ??= buildContext(request)) } });
+});
+
+const unauthorized = () => {
+  setResponseStatus(401);
+  return Object.assign(new Error("Connexion requise"), { status: 401, code: "UNAUTHORIZED" });
 };
 
-// Applied to every server function by src/start.js: sends the visitor's Base44
-// access token with the call so `context.getBase44()` acts as the visitor (entity
-// access rules apply). Anonymous visitors send nothing and get an anonymous client.
-export const authMiddleware = createMiddleware({ type: "function" })
-  .client(async ({ next }) => {
-    const token = typeof window === "undefined" ? null : getAccessToken();
-    return next({ headers: token ? { Authorization: `Bearer ${token}` } : {} });
-  })
-  .server(({ next }) => withGetBase44(next));
-
-// Applied to every request by src/start.js, so a server route handler
-// (`server.handlers`) receives the same `context.getBase44()` as a server function.
-export const base44RequestMiddleware = createMiddleware({ type: "request" }).server(({ next, request }) =>
-  withGetBase44(next, request),
-);
-
-// Only an auth rejection means "not signed in"; outages and rate limits propagate as themselves.
-const currentUser = (context) =>
-  context
-    .getBase44()
-    .auth.me()
-    .catch((error) => {
-      if (error?.status === 401 || error?.status === 403) return null;
-      throw error;
-    });
-
-// Neither middleware authenticates anyone. Add this to a server function that
-// needs a signed-in caller; it rejects anonymous callers and sets `context.user`:
-//   createServerFn().middleware([requireUser]).handler(({ context }) => context.user.id)
+// Add to a server function that needs a signed-in caller; it sets `context.user`.
 export const requireUser = createMiddleware({ type: "function" }).server(async ({ next, context }) => {
-  const user = await currentUser(context);
-  if (!user) {
-    setResponseStatus(401);
-    throw Object.assign(new Error("Unauthorized"), { status: 401, code: "UNAUTHORIZED" });
+  const user = context.sessionUser;
+  if (!user) throw unauthorized();
+  return next({ context: { user } });
+});
+
+// Back-office only (role admin). Fine-grained staff roles are checked in the handler.
+export const requireAdmin = createMiddleware({ type: "function" }).server(async ({ next, context }) => {
+  const user = context.sessionUser;
+  if (!user) throw unauthorized();
+  if (user.role !== "admin") {
+    setResponseStatus(403);
+    throw Object.assign(new Error("Accès réservé aux administrateurs"), { status: 403 });
   }
   return next({ context: { user } });
 });
 
-// The same for a server route: `server: { middleware: [requireUserRoute], handlers }` answers
-// anonymous callers with 401 and sets `context.user`. Only on src/routes/api/* files: a route's
-// middleware also runs for every route under it, and page navigations carry no token.
+// The same for a server route (src/routes/api/*): answers anonymous callers with 401.
 export const requireUserRoute = createMiddleware({ type: "request" }).server(async ({ next, context }) => {
-  const user = await currentUser(context);
-  if (!user) return Response.json({ error: "Unauthorized" }, { status: 401 });
-  return next({ context: { user } });
+  const { sessionUser, getDb } = await context.getRequestContext();
+  if (!sessionUser) return Response.json({ error: "Connexion requise" }, { status: 401 });
+  return next({ context: { user: sessionUser, getDb } });
 });

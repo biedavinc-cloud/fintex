@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { ArrowRight, FileCheck2, Upload } from "lucide-react";
-import { base44 } from "@/api/base44Client";
+import { db } from "@/api/client";
 import { submitKycDocument } from "@/lib/onboarding-fns";
 import { Badge, GhostButton, PrimaryButton, SelectField, TextField } from "@/components/app/ui";
 
@@ -32,9 +32,9 @@ export default function KycStep({ state, onSaved, onNext }) {
     }
     setBusy(true);
     try {
-      const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file });
+      const { file_uri } = await db.files.upload({ file });
       await submitKycDocument({
-        data: { doc_type: docType, file_uri, file_name: file.name, id_number: idNumber || undefined },
+        data: { doc_type: docType, file_uri, file_name: file.name.slice(0, 160), id_number: idNumber || undefined },
       });
       toast.success("Document transmis au desk conformité");
       setFile(null);

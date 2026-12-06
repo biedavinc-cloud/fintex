@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { CheckCircle2, Clock, FileCheck2, ShieldAlert, Upload, XCircle } from "lucide-react";
-import { base44 } from "@/api/base44Client";
+import { db } from "@/api/client";
 import { submitKycDocument } from "@/lib/onboarding-fns";
 import { useOnboarding } from "@/hooks/useOnboarding";
 import { formatDateTime } from "@/lib/format";
@@ -52,8 +52,8 @@ function KycPage() {
     }
     setBusy(true);
     try {
-      const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file });
-      await submitKycDocument({ data: { doc_type: docType, file_uri, file_name: file.name, id_number: idNumber || undefined } });
+      const { file_uri } = await db.files.upload({ file });
+      await submitKycDocument({ data: { doc_type: docType, file_uri, file_name: file.name.slice(0, 160), id_number: idNumber || undefined } });
       setFile(null);
       if (inputRef.current) inputRef.current.value = "";
       await reload();
@@ -67,7 +67,7 @@ function KycPage() {
 
   const openDoc = async (doc) => {
     try {
-      const { signed_url } = await base44.integrations.Core.CreateFileSignedUrl({ file_uri: doc.file_uri });
+      const { signed_url } = await db.files.url({ file_uri: doc.file_uri });
       window.open(signed_url, "_blank", "noopener");
     } catch (err) {
       toast.error("Document indisponible");
@@ -76,7 +76,7 @@ function KycPage() {
 
   const removeDoc = async (doc) => {
     try {
-      await base44.entities.KycDocument.delete(doc.id);
+      await db.entities.KycDocument.delete(doc.id);
       await reload();
       toast.success("Document supprimé");
     } catch (err) {

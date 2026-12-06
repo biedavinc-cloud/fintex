@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { ExternalLink } from "lucide-react";
-import { base44 } from "@/api/base44Client";
+import { db } from "@/api/client";
 import { adminReviewKyc } from "@/lib/admin-fns";
 import { formatDateTime } from "@/lib/format";
 import { Badge, DangerButton, GhostButton, PrimaryButton, TextAreaField } from "@/components/app/ui";
@@ -32,7 +32,7 @@ export default function KycReviewList({ docs, onReviewed, compact = false }) {
 
   const open = async (fileUri) => {
     try {
-      const { signed_url } = await base44.integrations.Core.CreateFileSignedUrl({ file_uri: fileUri });
+      const { signed_url } = await db.files.url({ file_uri: fileUri });
       window.open(signed_url, "_blank", "noopener");
     } catch (error) {
       toast.error("Document indisponible");

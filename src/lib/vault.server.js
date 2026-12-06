@@ -1,0 +1,101 @@
+// Encrypted PSP credentials (table vault_secrets). AES-256-GCM with the VAULT_KEY Worker secret; the
+// provider:field pair is bound as additional data so a ciphertext cannot be moved to another field.
+import { decryptSecret, encryptSecret } from "@/lib/crypto.server";
+import { query } from "@/lib/db.server";
+import { getEnv, requireEnv } from "@/lib/env.server";
+import { getVault } from "@/lib/psp-catalog";
+
+export const vaultReady = () => Boolean(getEnv().VAULT_KEY);
+
+const mask = (value) => (value.length <= 4 ? "••••" : `••••${value.slice(-4)}`);
+
+export async function vaultStatus() {
+  const rows = await query("select provider, field, hint, updated_by, updated_at from vault_secrets");
+  return rows.map((row) => ({
+    provider: row.provider,
+    field: row.field,
+    hint: row.hint,
+    updated_by: row.updated_by,
+    updated_at: row.updated_at instanceof Date ? row.updated_at.toISOString() : row.updated_at,
+  }));
+}
+
+export async function saveVaultFields(providerId, values, actorEmail) {
+  const vault = getVault(providerId);
+  if (!vault) throw new Error("PSP inconnu");
+  const key = requireEnv("VAULT_KEY");
+  const saved = [];
+  for (const field of vault.fields) {
+    const raw = values[field.key];
+    if (raw === undefined || raw === null) continue;
+    const value = String(raw).trim();
+    if (!value) continue;
+    if (field.options && !field.options.includes(value)) throw new Error(`${field.label} : valeur invalide`);
+    if (value.length > (field.max ?? 500)) throw new Error(`${field.label} : valeur trop longue`);
+    const { ciphertext, iv } = await encryptSecret(key, value, `${providerId}:${field.key}`);
+    await query(
+      `insert into vault_secrets (provider, field, ciphertext, iv, hint, updated_by, updated_at)
+       values ($1, $2, $3, $4, $5, $6, now())
+       on conflict (provider, field) do update set ciphertext = excluded.ciphertext, iv = excluded.iv,
+         hint = excluded.hint, updated_by = excluded.updated_by, updated_at = now()`,
+      [providerId, field.key, ciphertext, iv, field.secret ? mask(value) : value, actorEmail]
+    );
+    saved.push(field.key);
+  }
+  return saved;
+}
+
+export async function clearVaultField(providerId, fieldKey) {
+  await query("delete from vault_secrets where provider = $1 and field = $2", [providerId, fieldKey]);
+}
+
+// Decrypted credentials for server-side PSP calls. Never return this to a browser.
+export async function getPspCredentials(providerId) {
+  const key = requireEnv("VAULT_KEY");
+  const rows = await query("select field, ciphertext, iv from vault_secrets where provider = $1", [providerId]);
+  const out = {};
+  for (const row of rows) out[row.field] = await decryptSecret(key, row, `${providerId}:${row.field}`);
+  return out;
+}
+
+// Live connectivity checks against each provider's documented authentication.
+export async function testProvider(providerId, settings = {}) {
+  const creds = await getPspCredentials(providerId);
+  const missing = (getVault(providerId)?.fields ?? []).filter((f) => f.required && !creds[f.key]).map((f) => f.label);
+  if (missing.length) return { ok: false, message: `Champs manquants : ${missing.join(", ")}` };
+
+  if (providerId === "paypal") {
+    const base = creds.environment === "live" ? "https://api-m.paypal.com" : "https://api-m.sandbox.paypal.com";
+    const response = await fetch(`${base}/v1/oauth2/token`, {
+      method: "POST",
+      headers: {
+        Authorization: `Basic ${btoa(`${creds.client_id}:${creds.client_secret}`)}`,
+        "Content-Type": "application/x-www-form-urlencoded",
+      },
+      body: "grant_type=client_credentials",
+    });
+    if (!response.ok) return { ok: false, message: `PayPal a refusé les identifiants (HTTP ${response.status}).` };
+    if (creds.webhook_id) {
+      const { access_token: token } = await response.json();
+      const hook = await fetch(`${base}/v1/notifications/webhooks/${encodeURIComponent(creds.webhook_id)}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!hook.ok) return { ok: false, message: `Identifiants valides, mais webhook introuvable (HTTP ${hook.status}).` };
+    }
+    return { ok: true, message: `Authentification PayPal ${creds.environment} réussie.` };
+  }
+
+  if (providerId === "trongrid") {
+    const address = settings.usdt_address || "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t";
+    const response = await fetch(`https://api.trongrid.io/v1/accounts/${encodeURIComponent(address)}`, {
+      headers: { "TRON-PRO-API-KEY": creds.api_key, Accept: "application/json" },
+    });
+    if (response.status === 401 || response.status === 403) return { ok: false, message: "Clé TronGrid refusée." };
+    if (!response.ok) return { ok: false, message: `TronGrid indisponible (HTTP ${response.status}).` };
+    return { ok: true, message: "Clé TronGrid acceptée." };
+  }
+
+  // PayUnit and iZiChange expose no read-only credential check in their public docs: the credentials are
+  // validated on the first real transaction.
+  return { ok: true, message: "Identifiants enregistrés et chiffrés. Ce PSP n'offre pas de test sans transaction." };
+}

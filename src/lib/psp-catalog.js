@@ -1,0 +1,97 @@
+// PSP credential vaults (super admin). Field lists follow each provider's official API documentation:
+//
+// PayPal REST — https://developer.paypal.com/api/rest/ : an app's client ID + client secret are exchanged for an
+//   OAuth 2.0 access token (POST /v1/oauth2/token, grant_type=client_credentials, HTTP Basic). Sandbox and live
+//   apps have separate credentials (api-m.sandbox.paypal.com / api-m.paypal.com). Webhooks are verified with
+//   POST /v1/notifications/verify-webhook-signature, which needs the webhook ID.
+// PayUnit — https://developer.payunit.net/rest-api/initialize-payment : base URL https://gateway.payunit.net,
+//   headers Authorization: Basic base64(api_user:api_password), x-api-key: application token, mode: test|live.
+//   Endpoints: POST /api/gateway/checkout/initialize, GET /api/gateway/paymentstatus/{transaction_id}.
+// iZiChange — merchant dashboard « Paramètres API » : API key + secret key (shown once, signs requests with
+//   HMAC-SHA256) and the IPN secret used to verify instant payment notifications. Sandbox
+//   https://sandbox-pay.izichange.com, live https://pay.izichange.com.
+// TronGrid (USDT TRC20 deposits) — https://developers.tron.network/reference-link/api-key : API key sent as the
+//   TRON-PRO-API-KEY header; TRC-20 history via GET /v1/accounts/{address}/transactions/trc20 (USDT contract
+//   TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t).
+//
+// `secret: true` values are never shown again once saved (only their last 4 characters); other values are
+// configuration and are displayed in full.
+
+export const PSP_VAULTS = [
+  {
+    id: "paypal",
+    label: "PayPal REST (Checkout, cartes)",
+    docs: "https://developer.paypal.com/api/rest/",
+    covers: ["paypal_checkout", "paypal"],
+    fields: [
+      { key: "environment", label: "Environnement", type: "select", options: ["sandbox", "live"], secret: false, required: true },
+      { key: "client_id", label: "Client ID", secret: false, required: true, placeholder: "AX…", max: 200 },
+      { key: "client_secret", label: "Client secret", secret: true, required: true, placeholder: "EL…", max: 200 },
+      {
+        key: "webhook_id",
+        label: "Webhook ID",
+        secret: false,
+        required: false,
+        placeholder: "0NH55953DH663215D",
+        max: 50,
+        hint: "Developer Dashboard › votre app › Webhooks. Sert à vérifier la signature des notifications.",
+      },
+    ],
+  },
+  {
+    id: "payunit",
+    label: "PayUnit (Mobile Money, cartes)",
+    docs: "https://developer.payunit.net/rest-api/initialize-payment",
+    covers: ["payunit"],
+    fields: [
+      { key: "mode", label: "Mode", type: "select", options: ["test", "live"], secret: false, required: true },
+      { key: "api_user", label: "API user", secret: true, required: true, max: 200 },
+      { key: "api_password", label: "API password", secret: true, required: true, max: 200 },
+      {
+        key: "api_key",
+        label: "Application token (x-api-key)",
+        secret: true,
+        required: true,
+        placeholder: "live_… / test_…",
+        max: 300,
+      },
+    ],
+  },
+  {
+    id: "izichange",
+    label: "iZiChange (USDT)",
+    docs: "https://pay.izichange.com",
+    covers: ["izichange_usdt"],
+    fields: [
+      { key: "environment", label: "Environnement", type: "select", options: ["sandbox", "live"], secret: false, required: true },
+      { key: "api_key", label: "Clé API", secret: true, required: true, max: 300 },
+      {
+        key: "secret_key",
+        label: "Clé secrète (signature HMAC-SHA256)",
+        secret: true,
+        required: true,
+        max: 300,
+        hint: "Affichée une seule fois par iZiChange à la création de la clé.",
+      },
+      { key: "ipn_secret", label: "Secret IPN", secret: true, required: false, max: 300, hint: "Paramètres API › Paramétrage IPN." },
+    ],
+  },
+  {
+    id: "trongrid",
+    label: "TronGrid (vérification USDT TRC20)",
+    docs: "https://developers.tron.network/reference-link/api-key",
+    covers: ["usdt_trc20", "izichange_usdt"],
+    fields: [
+      {
+        key: "api_key",
+        label: "TronGrid API key (TRON-PRO-API-KEY)",
+        secret: true,
+        required: true,
+        placeholder: "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
+        max: 100,
+      },
+    ],
+  },
+];
+
+export const getVault = (id) => PSP_VAULTS.find((vault) => vault.id === id);

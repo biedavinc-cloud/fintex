@@ -1,7 +1,19 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "base44-tanstack-app",
+  "name": "fintex",
   "compatibility_date": "2026-09-01",
   "compatibility_flags": ["nodejs_compat"],
-  "main": "src/server.js"
+  "main": "src/server.js",
+  "observability": { "enabled": true },
+  // Private KYC documents.
+  "r2_buckets": [{ "binding": "FILES", "bucket_name": "fintex-files" }],
+  // Stop-loss / take-profit / pending orders executed server-side every minute.
+  "triggers": { "crons": ["* * * * *"] },
+  // Non-secret configuration. Secrets (DATABASE_URL, VAULT_KEY, RESEND_API_KEY) are set with
+  // `wrangler secret put` or in the dashboard: Workers & Pages › fintex › Settings › Variables and Secrets.
+  "vars": {
+    "MAIL_FROM": ""
+  }
+  // Optional transactional email through Cloudflare Email Service, once the sender domain is onboarded:
+  // "send_email": [{ "name": "EMAIL" }]
 }

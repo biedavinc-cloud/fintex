@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { Bell, Loader2 } from "lucide-react";
-import { base44 } from "@/api/base44Client";
+import { db } from "@/api/client";
 
 export const Route = createFileRoute("/_authed/admin/alertes-prix")({
   head: () => ({ meta: [{ title: "Alertes de prix · Back-office Fintex" }] }),
@@ -33,8 +33,8 @@ function PriceAlertsPage() {
 
   const load = useCallback(async () => {
     const [rows, people] = await Promise.all([
-      base44.entities.PriceAlert.list("-created_date", 200),
-      base44.entities.User.list(),
+      db.entities.PriceAlert.list("-created_date", 200),
+      db.entities.User.list(),
     ]);
     setAlerts(asList(rows));
     setUsers(asList(people));
@@ -55,7 +55,7 @@ function PriceAlertsPage() {
   const cancel = async (alert) => {
     setBusy(alert.id);
     try {
-      await base44.entities.PriceAlert.update(alert.id, { status: "cancelled" });
+      await db.entities.PriceAlert.update(alert.id, { status: "cancelled" });
       toast.success("Alerte annulée");
       await load();
     } catch (error) {

@@ -1,39 +1,73 @@
-# Base44 App — TanStack Start
+# Fintex Capital
 
-A full-stack Base44 app: [TanStack Start](https://tanstack.com/start) (React 19, plain JavaScript) with file-based routes, server functions and server routes, server-rendered and hosted by Base44.
+Plateforme de courtage multi-actifs (CFD) : site public, espace client (onboarding KYC, dépôts/retraits, terminal de
+trading, historique) et back-office (clients, KYC, paiements, trades, support, équipe, coffres-forts PSP).
 
-## What is in the starter
+**Stack** : [TanStack Start](https://tanstack.com/start) (React 19, JavaScript) rendu sur **Cloudflare Workers**,
+base **Neon Postgres**, documents KYC sur **Cloudflare R2**, moteur de risque en **Cron Trigger**.
 
-| Route | File |
-| --- | --- |
-| `/` | `src/routes/index.jsx` — a placeholder home page, replaced by the app's own |
-
-## Run locally
+## Démarrer en local
 
 ```bash
 npm ci
-base44 login   # one-time per machine
-base44 link    # one-time per clone
-base44 dev     # local backend + app together
+cp .dev.vars.example .dev.vars   # puis renseignez DATABASE_URL et VAULT_KEY
+npm run db:migrate               # applique db/schema.sql (idempotent), lit DATABASE_URL dans l'environnement
+npm run dev                      # http://localhost:5173 — le serveur tourne dans workerd, comme en production
 ```
 
-## Build and publish
+## Déploiement (Workers & Pages)
+
+Le Worker s'appelle `fintex` (`wrangler.jsonc`). Avec l'intégration Git de Cloudflare (Workers Builds) :
+
+- Build command : `npm run build`
+- Deploy command : `npx wrangler deploy`
+- Branche de production : `main`
+
+Ou manuellement : `npm run deploy`.
+
+### Bindings et secrets
+
+| Nom | Type | Rôle |
+| --- | --- | --- |
+| `DATABASE_URL` | secret | Chaîne de connexion Neon (pooler) |
+| `VAULT_KEY` | secret | Clé AES-256 en base64 (32 octets) qui chiffre les coffres-forts PSP. `openssl rand -base64 32`. **Ne jamais la changer** une fois des identifiants enregistrés |
+| `FILES` | R2 | Bucket `fintex-files` (documents KYC privés) |
+| `MAIL_FROM` | var | Adresse d'expédition (domaine vérifié). Vide = pas d'e-mails |
+| `EMAIL` | send_email (optionnel) | Cloudflare Email Service, à décommenter dans `wrangler.jsonc` une fois le domaine onboardé |
+| `RESEND_API_KEY` | secret (optionnel) | Alternative à Cloudflare Email Service |
+| `APP_URL` | var (optionnel) | URL publique utilisée dans les liens envoyés par e-mail |
 
 ```bash
-npm run build         # -> dist/client (assets) + dist/server (the Worker)
-base44 deploy         # or publish from the Base44 builder
+npx wrangler secret put DATABASE_URL
+npx wrangler secret put VAULT_KEY
 ```
 
-There is no `index.html`: the HTML document is rendered on the server from `src/routes/__root.jsx`. The build runs through the [Cloudflare Vite plugin](https://developers.cloudflare.com/workers/vite-plugin/), so dev and build both execute server code in `workerd`.
+Sans fournisseur d'e-mail, l'inscription ne demande pas de code de vérification, la réinitialisation de mot de passe
+renvoie vers le support, et les invitations d'équipe produisent un lien à transmettre.
 
-## How the pieces fit
+### Premier super administrateur
 
-- **Pages** are files in `src/routes/`. A route's `loader` runs on the server for a document request and in the browser for a client navigation; `Route.useLoaderData()` gives the component the resolved data.
-- **Server functions** (in `src/lib/server-fns.js`, created with the first one) are RPCs created with `createServerFn`. `src/start.js` runs every one of them through `authMiddleware`, which sends the visitor's token along, so `context.getBase44()` returns a client acting as that visitor and entity access rules apply. `context.getBase44().asServiceRole` bypasses them, so use it only after authenticating the caller (`.middleware([requireUser])`) and checking they may access the records involved: server functions and server routes are public endpoints anyone can call with any input. See **Server Security** in `AGENTS.md`. Call it only in handlers that need Base44: it reads the platform headers, and a handler that never calls it works without them.
-- **Secrets** are read in server code with `import { secrets } from "base44:runtime"` → `secrets.get("NAME")`, inside a handler. Never `process.env`.
-- **Server routes** (`src/routes/api/*.js`) are raw HTTP endpoints for URLs something other than the app's own code requests (webhooks, downloads, feeds); the app's pages call server functions. `src/start.js` runs every request through `base44RequestMiddleware`, so their `server.handlers` receive the same `context.getBase44()` (`({ request, params, context }) => …`).
-- **Server-only code** lives in `*.server.js` files (TanStack refuses to bundle them for the browser).
-- **Auth** is resolved client-side after hydration (`useAuth()`); the server is anonymous on a document request, so give per-user pages `ssr: false`.
-- **Sign-in and gated pages** are not wired in the starter: `src/components/auth/` holds the pages (login, register, password reset, MCP consent) and a login gate for `src/routes/_authed/`, to add when the app needs them. See **Adding Authentication** in `AGENTS.md`.
-- **AI**: TanStack AI is installed and runs on the Base44 AI gateway, with no API key and usage billed to the app's AI credits. `gatewayModel(context.getBase44())` in `src/lib/ai.server.js` builds the adapter; `AGENTS.md` has a streaming chat example (a server function plus `useChat`).
-- **Caching**: the platform caches only what a route opts into via `headers()` (`Cache-Control: public, s-maxage=…`). Everything else is served fresh.
+Créez votre compte via `/register`, puis dans la console SQL Neon :
+
+```sql
+update app_users set role = 'admin', staff_role = 'super_admin' where email = 'vous@domaine.com';
+```
+
+Les autres membres sont ensuite invités depuis **Back-office › Équipe & rôles**.
+
+## Architecture
+
+- `src/routes/_site/*` : pages publiques (rendu serveur). `src/routes/_authed/*` : espace connecté, protégé par
+  `src/components/auth/AuthGate.jsx`. `src/routes/api/files.$.js` : upload / lecture des documents KYC (R2).
+- `src/lib/*-fns.js` : fonctions serveur (`createServerFn`) appelées par les pages. Chacune est un endpoint public :
+  authentification (`requireUser`), validation zod et contrôle de propriété ou de rôle sont faits dans la fonction.
+- `src/lib/entities.server.js` : magasin de données sur Neon (table `records`) avec règles d'accès par entité ;
+  `.asServiceRole` réservé au code serveur de confiance. `increment()` et `update(..., { where })` rendent les
+  mouvements de solde et les changements d'état atomiques.
+- `src/lib/auth-fns.js`, `auth.server.js` : comptes e-mail/mot de passe (PBKDF2), sessions en cookie HttpOnly
+  révocables, limitation des tentatives.
+- `src/lib/market.js` : flux de prix du desk, déterministe dans le temps — le serveur calcule lui-même chaque prix
+  d'exécution. `src/lib/risk-sweep.server.js` : stop-loss, take-profit et ordres en attente exécutés chaque minute.
+- `src/lib/psp-catalog.js`, `vault.server.js`, `psp-vault-fns.js` : coffres-forts PSP (PayPal, PayUnit, iZiChange,
+  TronGrid), chiffrés AES-256-GCM, réservés aux super administrateurs, journalisés dans `audit_log`.
+- `db/schema.sql` : schéma Postgres.

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { base44 } from "@/api/base44Client";
+import { db } from "@/api/client";
 import { useAuth } from "@/lib/AuthContext";
 import { useTradingState } from "@/hooks/useTradingState";
 import { useOnboarding } from "@/hooks/useOnboarding";
@@ -45,7 +45,7 @@ function ProfilePage() {
   const save = async () => {
     setBusy(true);
     try {
-      await base44.auth.updateMe({ phone: form.phone, country: form.country });
+      await db.auth.updateMe({ phone: form.phone, country: form.country });
       await refresh();
       toast.success("Coordonnées mises à jour");
     } catch (error) {

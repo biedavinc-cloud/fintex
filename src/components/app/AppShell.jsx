@@ -143,11 +143,13 @@ function NavLinks({ pathname, onNavigate }) {
   );
 }
 
-function SidebarFooter({ user, tier, logout }) {
+function SidebarFooter({ user, tier, accountType, logout }) {
   return (
     <div className="border-t border-[#1F2937] px-3 py-3">
       <div className="flex items-center justify-between">
-        <span className="text-[9px] font-semibold uppercase tracking-[0.16em] text-[#6B7280]">Compte démo</span>
+        <span className="text-[9px] font-semibold uppercase tracking-[0.16em] text-[#6B7280]">
+          {accountType === "demo" ? "Compte démo" : "Compte réel"}
+        </span>
         <span className="text-[9px] font-bold uppercase tracking-[0.14em] text-[#10B981]">{tier ?? "Prime"}</span>
       </div>
       <p className="mt-1.5 truncate text-[10.5px] text-[#9CA3AF]">{user?.email}</p>
@@ -183,6 +185,8 @@ export default function AppShell({ children, tier }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const { user, logout } = useAuth();
   const { state: onboarding } = useOnboarding();
+  const accountType = onboarding?.account?.account_type ?? "real";
+  const accountTier = tier ?? onboarding?.account?.tier;
   const [open, setOpen] = useState(false);
 
   return (
@@ -193,7 +197,7 @@ export default function AppShell({ children, tier }) {
             <Brand />
           </div>
           <NavLinks pathname={pathname} />
-          <SidebarFooter user={user} tier={tier} logout={logout} />
+          <SidebarFooter user={user} tier={accountTier} accountType={accountType} logout={logout} />
         </aside>
 
         <div className="min-w-0 flex-1">
@@ -216,7 +220,7 @@ export default function AppShell({ children, tier }) {
                       <Brand />
                     </div>
                     <NavLinks pathname={pathname} onNavigate={() => setOpen(false)} />
-                    <SidebarFooter user={user} tier={tier} logout={logout} />
+                    <SidebarFooter user={user} tier={accountTier} accountType={accountType} logout={logout} />
                   </div>
                 </SheetContent>
               </Sheet>
@@ -225,12 +229,12 @@ export default function AppShell({ children, tier }) {
               </span>
               <span className="hidden items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#6B7280] lg:flex">
                 <span className="h-1.5 w-1.5 animate-pulse bg-[#10B981]" />
-                Marchés ouverts · démo
+                {accountType === "demo" ? "Marchés ouverts · compte démo" : "Marchés ouverts"}
               </span>
             </div>
             <div className="flex items-center gap-2">
               <span className="border border-[#1F2937] bg-[#111827] px-2.5 py-1 text-[9.5px] font-bold uppercase tracking-[0.14em] text-[#9CA3AF]">
-                {tier ?? "Prime"}
+                {accountTier ?? "Prime"}
               </span>
               <span className="hidden max-w-[180px] truncate text-[10.5px] text-[#6B7280] sm:block">{user?.email}</span>
             </div>

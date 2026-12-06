@@ -4,13 +4,16 @@ export const round2 = (value) => Number(Number(value || 0).toFixed(2));
 
 const asList = (result) => (Array.isArray(result) ? result : result?.items ?? []);
 
-export async function loadAccount(base44, userId) {
+export async function loadAccount(db, userId) {
   const rows = asList(
-    await base44.entities.TradingAccount.filter({ created_by_id: userId }, { sort: "created_date", limit: 5 })
+    await db.entities.TradingAccount.filter({ created_by_id: userId }, { sort: "created_date", limit: 5 })
   );
   if (rows[0]) return rows[0];
-  return base44.entities.TradingAccount.create({
+  // created_by_id is honoured by the service role only (a visitor store always owns what it creates).
+  return db.entities.TradingAccount.create({
+    created_by_id: userId,
     tier: "Prime",
+    account_type: "real",
     currency: "USD",
     balance: 0,
     starting_balance: 0,
@@ -18,13 +21,14 @@ export async function loadAccount(base44, userId) {
   });
 }
 
-export async function getProfile(base44, userId, { create = false } = {}) {
+export async function getProfile(db, userId, { create = false } = {}) {
   const rows = asList(
-    await base44.entities.ClientProfile.filter({ created_by_id: userId }, { sort: "created_date", limit: 5 })
+    await db.entities.ClientProfile.filter({ created_by_id: userId }, { sort: "created_date", limit: 5 })
   );
   if (rows[0]) return rows[0];
   if (!create) return null;
-  return base44.entities.ClientProfile.create({
+  return db.entities.ClientProfile.create({
+    created_by_id: userId,
     kyc_status: "not_started",
     onboarding_step: "profile",
     deposit_total: 0,
@@ -33,9 +37,9 @@ export async function getProfile(base44, userId, { create = false } = {}) {
   });
 }
 
-export async function getDepositState(base44, userId) {
+export async function getDepositState(db, userId) {
   const orders = asList(
-    await base44.entities.PaymentOrder.filter({ created_by_id: userId, type: "deposit" }, { limit: 50 })
+    await db.entities.PaymentOrder.filter({ created_by_id: userId, type: "deposit" }, { limit: 50 })
   );
   const completed = orders
     .filter((order) => order.status === "completed")
@@ -44,8 +48,8 @@ export async function getDepositState(base44, userId) {
   return { completed: round2(completed), open };
 }
 
-export async function isFunded(base44, userId) {
-  const { completed, open } = await getDepositState(base44, userId);
+export async function isFunded(db, userId) {
+  const { completed, open } = await getDepositState(db, userId);
   return completed >= 10 || open;
 }
 

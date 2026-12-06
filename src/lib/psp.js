@@ -42,6 +42,12 @@ export const PROVIDERS = [
   },
 ];
 
+// Providers switched off by the desk (admin > Paramètres > PSP). Everything is on by default.
+export function isProviderEnabled(settings, id) {
+  const disabled = Array.isArray(settings?.disabled_providers) ? settings.disabled_providers : [];
+  return !disabled.includes(id);
+}
+
 export const providerLabel = (id) => PROVIDERS.find((provider) => provider.id === id)?.label ?? id;
 
 // Hosted checkout providers are not offered for payouts.
@@ -66,7 +72,15 @@ export function buildInstructions(provider, amount, reference, settings = {}) {
     lines.push(`Compte destinataire : ${settings.paypal_email || "à configurer par le desk"}.`);
   } else {
     lines.push(`Montant à virer : ${amountText}.`);
-    lines.push("Coordonnées bancaires communiquées par le desk à réception de la demande.");
+    if (settings.bank_iban || settings.bank_account_number) {
+      lines.push(`Bénéficiaire : ${settings.bank_beneficiary || "Fintex Capital"}.`);
+      if (settings.bank_name) lines.push(`Banque : ${settings.bank_name}.`);
+      if (settings.bank_iban) lines.push(`IBAN : ${settings.bank_iban}.`);
+      if (settings.bank_account_number) lines.push(`Numéro de compte : ${settings.bank_account_number}.`);
+      if (settings.bank_swift) lines.push(`BIC / SWIFT : ${settings.bank_swift}.`);
+    } else {
+      lines.push("Coordonnées bancaires communiquées par le desk à réception de la demande.");
+    }
   }
   lines.push(`Référence à indiquer impérativement : ${reference}.`);
   return lines.join("\n");

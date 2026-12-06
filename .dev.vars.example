@@ -1,0 +1,4 @@
+# Copiez en .dev.vars (jamais commité) pour le développement local.
+DATABASE_URL="postgresql://USER:PASSWORD@HOST/neondb?sslmode=require"
+# openssl rand -base64 32
+VAULT_KEY=""

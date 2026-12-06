@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import ReactMarkdown from "react-markdown";
 import { ArrowLeft, Loader2 } from "lucide-react";
-import { base44 } from "@/api/base44Client";
+import { db } from "@/api/client";
 import { Image } from "@/components/ui/image";
 import { formatDate } from "@/lib/format";
 import AppShell from "@/components/app/AppShell";
@@ -20,7 +20,7 @@ function BlogPostPage() {
   const [post, setPost] = useState(undefined);
 
   useEffect(() => {
-    base44.entities.BlogPost.filter({ slug, status: "published" }, { limit: 1 })
+    db.entities.BlogPost.filter({ slug, status: "published" }, { limit: 1 })
       .then((rows) => setPost(asList(rows)[0] ?? null))
       .catch(() => setPost(null));
   }, [slug]);

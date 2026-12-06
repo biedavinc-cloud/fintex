@@ -89,6 +89,9 @@ export default function AuthBackdrop() {
         <motion.line
           x1="0"
           x2={W}
+          y1={H * 0.35}
+          y2={H * 0.35}
+          initial={{ y1: H * 0.35, y2: H * 0.35 }}
           stroke="#E5484D"
           strokeWidth="1.2"
           strokeDasharray="8 6"

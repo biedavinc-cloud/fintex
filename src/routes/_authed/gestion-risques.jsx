@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { base44 } from "@/api/base44Client";
+import { db } from "@/api/client";
 import { useAuth } from "@/lib/AuthContext";
 import { formatMoney, formatPrice, getInstrument, requiredMargin } from "@/lib/instruments";
 import { useTradingState } from "@/hooks/useTradingState";
@@ -66,7 +66,7 @@ function RiskPage() {
   const saveSettings = async () => {
     setBusy(true);
     try {
-      await base44.auth.updateMe({
+      await db.auth.updateMe({
         risk_per_trade: Number(settings.risk_per_trade) || 0,
         max_daily_loss: Number(settings.max_daily_loss) || 0,
         default_sl_pips: Number(settings.default_sl_pips) || 0,

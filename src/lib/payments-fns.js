@@ -3,8 +3,9 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
 import { getProfile, loadAccount, round2 } from "@/lib/clients.server";
 import { dispatchCrmEvent, getPlatformSettings } from "@/lib/crm.server";
-import { MIN_DEPOSIT, MIN_WITHDRAWAL, buildInstructions, providerLabel } from "@/lib/psp";
+import { MIN_DEPOSIT, MIN_WITHDRAWAL, WITHDRAWAL_PROVIDERS, buildInstructions, isProviderEnabled, providerLabel } from "@/lib/psp";
 import { bonusState } from "@/lib/wagering";
+import { requiredMargin } from "@/lib/instruments";
 
 const asList = (result) => (Array.isArray(result) ? result : result?.items ?? []);
 const PROVIDER = z.enum(["paypal_checkout", "izichange_usdt", "usdt_trc20", "payunit", "paypal", "bank_transfer"]);
@@ -16,7 +17,7 @@ const makeReference = (prefix) =>
 export const getFundsSettings = createServerFn({ method: "GET" })
   .middleware([requireUser])
   .handler(async ({ context }) => {
-    const settings = await getPlatformSettings(context.getBase44());
+    const settings = await getPlatformSettings(context.getDb());
     return {
       min_deposit: Number(settings?.min_deposit ?? MIN_DEPOSIT),
       min_withdrawal: Number(settings?.min_withdrawal ?? MIN_WITHDRAWAL),
@@ -32,6 +33,7 @@ export const getFundsSettings = createServerFn({ method: "GET" })
       paypal_checkout_link: settings?.paypal_checkout_link ?? "",
       deposit_note: settings?.deposit_note ?? "",
       withdrawal_note: settings?.withdrawal_note ?? "",
+      disabled_providers: Array.isArray(settings?.disabled_providers) ? settings.disabled_providers : [],
     };
   });
 
@@ -40,7 +42,7 @@ export const listMyOrders = createServerFn({ method: "GET" })
   .handler(async ({ context }) =>
     asList(
       await context
-        .getBase44()
+        .getDb()
         .entities.PaymentOrder.filter({ created_by_id: context.user.id }, { sort: "-created_date", limit: 40 })
     )
   );
@@ -49,16 +51,17 @@ export const createDepositOrder = createServerFn({ method: "POST" })
   .middleware([requireUser])
   .validator(z.object({ amount: z.number().min(1).max(250000), provider: PROVIDER }))
   .handler(async ({ data, context }) => {
-    const base44 = context.getBase44();
-    const settings = await getPlatformSettings(base44);
+    const db = context.getDb();
+    const settings = await getPlatformSettings(db);
     const minDeposit = Number(settings?.min_deposit ?? MIN_DEPOSIT);
     if (data.amount < minDeposit) throw new Error(`Le dépôt minimum est de ${minDeposit} USD.`);
-    const profile = await getProfile(base44, context.user.id, { create: true });
+    if (!isProviderEnabled(settings, data.provider)) throw new Error("Ce moyen de paiement est momentanément indisponible.");
+    const profile = await getProfile(db, context.user.id, { create: true });
     if (!profile || profile.kyc_status === "not_started") {
       throw new Error("Complétez votre vérification d'identité avant d'effectuer un dépôt.");
     }
     const reference = makeReference("DEP");
-    const order = await base44.entities.PaymentOrder.create({
+    const order = await db.entities.PaymentOrder.create({
       type: "deposit",
       provider: data.provider,
       amount: round2(data.amount),
@@ -69,7 +72,7 @@ export const createDepositOrder = createServerFn({ method: "POST" })
       client_name: profile.full_name,
       client_email: context.user.email,
     });
-    await base44.entities.Transaction.create({
+    await db.entities.Transaction.create({
       type: "deposit",
       amount: round2(data.amount),
       currency: "USD",
@@ -78,7 +81,7 @@ export const createDepositOrder = createServerFn({ method: "POST" })
       reference,
       note: "Dépôt en attente de validation par le desk",
     });
-    await dispatchCrmEvent(base44, "deposit.requested", {
+    await dispatchCrmEvent(db, "deposit.requested", {
       client: { email: context.user.email, name: profile.full_name },
       payment: { reference, amount: data.amount, provider: data.provider },
     });
@@ -95,28 +98,45 @@ export const createWithdrawalOrder = createServerFn({ method: "POST" })
     })
   )
   .handler(async ({ data, context }) => {
-    const base44 = context.getBase44();
-    const settings = await getPlatformSettings(base44);
+    const db = context.getDb();
+    const settings = await getPlatformSettings(db);
     const minWithdrawal = Number(settings?.min_withdrawal ?? MIN_WITHDRAWAL);
     if (data.amount < minWithdrawal) throw new Error(`Le retrait minimum est de ${minWithdrawal} USD.`);
-    const profile = await getProfile(base44, context.user.id);
+    if (!WITHDRAWAL_PROVIDERS.includes(data.provider) || !isProviderEnabled(settings, data.provider)) {
+      throw new Error("Ce moyen de paiement n'est pas disponible pour les retraits.");
+    }
+    const profile = await getProfile(db, context.user.id);
     if (!profile || profile.kyc_status !== "approved") {
       throw new Error("Votre vérification d'identité doit être validée avant tout retrait.");
     }
-    const service = base44.asServiceRole;
+    if (profile.account_status && profile.account_status !== "active") {
+      throw new Error("Votre compte est restreint. Contactez le support.");
+    }
+    const service = db.asServiceRole;
     const account = await loadAccount(service, context.user.id);
+    if (account.account_type === "demo") throw new Error("Les fonds d'un compte démo ne sont pas retirables.");
     const state = bonusState(account);
+    const open = asList(await service.entities.Position.filter({ created_by_id: context.user.id, status: "open" }, { limit: 200 }));
+    const usedMargin = round2(open.reduce((sum, p) => sum + requiredMargin(p.symbol, p.lots, p.entry_price), 0));
+    const reserved = round2((state.locked ? state.bonus : 0) + usedMargin);
     if (state.locked && data.amount > state.available) {
       throw new Error(
         `$${state.bonus.toFixed(2)} de bonus reste verrouillé : ${state.traded} / ${state.required} lot(s) négocié(s). Montant retirable : $${state.available.toFixed(2)}.`
       );
     }
-    if (data.amount > state.available) throw new Error("Solde disponible insuffisant pour ce retrait.");
+    if (data.amount > round2(account.balance - reserved)) {
+      throw new Error(
+        usedMargin > 0
+          ? `Solde disponible insuffisant : $${usedMargin.toFixed(2)} sont mobilisés en marge par vos positions ouvertes.`
+          : "Solde disponible insuffisant pour ce retrait."
+      );
+    }
 
     const reference = makeReference("WDR");
-    const balance = round2(account.balance - data.amount);
-    await service.entities.TradingAccount.update(account.id, { balance });
-    const order = await base44.entities.PaymentOrder.create({
+    // Atomic debit: refused if a concurrent operation already consumed the funds.
+    const debited = await service.entities.TradingAccount.increment(account.id, "balance", -round2(data.amount), { min: reserved });
+    const balance = debited.balance;
+    const order = await db.entities.PaymentOrder.create({
       type: "withdrawal",
       provider: data.provider,
       amount: round2(data.amount),
@@ -127,7 +147,7 @@ export const createWithdrawalOrder = createServerFn({ method: "POST" })
       client_name: profile.full_name,
       client_email: context.user.email,
     });
-    await base44.entities.Transaction.create({
+    await db.entities.Transaction.create({
       type: "withdrawal",
       amount: round2(data.amount),
       currency: "USD",
@@ -136,7 +156,7 @@ export const createWithdrawalOrder = createServerFn({ method: "POST" })
       reference,
       note: "Retrait en cours de traitement",
     });
-    await dispatchCrmEvent(base44, "withdrawal.requested", {
+    await dispatchCrmEvent(db, "withdrawal.requested", {
       client: { email: context.user.email, name: profile.full_name },
       payment: { reference, amount: data.amount, provider: data.provider },
     });
@@ -145,36 +165,39 @@ export const createWithdrawalOrder = createServerFn({ method: "POST" })
 
 export const markOrderPaid = createServerFn({ method: "POST" })
   .middleware([requireUser])
-  .validator(z.object({ orderId: z.string().min(1), externalRef: z.string().min(3).max(160) }))
+  .validator(z.object({ orderId: z.string().min(1).max(64), externalRef: z.string().min(3).max(160) }))
   .handler(async ({ data, context }) => {
-    const service = context.getBase44().asServiceRole;
+    const service = context.getDb().asServiceRole;
     const order = await service.entities.PaymentOrder.get(data.orderId);
     if (order.created_by_id !== context.user.id) throw new Error("Opération introuvable.");
     if (order.type !== "deposit" || order.status !== "pending") throw new Error("Cette demande ne peut plus être modifiée.");
-    return service.entities.PaymentOrder.update(order.id, {
-      status: "awaiting_review",
-      external_ref: data.externalRef,
-    });
+    return service.entities.PaymentOrder.update(
+      order.id,
+      { status: "awaiting_review", external_ref: data.externalRef.trim() },
+      { where: { status: "pending" } }
+    );
   });
 
 export const cancelMyOrder = createServerFn({ method: "POST" })
   .middleware([requireUser])
-  .validator(z.object({ orderId: z.string().min(1) }))
+  .validator(z.object({ orderId: z.string().min(1).max(64) }))
   .handler(async ({ data, context }) => {
-    const service = context.getBase44().asServiceRole;
+    const service = context.getDb().asServiceRole;
     const order = await service.entities.PaymentOrder.get(data.orderId);
     if (order.created_by_id !== context.user.id) throw new Error("Opération introuvable.");
     if (order.status !== "pending") throw new Error("Cette demande ne peut plus être annulée.");
 
-    await service.entities.PaymentOrder.update(order.id, { status: "cancelled", admin_note: "Annulé par le client" });
-    const transactions = asList(await service.entities.Transaction.filter({ reference: order.reference }));
-    if (transactions[0]) await service.entities.Transaction.update(transactions[0].id, { status: "failed" });
+    await service.entities.PaymentOrder.update(
+      order.id,
+      { status: "cancelled", admin_note: "Annulé par le client" },
+      { where: { status: "pending" } }
+    );
+    const transactions = asList(await service.entities.Transaction.filter({ reference: order.reference, created_by_id: order.created_by_id }));
+    if (transactions[0]) await service.entities.Transaction.update(transactions[0].id, { status: "failed", note: "Annulé par le client" });
 
     if (order.type === "withdrawal") {
       const account = await loadAccount(service, context.user.id);
-      await service.entities.TradingAccount.update(account.id, {
-        balance: round2(account.balance + order.amount),
-      });
+      await service.entities.TradingAccount.increment(account.id, "balance", round2(order.amount));
     }
     return { cancelled: true };
   });

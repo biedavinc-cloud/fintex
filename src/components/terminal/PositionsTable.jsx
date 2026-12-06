@@ -72,7 +72,7 @@ export default function PositionsTable({ positions, prices, onClose, busyId, loa
                   disabled={busyId === position.id}
                   className="col-span-2 justify-self-end border border-[#1F2937] px-2.5 py-1 text-[10px] font-semibold text-[#9CA3AF] transition-colors hover:border-[#EF4444]/50 hover:text-[#EF4444] disabled:opacity-40 md:col-span-1"
                 >
-                  {busyId === position.id ? "Closing…" : "Close"}
+                  {busyId === position.id ? "Clôture…" : "Clôturer"}
                 </button>
               </div>
             );

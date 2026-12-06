@@ -8,17 +8,17 @@ const asList = (result) => (Array.isArray(result) ? result : result?.items ?? []
 export const getAccountOverview = createServerFn({ method: "GET" })
   .middleware([requireUser])
   .handler(async ({ context }) => {
-    const base44 = context.getBase44();
+    const db = context.getDb();
     const userId = context.user.id;
-    const account = await loadAccount(base44, userId);
-    const profile = await getProfile(base44, userId, { create: true });
+    const account = await loadAccount(db, userId);
+    const profile = await getProfile(db, userId, { create: true });
 
     const [openRows, closedRows, notificationRows, orderRows, depositState] = await Promise.all([
-      base44.entities.Position.filter({ created_by_id: userId, status: "open" }, { sort: "-created_date", limit: 50 }),
-      base44.entities.Position.filter({ created_by_id: userId, status: "closed" }, { sort: "-updated_date", limit: 200 }),
-      base44.entities.Notification.filter({ user_id: userId }, { sort: "-created_date", limit: 40 }),
-      base44.entities.PaymentOrder.filter({ created_by_id: userId }, { sort: "-created_date", limit: 40 }),
-      getDepositState(base44, userId),
+      db.entities.Position.filter({ created_by_id: userId, status: "open" }, { sort: "-created_date", limit: 50 }),
+      db.entities.Position.filter({ created_by_id: userId, status: "closed" }, { sort: "-updated_date", limit: 200 }),
+      db.entities.Notification.filter({ user_id: userId }, { sort: "-created_date", limit: 40 }),
+      db.entities.PaymentOrder.filter({ created_by_id: userId }, { sort: "-created_date", limit: 40 }),
+      getDepositState(db, userId),
     ]);
 
     const open = asList(openRows);
@@ -56,7 +56,7 @@ export const getClosedPositions = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     const rows = asList(
       await context
-        .getBase44()
+        .getDb()
         .entities.Position.filter({ created_by_id: context.user.id, status: "closed" }, { sort: "-updated_date", limit: 300 })
     );
     return rows;
@@ -65,11 +65,11 @@ export const getClosedPositions = createServerFn({ method: "GET" })
 export const getFinancialHistory = createServerFn({ method: "GET" })
   .middleware([requireUser])
   .handler(async ({ context }) => {
-    const base44 = context.getBase44();
+    const db = context.getDb();
     const userId = context.user.id;
     const [orderRows, transactionRows] = await Promise.all([
-      base44.entities.PaymentOrder.filter({ created_by_id: userId }, { sort: "-created_date", limit: 100 }),
-      base44.entities.Transaction.filter({ created_by_id: userId }, { sort: "-created_date", limit: 100 }),
+      db.entities.PaymentOrder.filter({ created_by_id: userId }, { sort: "-created_date", limit: 100 }),
+      db.entities.Transaction.filter({ created_by_id: userId }, { sort: "-created_date", limit: 100 }),
     ]);
     return { orders: asList(orderRows), transactions: asList(transactionRows) };
   });
@@ -79,7 +79,7 @@ export const listNotifications = createServerFn({ method: "GET" })
   .handler(async ({ context }) =>
     asList(
       await context
-        .getBase44()
+        .getDb()
         .entities.Notification.filter({ user_id: context.user.id }, { sort: "-created_date", limit: 100 })
     )
   );
@@ -88,20 +88,20 @@ export const markNotificationRead = createServerFn({ method: "POST" })
   .middleware([requireUser])
   .validator(z.object({ id: z.string().min(1) }))
   .handler(async ({ data, context }) => {
-    const base44 = context.getBase44();
-    const notification = await base44.entities.Notification.get(data.id);
-    if (notification.user_id !== context.user.id) throw new Error("Notification introuvable");
-    return base44.entities.Notification.update(notification.id, { read: true });
+    const db = context.getDb();
+    const notification = await db.entities.Notification.get(data.id).catch(() => null);
+    if (!notification || notification.user_id !== context.user.id) throw new Error("Notification introuvable");
+    return db.entities.Notification.update(notification.id, { read: true });
   });
 
 export const markAllNotificationsRead = createServerFn({ method: "POST" })
   .middleware([requireUser])
   .handler(async ({ context }) => {
-    const base44 = context.getBase44();
+    const db = context.getDb();
     const rows = asList(
-      await base44.entities.Notification.filter({ user_id: context.user.id, read: false }, { limit: 100 })
+      await db.entities.Notification.filter({ user_id: context.user.id, read: false }, { limit: 100 })
     );
-    await Promise.all(rows.map((row) => base44.entities.Notification.update(row.id, { read: true })));
+    for (const row of rows) await db.entities.Notification.update(row.id, { read: true });
     return { updated: rows.length };
   });
 
@@ -121,4 +121,8 @@ export const saveTradingSettings = createServerFn({ method: "POST" })
       confirm_orders: z.boolean().optional(),
     })
   )
-  .handler(async ({ data, context }) => context.getBase44().auth.updateMe(data));
+  .handler(async ({ data, context }) => {
+    const user = await context.getDb().asServiceRole.entities.User.update(context.user.id, data);
+    const { password_hash: _ignored, ...rest } = user;
+    return rest;
+  });

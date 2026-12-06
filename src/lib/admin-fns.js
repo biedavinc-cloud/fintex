@@ -4,19 +4,31 @@ import { requireUser } from "@/lib/auth-middleware";
 import { loadAccount, round2 } from "@/lib/clients.server";
 import { dispatchCrmEvent, getPlatformSettings } from "@/lib/crm.server";
 import { notifyUser } from "@/lib/notify.server";
-import { getInstrument, positionPnl } from "@/lib/instruments";
+import { getInstrument } from "@/lib/instruments";
 import { bonusLabel, computeBonus } from "@/lib/bonus";
 import { requiredLotsForBonus } from "@/lib/wagering";
-import { registerTradedVolume } from "@/lib/wagering.server";
+import { settlePosition } from "@/lib/trading.server";
+import { audit, query } from "@/lib/db.server";
 
 
 const asList = (result) => (Array.isArray(result) ? result : result?.items ?? []);
 
-function assertAdmin(context) {
+// Back-office access. `roles` narrows an action to some staff functions; a super admin can do everything,
+// and an admin account without an explicit staff role counts as "admin".
+function assertAdmin(context, roles = null) {
   if (context.user?.role !== "admin") {
     throw Object.assign(new Error("Accès réservé aux administrateurs"), { status: 403 });
   }
+  const staffRole = context.user.staff_role ?? "admin";
+  if (roles && staffRole !== "super_admin" && !roles.includes(staffRole)) {
+    throw Object.assign(new Error("Votre rôle ne permet pas cette action"), { status: 403 });
+  }
 }
+
+const FINANCE = ["admin", "finance"];
+const COMPLIANCE = ["admin", "compliance"];
+const DESK = ["admin"];
+const SUPPORT = ["admin", "support", "compliance"];
 
 const listUsers = async (service) => asList(await service.entities.User.list("-created_date", 300));
 const byUser = (rows) => new Map(rows.map((row) => [row.created_by_id, row]));
@@ -25,7 +37,7 @@ export const adminOverview = createServerFn({ method: "GET" })
   .middleware([requireUser])
   .handler(async ({ context }) => {
     assertAdmin(context);
-    const service = context.getBase44().asServiceRole;
+    const service = context.getDb().asServiceRole;
     const [users, profiles, accounts, orders, docs, positions, tickets] = await Promise.all([
       listUsers(service),
       asList(await service.entities.ClientProfile.list("-created_date", 300)),
@@ -78,7 +90,7 @@ export const adminListClients = createServerFn({ method: "GET" })
   .validator(z.object({ search: z.string().max(80).optional() }).optional())
   .handler(async ({ data, context }) => {
     assertAdmin(context);
-    const service = context.getBase44().asServiceRole;
+    const service = context.getDb().asServiceRole;
     const [users, profiles, accounts, orders] = await Promise.all([
       listUsers(service),
       asList(await service.entities.ClientProfile.list("-created_date", 300)),
@@ -124,7 +136,7 @@ export const adminGetClient = createServerFn({ method: "GET" })
   .validator(z.object({ userId: z.string().min(1) }))
   .handler(async ({ data, context }) => {
     assertAdmin(context);
-    const service = context.getBase44().asServiceRole;
+    const service = context.getDb().asServiceRole;
     const [users, profiles, accounts, positions, transactions, docs, orders] = await Promise.all([
       listUsers(service),
       asList(await service.entities.ClientProfile.filter({ created_by_id: data.userId })),
@@ -149,7 +161,7 @@ export const adminListKyc = createServerFn({ method: "GET" })
   .middleware([requireUser])
   .handler(async ({ context }) => {
     assertAdmin(context);
-    const service = context.getBase44().asServiceRole;
+    const service = context.getDb().asServiceRole;
     const [users, profiles, docs] = await Promise.all([
       listUsers(service),
       asList(await service.entities.ClientProfile.list("-created_date", 300)),
@@ -176,9 +188,9 @@ export const adminReviewKyc = createServerFn({ method: "POST" })
     })
   )
   .handler(async ({ data, context }) => {
-    assertAdmin(context);
-    const base44 = context.getBase44();
-    const service = base44.asServiceRole;
+    assertAdmin(context, COMPLIANCE);
+    const db = context.getDb();
+    const service = db.asServiceRole;
     const doc = await service.entities.KycDocument.get(data.docId);
     const now = new Date().toISOString();
 
@@ -205,11 +217,13 @@ export const adminReviewKyc = createServerFn({ method: "POST" })
       kyc_note: data.note ?? "",
     });
 
+    await audit(context.user, `kyc.${data.status}`, doc.id, { client: doc.created_by_id, note: data.note ?? "" });
+
     if (kyc_status === "approved") {
-      await dispatchCrmEvent(base44, "kyc.approved", {
+      await dispatchCrmEvent(db, "kyc.approved", {
         client: { email: profile.email, name: profile.full_name, country: profile.country },
       });
-      await notifyUser(base44, doc.created_by_id, {
+      await notifyUser(db, doc.created_by_id, {
         title: "Vérification d'identité validée",
         message: "Votre dossier KYC est approuvé. Les retraits sont désormais disponibles.",
         category: "kyc",
@@ -217,11 +231,11 @@ export const adminReviewKyc = createServerFn({ method: "POST" })
         link: "/verification-kyc",
       });
     } else if (kyc_status === "rejected") {
-      await dispatchCrmEvent(base44, "kyc.rejected", {
+      await dispatchCrmEvent(db, "kyc.rejected", {
         client: { email: profile.email, name: profile.full_name },
         reason: data.note ?? "",
       });
-      await notifyUser(base44, doc.created_by_id, {
+      await notifyUser(db, doc.created_by_id, {
         title: "Document refusé",
         message: data.note || "Un document transmis n'a pas pu être validé. Merci d'en envoyer un nouveau.",
         category: "kyc",
@@ -236,7 +250,7 @@ export const adminListPayments = createServerFn({ method: "GET" })
   .middleware([requireUser])
   .handler(async ({ context }) => {
     assertAdmin(context);
-    const service = context.getBase44().asServiceRole;
+    const service = context.getDb().asServiceRole;
     const [users, profiles, orders] = await Promise.all([
       listUsers(service),
       asList(await service.entities.ClientProfile.list("-created_date", 300)),
@@ -255,37 +269,42 @@ export const adminReviewPayment = createServerFn({ method: "POST" })
   .middleware([requireUser])
   .validator(
     z.object({
-      orderId: z.string().min(1),
+      orderId: z.string().min(1).max(64),
       status: z.enum(["completed", "rejected"]),
       note: z.string().max(300).optional(),
     })
   )
   .handler(async ({ data, context }) => {
-    assertAdmin(context);
-    const base44 = context.getBase44();
-    const service = base44.asServiceRole;
+    assertAdmin(context, FINANCE);
+    const db = context.getDb();
+    const service = db.asServiceRole;
     const order = await service.entities.PaymentOrder.get(data.orderId);
     if (!["pending", "awaiting_review"].includes(order.status)) {
       throw new Error("Cette opération a déjà été traitée.");
     }
     const now = new Date().toISOString();
+
+    // Claim the order first (compare-and-set on its current status): a double click or two reviewers
+    // can never credit the same deposit twice.
+    await service.entities.PaymentOrder.update(
+      order.id,
+      { status: data.status, admin_note: data.note ?? "", reviewed_by: context.user.email, reviewed_at: now },
+      { where: { status: order.status } }
+    );
+
     const account = await loadAccount(service, order.created_by_id);
+    const owner = order.created_by_id;
 
-    if (data.status === "completed") {
-      if (order.type === "deposit") {
-        const settings = await getPlatformSettings(base44);
-        const priorDeposits = asList(
-          await service.entities.PaymentOrder.filter({
-            created_by_id: order.created_by_id,
-            type: "deposit",
-            status: "completed",
-          })
-        ).filter((row) => row.id !== order.id);
-        const bonus = computeBonus(settings, order.amount, priorDeposits.length === 0);
-        const requiredLots = requiredLotsForBonus(bonus, settings);
+    if (data.status === "completed" && order.type === "deposit") {
+      const settings = await getPlatformSettings(db);
+      const priorDeposits = asList(
+        await service.entities.PaymentOrder.filter({ created_by_id: owner, type: "deposit", status: "completed" })
+      ).filter((row) => row.id !== order.id);
+      const bonus = computeBonus(settings, order.amount, priorDeposits.length === 0);
+      const requiredLots = requiredLotsForBonus(bonus, settings);
 
-        await service.entities.TradingAccount.update(account.id, {
-          balance: round2(account.balance + order.amount + bonus),
+      await service.entities.TradingAccount.increment(account.id, "balance", round2(order.amount + bonus), {
+        patch: {
           account_type: "real",
           ...(bonus > 0
             ? {
@@ -293,50 +312,39 @@ export const adminReviewPayment = createServerFn({ method: "POST" })
                 bonus_required_lots: round2(Number(account.bonus_required_lots ?? 0) + requiredLots),
               }
             : {}),
-        });
-
-        if (bonus > 0) {
-          await service.entities.Transaction.create({
-            type: "bonus",
-            amount: bonus,
-            currency: "USD",
-            method: "Bonus de bienvenue",
-            status: "completed",
-            reference: `BON-${order.reference}`,
-            note: `Bonus · ${bonusLabel(settings)}`,
-          });
-          await notifyUser(base44, order.created_by_id, {
-            title: "Bonus de bienvenue crédité",
-            message: `Votre dépôt est complété par un bonus de $${bonus.toLocaleString("en-US", {
-              minimumFractionDigits: 2,
-            })} (${bonusLabel(settings)}). Ce bonus devient retirable après ${requiredLots} lot(s) négocié(s).`,
-            category: "payment",
-            severity: "success",
-            link: "/historique-financier",
-          });
-        }
-
-        const profiles = asList(await service.entities.ClientProfile.filter({ created_by_id: order.created_by_id }));
-        if (profiles[0]) {
-          await service.entities.ClientProfile.update(profiles[0].id, {
-            deposit_total: round2((profiles[0].deposit_total || 0) + order.amount),
-          });
-        }
-      }
-    } else if (order.type === "withdrawal") {
-      await service.entities.TradingAccount.update(account.id, {
-        balance: round2(account.balance + order.amount),
+        },
       });
+
+      if (bonus > 0) {
+        await service.entities.Transaction.create({
+          created_by_id: owner,
+          type: "bonus",
+          amount: bonus,
+          currency: "USD",
+          method: "Bonus de bienvenue",
+          status: "completed",
+          reference: `BON-${order.reference}`,
+          note: `Bonus · ${bonusLabel(settings)}`,
+        });
+        await notifyUser(db, owner, {
+          title: "Bonus de bienvenue crédité",
+          message: `Votre dépôt est complété par un bonus de $${bonus.toLocaleString("en-US", {
+            minimumFractionDigits: 2,
+          })} (${bonusLabel(settings)}). Ce bonus devient retirable après ${requiredLots} lot(s) négocié(s).`,
+          category: "payment",
+          severity: "success",
+          link: "/historique-financier",
+        });
+      }
+
+      const profiles = asList(await service.entities.ClientProfile.filter({ created_by_id: owner }));
+      if (profiles[0]) await service.entities.ClientProfile.increment(profiles[0].id, "deposit_total", round2(order.amount));
+    } else if (data.status === "rejected" && order.type === "withdrawal") {
+      // The amount was debited when the withdrawal was requested: give it back.
+      await service.entities.TradingAccount.increment(account.id, "balance", round2(order.amount));
     }
 
-    await service.entities.PaymentOrder.update(order.id, {
-      status: data.status,
-      admin_note: data.note ?? "",
-      reviewed_by: context.user.email,
-      reviewed_at: now,
-    });
-
-    const transactions = asList(await service.entities.Transaction.filter({ reference: order.reference }));
+    const transactions = asList(await service.entities.Transaction.filter({ reference: order.reference, created_by_id: owner }));
     if (transactions[0]) {
       await service.entities.Transaction.update(transactions[0].id, {
         status: data.status === "completed" ? "completed" : "failed",
@@ -347,13 +355,20 @@ export const adminReviewPayment = createServerFn({ method: "POST" })
       });
     }
 
+    await audit(context.user, `payment.${data.status}`, order.id, {
+      type: order.type,
+      amount: order.amount,
+      reference: order.reference,
+      client: owner,
+    });
+
     if (data.status === "completed") {
-      const profiles = asList(await service.entities.ClientProfile.filter({ created_by_id: order.created_by_id }));
-      await dispatchCrmEvent(base44, order.type === "deposit" ? "deposit.completed" : "withdrawal.completed", {
-        client: { email: profiles[0]?.email, name: profiles[0]?.full_name },
+      const profiles = asList(await service.entities.ClientProfile.filter({ created_by_id: owner }));
+      await dispatchCrmEvent(db, order.type === "deposit" ? "deposit.completed" : "withdrawal.completed", {
+        client: { email: profiles[0]?.email ?? order.client_email, name: profiles[0]?.full_name ?? order.client_name },
         payment: { reference: order.reference, amount: order.amount, provider: order.provider },
       });
-      await notifyUser(base44, order.created_by_id, {
+      await notifyUser(db, owner, {
         title: order.type === "deposit" ? "Dépôt crédité" : "Retrait exécuté",
         message:
           order.type === "deposit"
@@ -364,7 +379,7 @@ export const adminReviewPayment = createServerFn({ method: "POST" })
         link: "/historique-financier",
       });
     } else {
-      await notifyUser(base44, order.created_by_id, {
+      await notifyUser(db, owner, {
         title: order.type === "deposit" ? "Dépôt refusé" : "Retrait refusé",
         message: data.note || "L'opération n'a pas pu être validée par le desk. Contactez le support.",
         category: "payment",
@@ -378,51 +393,59 @@ export const adminReviewPayment = createServerFn({ method: "POST" })
 export const adminAdjustBalance = createServerFn({ method: "POST" })
   .middleware([requireUser])
   .validator(
-    z.object({ userId: z.string().min(1), amount: z.number().min(-100000).max(100000), note: z.string().max(200).optional() })
+    z.object({ userId: z.string().min(1).max(64), amount: z.number().min(-100000).max(100000), note: z.string().max(200).optional() })
   )
   .handler(async ({ data, context }) => {
-    assertAdmin(context);
-    const service = context.getBase44().asServiceRole;
+    assertAdmin(context, FINANCE);
+    const service = context.getDb().asServiceRole;
     const account = await loadAccount(service, data.userId);
-    const balance = round2(account.balance + data.amount);
-    if (balance < 0) throw new Error("Le solde ne peut pas devenir négatif.");
-    await service.entities.TradingAccount.update(account.id, { balance });
-    return { balance };
+    const updated = await service.entities.TradingAccount.increment(account.id, "balance", round2(data.amount), { min: 0 });
+    if (data.amount !== 0) {
+      await service.entities.Transaction.create({
+        created_by_id: data.userId,
+        type: "adjustment",
+        amount: round2(data.amount),
+        currency: "USD",
+        method: "Ajustement desk",
+        status: "completed",
+        reference: `ADM-${Date.now().toString(36).toUpperCase()}`,
+        note: data.note || (data.amount > 0 ? "Crédit administrateur" : "Débit administrateur"),
+      });
+    }
+    await audit(context.user, "account.adjust", account.id, { client: data.userId, amount: data.amount, note: data.note ?? "" });
+    return { balance: updated.balance };
   });
 
 export const adminCreditAccount = createServerFn({ method: "POST" })
   .middleware([requireUser])
   .validator(
     z.object({
-      userId: z.string().min(1),
+      userId: z.string().min(1).max(64),
       amount: z.number().min(-1000000).max(1000000),
       account_type: z.enum(["real", "demo"]).optional(),
       note: z.string().max(200).optional(),
     })
   )
   .handler(async ({ data, context }) => {
-    assertAdmin(context);
-    const base44 = context.getBase44();
-    const service = base44.asServiceRole;
+    assertAdmin(context, FINANCE);
+    const db = context.getDb();
+    const service = db.asServiceRole;
     const account = await loadAccount(service, data.userId);
-    const balance = round2(account.balance + data.amount);
-    if (balance < 0) throw new Error("Le solde ne peut pas devenir négatif.");
-
-    const patch = { balance };
-    if (data.account_type) patch.account_type = data.account_type;
-    await service.entities.TradingAccount.update(account.id, patch);
+    const patch = data.account_type ? { account_type: data.account_type } : {};
+    const updated = await service.entities.TradingAccount.increment(account.id, "balance", round2(data.amount), { min: 0, patch });
 
     if (data.amount !== 0) {
       await service.entities.Transaction.create({
+        created_by_id: data.userId,
         type: "adjustment",
-        amount: data.amount,
+        amount: round2(data.amount),
         currency: "USD",
         method: data.account_type === "demo" ? "Crédit démo" : "Crédit desk",
         status: "completed",
         reference: `ADM-${Date.now().toString(36).toUpperCase()}`,
         note: data.note || (data.amount > 0 ? "Crédit administrateur" : "Débit administrateur"),
       });
-      await notifyUser(base44, data.userId, {
+      await notifyUser(db, data.userId, {
         title: data.amount > 0 ? "Compte crédité" : "Compte débité",
         message: `${data.amount > 0 ? "Crédit" : "Débit"} de $${Math.abs(data.amount).toLocaleString("en-US", {
           minimumFractionDigits: 2,
@@ -434,15 +457,15 @@ export const adminCreditAccount = createServerFn({ method: "POST" })
         link: "/historique-financier",
       });
     }
-
-    return { balance, account_type: patch.account_type ?? account.account_type ?? "real" };
+    await audit(context.user, "account.credit", account.id, { client: data.userId, amount: data.amount, account_type: data.account_type ?? null });
+    return { balance: updated.balance, account_type: updated.account_type ?? "real" };
   });
 
 export const adminGetSettings = createServerFn({ method: "GET" })
   .middleware([requireUser])
   .handler(async ({ context }) => {
     assertAdmin(context);
-    return getPlatformSettings(context.getBase44());
+    return getPlatformSettings(context.getDb());
   });
 
 export const adminSaveSettings = createServerFn({ method: "POST" })
@@ -453,7 +476,17 @@ export const adminSaveSettings = createServerFn({ method: "POST" })
       usdt_network: z.string().max(30).optional(),
       payunit_merchant: z.string().max(120).optional(),
       paypal_email: z.string().max(120).optional(),
-      paypal_checkout_link: z.string().max(400).optional(),
+      paypal_checkout_link: z
+        .string()
+        .max(400)
+        .refine((value) => !value || /^https:\/\//.test(value), "Le lien PayPal doit commencer par https://")
+        .optional(),
+      bank_beneficiary: z.string().max(160).optional(),
+      bank_name: z.string().max(160).optional(),
+      bank_iban: z.string().max(60).optional(),
+      bank_account_number: z.string().max(60).optional(),
+      bank_swift: z.string().max(20).optional(),
+      disabled_providers: z.array(z.enum(["paypal_checkout", "izichange_usdt", "usdt_trc20", "payunit", "paypal", "bank_transfer"])).max(10).optional(),
       support_email: z.string().max(120).optional(),
       deposit_note: z.string().max(400).optional(),
       withdrawal_note: z.string().max(400).optional(),
@@ -470,14 +503,19 @@ export const adminSaveSettings = createServerFn({ method: "POST" })
       bonus_min_volume: z.number().min(0).max(10000).optional(),
       crm_enabled: z.boolean().optional(),
       crm_provider: z.enum(["zapier", "make", "hubspot", "generic"]).optional(),
-      crm_webhook_url: z.string().max(400).optional(),
+      crm_webhook_url: z
+        .string()
+        .max(400)
+        .refine((value) => !value || /^https:\/\//.test(value), "L'URL du webhook doit commencer par https://")
+        .optional(),
       crm_events: z.string().max(400).optional(),
     })
   )
   .handler(async ({ data, context }) => {
-    assertAdmin(context);
-    const service = context.getBase44().asServiceRole;
-    const existing = await getPlatformSettings(context.getBase44());
+    assertAdmin(context, DESK);
+    const service = context.getDb().asServiceRole;
+    const existing = await getPlatformSettings(context.getDb());
+    await audit(context.user, "settings.update", existing?.id ?? null, { keys: Object.keys(data) });
     if (existing) return service.entities.PlatformSetting.update(existing.id, data);
     return service.entities.PlatformSetting.create(data);
   });
@@ -485,9 +523,9 @@ export const adminSaveSettings = createServerFn({ method: "POST" })
 export const adminTestCrm = createServerFn({ method: "POST" })
   .middleware([requireUser])
   .handler(async ({ context }) => {
-    assertAdmin(context);
-    const base44 = context.getBase44();
-    const settings = await getPlatformSettings(base44);
+    assertAdmin(context, DESK);
+    const db = context.getDb();
+    const settings = await getPlatformSettings(db);
     if (!settings?.crm_webhook_url) throw new Error("Renseignez d'abord une URL de webhook.");
     const response = await fetch(settings.crm_webhook_url, {
       method: "POST",
@@ -499,7 +537,7 @@ export const adminTestCrm = createServerFn({ method: "POST" })
         client: { email: "test@fintexcapital.ae", name: "Test CRM", country: "Émirats arabes unis" },
       }),
     });
-    await base44.asServiceRole.entities.PlatformSetting.update(settings.id, {
+    await db.asServiceRole.entities.PlatformSetting.update(settings.id, {
       crm_last_at: new Date().toISOString(),
       crm_last_status: response.ok ? `OK ${response.status}` : `Erreur ${response.status}`,
     });
@@ -511,7 +549,7 @@ export const adminListPositions = createServerFn({ method: "GET" })
   .validator(z.object({ scope: z.enum(["open", "pending", "closed"]).optional() }).optional())
   .handler(async ({ data, context }) => {
     assertAdmin(context);
-    const service = context.getBase44().asServiceRole;
+    const service = context.getDb().asServiceRole;
     const scope = data?.scope ?? "open";
     const [rows, users, profiles] = await Promise.all([
       scope === "pending"
@@ -537,16 +575,17 @@ export const adminCancelPendingOrder = createServerFn({ method: "POST" })
   .middleware([requireUser])
   .validator(z.object({ orderId: z.string().min(1), note: z.string().max(200).optional() }))
   .handler(async ({ data, context }) => {
-    assertAdmin(context);
-    const base44 = context.getBase44();
-    const service = base44.asServiceRole;
+    assertAdmin(context, DESK);
+    const db = context.getDb();
+    const service = db.asServiceRole;
     const order = await service.entities.PendingOrder.get(data.orderId);
     if (order.status !== "pending") throw new Error("Cet ordre n'est plus en attente.");
-    await service.entities.PendingOrder.update(order.id, {
-      status: "cancelled",
-      note: data.note ?? "Annulé par le desk",
-    });
-    await notifyUser(base44, order.created_by_id, {
+    await service.entities.PendingOrder.update(
+      order.id,
+      { status: "cancelled", note: data.note ?? "Annulé par le desk" },
+      { where: { status: "pending" } }
+    );
+    await notifyUser(db, order.created_by_id, {
       title: "Ordre en attente annulé",
       message: `Votre ordre ${order.order_type === "limit" ? "limite" : "stop"} sur ${order.symbol} a été annulé par le desk.`,
       category: "trade",
@@ -570,9 +609,9 @@ export const adminUpdatePosition = createServerFn({ method: "POST" })
     })
   )
   .handler(async ({ data, context }) => {
-    assertAdmin(context);
-    const base44 = context.getBase44();
-    const service = base44.asServiceRole;
+    assertAdmin(context, DESK);
+    const db = context.getDb();
+    const service = db.asServiceRole;
     const position = await service.entities.Position.get(data.positionId);
     if (position.status !== "open") throw new Error("Cette position est déjà clôturée.");
 
@@ -583,16 +622,15 @@ export const adminUpdatePosition = createServerFn({ method: "POST" })
     if (data.take_profit !== undefined) patch.take_profit = data.take_profit;
 
     if (Object.keys(patch).length) {
-      await service.entities.Position.update(position.id, patch);
+      await service.entities.Position.update(position.id, patch, { where: { status: "open" } });
     }
 
     const adjustment = round2(data.adjustment ?? 0);
     if (adjustment !== 0) {
       const account = await loadAccount(service, position.created_by_id);
-      const balance = round2(account.balance + adjustment);
-      if (balance < 0) throw new Error("Le solde du client ne peut pas devenir négatif.");
-      await service.entities.TradingAccount.update(account.id, { balance });
+      await service.entities.TradingAccount.increment(account.id, "balance", adjustment, { min: 0 });
       await service.entities.Transaction.create({
+        created_by_id: position.created_by_id,
         type: "adjustment",
         amount: adjustment,
         currency: "USD",
@@ -602,8 +640,9 @@ export const adminUpdatePosition = createServerFn({ method: "POST" })
         note: data.note || "Ajustement desk sur position",
       });
     }
+    await audit(context.user, "position.update", position.id, { patch, adjustment, client: position.created_by_id });
 
-    await notifyUser(base44, position.created_by_id, {
+    await notifyUser(db, position.created_by_id, {
       title: "Position ajustée par le desk",
       message: `${position.symbol} · ${data.note || "Les paramètres de votre position ont été mis à jour."}${
         adjustment !== 0 ? ` Ajustement : ${adjustment > 0 ? "+" : "−"}$${Math.abs(adjustment)}.` : ""
@@ -618,40 +657,31 @@ export const adminUpdatePosition = createServerFn({ method: "POST" })
 
 export const adminClosePosition = createServerFn({ method: "POST" })
   .middleware([requireUser])
-  .validator(z.object({ positionId: z.string().min(1), price: z.number().positive(), note: z.string().max(200).optional() }))
+  .validator(
+    z.object({ positionId: z.string().min(1).max(64), price: z.number().positive().optional(), note: z.string().max(200).optional() })
+  )
   .handler(async ({ data, context }) => {
-    assertAdmin(context);
-    const base44 = context.getBase44();
-    const service = base44.asServiceRole;
+    assertAdmin(context, DESK);
+    const db = context.getDb();
+    const service = db.asServiceRole;
     const position = await service.entities.Position.get(data.positionId);
     if (position.status !== "open") throw new Error("Cette position est déjà clôturée.");
 
-    const pnl = round2(positionPnl(position, data.price));
-    await service.entities.Position.update(position.id, {
-      status: "closed",
-      close_price: data.price,
-      pnl,
-      close_reason: "admin",
-      closed_at: new Date().toISOString(),
+    const result = await settlePosition(service, position, {
+      reason: "admin",
+      price: data.price,
+      notify: ({ pnl, price }) => ({
+        title: "Position clôturée par le desk",
+        message: `${position.symbol} · ${position.side === "buy" ? "achat" : "vente"} ${position.lots} lot(s) clôturé à ${price}. Résultat : ${
+          pnl >= 0 ? "+" : "−"
+        }$${Math.abs(pnl).toLocaleString("en-US", { minimumFractionDigits: 2 })}.${data.note ? ` ${data.note}` : ""}`,
+        category: "trade",
+        severity: pnl >= 0 ? "info" : "warning",
+        link: "/historique-positions",
+      }),
     });
-
-    const account = await loadAccount(service, position.created_by_id);
-    await service.entities.TradingAccount.update(account.id, {
-      balance: round2(account.balance + pnl),
-    });
-    await registerTradedVolume(service, position.created_by_id, position.lots);
-
-    await notifyUser(base44, position.created_by_id, {
-      title: "Position clôturée par le desk",
-      message: `${position.symbol} · ${position.side === "buy" ? "achat" : "vente"} ${position.lots} lot(s) clôturé à ${data.price}. Résultat : ${
-        pnl >= 0 ? "+" : "−"
-      }$${Math.abs(pnl).toLocaleString("en-US", { minimumFractionDigits: 2 })}.`,
-      category: "trade",
-      severity: pnl >= 0 ? "info" : "warning",
-      link: "/historique-positions",
-    });
-
-    return { pnl };
+    await audit(context.user, "position.close", position.id, { price: result.price, pnl: result.pnl, client: position.created_by_id });
+    return { pnl: result.pnl };
   });
 
 export const adminUpdatePositionRisk = createServerFn({ method: "POST" })
@@ -664,15 +694,15 @@ export const adminUpdatePositionRisk = createServerFn({ method: "POST" })
     })
   )
   .handler(async ({ data, context }) => {
-    assertAdmin(context);
-    const service = context.getBase44().asServiceRole;
+    assertAdmin(context, DESK);
+    const service = context.getDb().asServiceRole;
     const position = await service.entities.Position.get(data.positionId);
     if (position.status !== "open") throw new Error("Position déjà clôturée.");
     const patch = {};
     if (data.stop_loss !== undefined) patch.stop_loss = data.stop_loss;
     if (data.take_profit !== undefined) patch.take_profit = data.take_profit;
-    await service.entities.Position.update(position.id, patch);
-    await notifyUser(context.getBase44(), position.created_by_id, {
+    await service.entities.Position.update(position.id, patch, { where: { status: "open" } });
+    await notifyUser(context.getDb(), position.created_by_id, {
       title: "Gestion du risque mise à jour",
       message: `Le desk a modifié les protections de votre position ${position.symbol}.`,
       category: "trade",
@@ -692,22 +722,18 @@ export const adminBroadcastNotification = createServerFn({ method: "POST" })
     })
   )
   .handler(async ({ data, context }) => {
-    assertAdmin(context);
-    const base44 = context.getBase44();
-    const users = await listUsers(base44.asServiceRole);
-    const clients = users.filter((user) => user.role !== "admin");
-    await Promise.all(
-      clients.map((client) =>
-        notifyUser(base44, client.id, {
-          title: data.title,
-          message: data.message,
-          category: "system",
-          severity: data.severity ?? "info",
-          link: "/centre-notifications",
-        })
-      )
+    assertAdmin(context, DESK);
+    // One statement for the whole client base instead of one request per client.
+    const rows = await query(
+      `insert into records (entity, created_by_id, data)
+       select 'Notification', null, jsonb_build_object('user_id', u.id, 'title', $1::text, 'message', $2::text,
+              'category', 'system', 'severity', $3::text, 'link', '/centre-notifications', 'read', false)
+         from app_users u where u.role = 'user' and u.disabled = false
+       returning id`,
+      [data.title, data.message, data.severity ?? "info"]
     );
-    return { sent: clients.length };
+    await audit(context.user, "notification.broadcast", null, { title: data.title, sent: rows.length });
+    return { sent: rows.length };
   });
 
 export const adminReplySupportTicket = createServerFn({ method: "POST" })
@@ -720,15 +746,15 @@ export const adminReplySupportTicket = createServerFn({ method: "POST" })
     })
   )
   .handler(async ({ data, context }) => {
-    assertAdmin(context);
-    const base44 = context.getBase44();
-    const service = base44.asServiceRole;
+    assertAdmin(context, SUPPORT);
+    const db = context.getDb();
+    const service = db.asServiceRole;
     const ticket = await service.entities.SupportTicket.get(data.ticketId);
     await service.entities.SupportTicket.update(ticket.id, {
       reply: data.reply,
       status: data.status ?? "answered",
     });
-    await notifyUser(base44, ticket.created_by_id, {
+    await notifyUser(db, ticket.created_by_id, {
       title: data.status === "closed" ? "Ticket résolu" : "Réponse du support",
       message: `${ticket.subject} — ${data.reply.slice(0, 200)}`,
       category: "system",

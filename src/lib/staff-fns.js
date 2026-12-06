@@ -1,6 +1,10 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { getRequest } from "@tanstack/react-start/server";
 import { requireUser } from "@/lib/auth-middleware";
+import { issueLinkToken } from "@/lib/auth-tokens.server";
+import { audit, queryOne } from "@/lib/db.server";
+import { appUrl, emailEnabled, sendEmail } from "@/lib/email.server";
 
 const asList = (result) => (Array.isArray(result) ? result : result?.items ?? []);
 
@@ -14,10 +18,8 @@ function assertStaff(context) {
   }
 }
 
-// User records are read through list(): it is the operation the SDK guarantees on User.
 async function getUser(service, userId) {
-  const users = asList(await service.entities.User.list("-created_date", 300));
-  return users.find((user) => user.id === userId) ?? null;
+  return service.entities.User.get(userId).catch(() => null);
 }
 
 // Only a super admin manages the team. The role is re-read server-side: the session
@@ -40,7 +42,7 @@ const staffList = (users) => users.filter((user) => user.role === "admin");
 // The desk always needs at least two super admins. Bootstrap: when no admin carries the
 // super_admin role yet, the oldest admin account becomes one so the desk is never locked out.
 async function ensureBootstrap(service) {
-  const staff = staffList(asList(await service.entities.User.list("-created_date", 300)));
+  const staff = staffList(asList(await service.entities.User.filter({ role: "admin" })));
   if (staff.some((user) => user.staff_role === "super_admin")) return staff;
   const oldest = [...staff].sort(
     (a, b) => new Date(a.created_date ?? 0).getTime() - new Date(b.created_date ?? 0).getTime()
@@ -56,7 +58,7 @@ export const listStaff = createServerFn({ method: "GET" })
   .middleware([requireUser])
   .handler(async ({ context }) => {
     assertStaff(context);
-    const service = context.getBase44().asServiceRole;
+    const service = context.getDb().asServiceRole;
     const staff = await ensureBootstrap(service);
     const me = staff.find((user) => user.id === context.user.id);
     return {
@@ -78,7 +80,7 @@ export const setStaffRole = createServerFn({ method: "POST" })
   .middleware([requireUser])
   .validator(z.object({ userId: z.string().min(1), staff_role: STAFF_ROLE }))
   .handler(async ({ data, context }) => {
-    const service = context.getBase44().asServiceRole;
+    const service = context.getDb().asServiceRole;
     await assertSuperAdmin(context, service);
 
     const target = await getUser(service, data.userId);
@@ -92,6 +94,7 @@ export const setStaffRole = createServerFn({ method: "POST" })
     }
 
     await service.entities.User.update(target.id, { staff_role: data.staff_role });
+    await audit(context.user, "staff.role", target.id, { from: target.staff_role, to: data.staff_role });
     return { ok: true };
   });
 
@@ -99,7 +102,7 @@ export const removeStaff = createServerFn({ method: "POST" })
   .middleware([requireUser])
   .validator(z.object({ userId: z.string().min(1) }))
   .handler(async ({ data, context }) => {
-    const service = context.getBase44().asServiceRole;
+    const service = context.getDb().asServiceRole;
     await assertSuperAdmin(context, service);
     if (data.userId === context.user.id) throw new Error("Vous ne pouvez pas retirer votre propre accès.");
 
@@ -112,7 +115,8 @@ export const removeStaff = createServerFn({ method: "POST" })
       throw new Error("Au moins deux super administrateurs doivent rester actifs. Retrait refusé.");
     }
 
-    await service.entities.User.update(target.id, { role: "user" });
+    await service.entities.User.update(target.id, { role: "user", staff_role: null });
+    await audit(context.user, "staff.remove", target.id, {});
     return { ok: true };
   });
 
@@ -120,19 +124,35 @@ export const inviteStaff = createServerFn({ method: "POST" })
   .middleware([requireUser])
   .validator(z.object({ email: z.string().email(), staff_role: STAFF_ROLE }))
   .handler(async ({ data, context }) => {
-    const service = context.getBase44().asServiceRole;
+    const service = context.getDb().asServiceRole;
     await assertSuperAdmin(context, service);
 
     const email = data.email.trim().toLowerCase();
-    const existing = asList(await service.entities.User.list("-created_date", 300)).find(
-      (user) => (user.email ?? "").toLowerCase() === email
-    );
+    const existing = (await service.entities.User.filter({ email }))[0];
     if (existing) {
       if (existing.role === "admin") throw new Error("Ce membre a déjà accès au back-office.");
       await service.entities.User.update(existing.id, { role: "admin", staff_role: data.staff_role });
+      await audit(context.user, "staff.upgrade", existing.id, { staff_role: data.staff_role });
       return { invited: false, upgraded: true };
     }
 
-    await context.getBase44().users.inviteUser(email, "admin");
-    return { invited: true, upgraded: false };
+    // New staff member: an account without password plus a 7-day invitation link to choose one.
+    const row = await queryOne(
+      "insert into app_users (email, role, staff_role, email_verified) values ($1, 'admin', $2, true) returning id",
+      [email, data.staff_role]
+    );
+    const token = await issueLinkToken(row.id, "invite", 24 * 7);
+    const link = appUrl(getRequest(), `/reset-password?token=${encodeURIComponent(token)}&invite=1`);
+    const sent = await sendEmail({
+      to: email,
+      subject: "Invitation au back-office Fintex Capital",
+      title: "Vous êtes invité au back-office",
+      lines: [
+        `${context.user.full_name || context.user.email} vous invite à rejoindre le back-office Fintex Capital.`,
+        `Choisissez votre mot de passe avec ce lien (valable 7 jours) : ${link}`,
+      ],
+    });
+    await audit(context.user, "staff.invite", row.id, { email, staff_role: data.staff_role, emailed: sent });
+    // Without an email provider the super admin transmits the link through a secure channel.
+    return { invited: true, upgraded: false, emailed: sent, link: sent && emailEnabled() ? null : link };
   });

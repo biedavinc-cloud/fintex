@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { Loader2, Mail, Send } from "lucide-react";
-import { base44 } from "@/api/base44Client";
+import { db } from "@/api/client";
 import { adminReplySupportTicket } from "@/lib/admin-fns";
 
 export const Route = createFileRoute("/_authed/admin/support-tickets")({
@@ -38,8 +38,8 @@ function SupportTicketsPage() {
 
   const load = useCallback(async () => {
     const [rows, people] = await Promise.all([
-      base44.entities.SupportTicket.list("-created_date", 200),
-      base44.entities.User.list(),
+      db.entities.SupportTicket.list("-created_date", 200),
+      db.entities.User.list(),
     ]);
     const list = asList(rows);
     setTickets(list);

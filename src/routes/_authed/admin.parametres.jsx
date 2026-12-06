@@ -6,6 +6,7 @@ import { adminGetSettings, adminSaveSettings, adminTestCrm } from "@/lib/admin-f
 import { PrimaryButton, SelectField, TextAreaField, TextField } from "@/components/app/ui";
 import { bonusLabel, computeBonus } from "@/lib/bonus";
 import { requiredLotsForBonus, wageringLabel } from "@/lib/wagering";
+import { PROVIDERS } from "@/lib/psp";
 
 export const Route = createFileRoute("/_authed/admin/parametres")({
   head: () => ({ meta: [{ title: "Paramètres & CRM · Back-office Fintex" }] }),
@@ -18,6 +19,12 @@ const EMPTY = {
   payunit_merchant: "",
   paypal_email: "",
   paypal_checkout_link: "",
+  bank_beneficiary: "",
+  bank_name: "",
+  bank_iban: "",
+  bank_account_number: "",
+  bank_swift: "",
+  disabled_providers: [],
   support_email: "",
   deposit_note: "",
   withdrawal_note: "",
@@ -47,7 +54,10 @@ function SettingsPage() {
   const load = useCallback(async () => {
     const data = await adminGetSettings();
     setSettings(data);
-    if (data) setForm({ ...EMPTY, ...data });
+    if (data) {
+      const clean = Object.fromEntries(Object.keys(EMPTY).map((key) => [key, data[key] ?? EMPTY[key]]));
+      setForm(clean);
+    }
     setLoading(false);
   }, []);
 
@@ -59,6 +69,14 @@ function SettingsPage() {
     const value = event.target.type === "checkbox" ? event.target.checked : event.target.value;
     setForm((prev) => ({ ...prev, [key]: value }));
   };
+
+  const toggleProvider = (id) =>
+    setForm((prev) => {
+      const disabled = new Set(prev.disabled_providers ?? []);
+      if (disabled.has(id)) disabled.delete(id);
+      else disabled.add(id);
+      return { ...prev, disabled_providers: [...disabled] };
+    });
 
   const save = async () => {
     setBusy("save");
@@ -141,12 +159,46 @@ function SettingsPage() {
         </section>
 
         <section className="border border-[#1F2937] bg-[#111827] px-4 py-3">
+          <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-[#6B7280]">Virement bancaire</p>
+          <div className="mt-2 grid gap-2 sm:grid-cols-2">
+            <TextField label="Bénéficiaire" value={form.bank_beneficiary} onChange={set("bank_beneficiary")} placeholder="Fintex Capital Ltd" />
+            <TextField label="Banque" value={form.bank_name} onChange={set("bank_name")} />
+            <TextField label="IBAN" value={form.bank_iban} onChange={set("bank_iban")} className="font-mono" />
+            <TextField label="Numéro de compte" value={form.bank_account_number} onChange={set("bank_account_number")} />
+            <TextField label="BIC / SWIFT" value={form.bank_swift} onChange={set("bank_swift")} className="font-mono" />
+          </div>
+          <p className="mt-2 text-[9.5px] text-[#4B5563]">Affichées au client dans les instructions de dépôt par virement.</p>
+        </section>
+
+        <section className="border border-[#1F2937] bg-[#111827] px-4 py-3">
+          <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-[#6B7280]">Moyens de paiement actifs</p>
+          <div className="mt-2 grid gap-1.5 sm:grid-cols-2">
+            {PROVIDERS.map((provider) => (
+              <label key={provider.id} className="flex items-center gap-2 text-[11px] text-[#D1D5DB]">
+                <input
+                  type="checkbox"
+                  checked={!(form.disabled_providers ?? []).includes(provider.id)}
+                  onChange={() => toggleProvider(provider.id)}
+                  className="h-3.5 w-3.5 accent-[#10B981]"
+                />
+                {provider.label} <span className="text-[#6B7280]">· {provider.tag}</span>
+              </label>
+            ))}
+          </div>
+          <p className="mt-2 text-[9.5px] text-[#4B5563]">
+            Un moyen désactivé disparaît des formulaires de dépôt et de retrait. Les identifiants d'API se gèrent dans
+            les coffres-forts PSP (super admin).
+          </p>
+        </section>
+
+        <section className="border border-[#1F2937] bg-[#111827] px-4 py-3">
           <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-[#6B7280]">Limites & support</p>
           <div className="mt-2 grid gap-2 sm:grid-cols-2">
             <TextField label="Dépôt minimum (USD)" type="number" value={form.min_deposit} onChange={set("min_deposit")} />
             <TextField label="Retrait minimum (USD)" type="number" value={form.min_withdrawal} onChange={set("min_withdrawal")} />
             <TextField label="E-mail support" value={form.support_email} onChange={set("support_email")} placeholder="support@fintexcapital.ae" className="sm:col-span-2" />
             <TextAreaField label="Note affichée sur les dépôts" value={form.deposit_note} onChange={set("deposit_note")} className="sm:col-span-2" />
+            <TextAreaField label="Note affichée sur les retraits" value={form.withdrawal_note} onChange={set("withdrawal_note")} className="sm:col-span-2" />
           </div>
         </section>
 

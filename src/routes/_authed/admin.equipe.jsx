@@ -60,6 +60,8 @@ function TeamPage() {
     }
   };
 
+  const [inviteLink, setInviteLink] = useState("");
+
   const invite = async () => {
     if (!email.includes("@")) {
       toast.error("Adresse e-mail invalide");
@@ -68,7 +70,12 @@ function TeamPage() {
     setBusy("invite");
     try {
       const result = await inviteStaff({ data: { email: email.trim(), staff_role: role } });
-      toast.success(result.invited ? "Invitation envoyée" : "Compte existant promu administrateur");
+      if (result.link) {
+        setInviteLink(result.link);
+        toast.success("Compte créé : transmettez le lien d'invitation au nouveau membre");
+      } else {
+        toast.success(result.invited ? "Invitation envoyée par e-mail" : "Compte existant promu administrateur");
+      }
       setEmail("");
       await load();
     } catch (error) {
@@ -85,6 +92,25 @@ function TeamPage() {
       </div>
     );
   }
+
+  const inviteBanner = inviteLink ? (
+    <div className="mt-3 border border-[#C8A96A]/40 bg-[#C8A96A]/10 px-3 py-2 text-[11px] text-[#F9FAFB]">
+      <p className="font-semibold">Lien d'invitation (valable 7 jours, à usage unique)</p>
+      <p className="mt-1 break-all font-mono text-[10.5px] text-[#C8A96A]">{inviteLink}</p>
+      <div className="mt-2 flex gap-2">
+        <button
+          type="button"
+          onClick={() => navigator.clipboard?.writeText(inviteLink).then(() => toast.success("Lien copié"))}
+          className="border border-[#1F2937] px-2 py-1 text-[10px] uppercase tracking-[0.1em] text-[#9CA3AF] hover:text-[#F9FAFB]"
+        >
+          Copier
+        </button>
+        <button type="button" onClick={() => setInviteLink("")} className="px-2 py-1 text-[10px] uppercase tracking-[0.1em] text-[#6B7280]">
+          Masquer
+        </button>
+      </div>
+    </div>
+  ) : null;
 
   const locked = (member) => member.staff_role === "super_admin" && data.super_admins <= 2;
 
@@ -138,6 +164,7 @@ function TeamPage() {
           <p className="mt-2 text-[10px] text-[#6B7280]">
             L'invitation donne l'accès au back-office. Un compte client existant est promu sans nouvelle invitation.
           </p>
+          {inviteBanner}
         </section>
       )}
 

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Loader2 } from "lucide-react";
-import { base44 } from "@/api/base44Client";
+import { db } from "@/api/client";
 import { Image } from "@/components/ui/image";
 import { formatDate } from "@/lib/format";
 import AppShell from "@/components/app/AppShell";
@@ -19,7 +19,7 @@ function BlogIndexPage() {
   const [posts, setPosts] = useState(null);
 
   useEffect(() => {
-    base44.entities.BlogPost.filter({ status: "published" }, { sort: "-published_at", limit: 30 })
+    db.entities.BlogPost.filter({ status: "published" }, { sort: "-published_at", limit: 30 })
       .then((rows) => setPosts(asList(rows)))
       .catch(() => setPosts([]));
   }, []);

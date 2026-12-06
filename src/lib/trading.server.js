@@ -1,51 +1,74 @@
-// Shared order execution core: used by instant orders (terminal) and by
-// pending orders when their trigger price is reached.
-import { getInstrument, requiredMargin } from "@/lib/instruments";
-import { getProfile, isFunded, loadAccount } from "@/lib/clients.server";
+// Shared order execution core: instant orders (terminal), pending orders reaching their trigger,
+// stop-loss / take-profit closes (browser engine and the scheduled sweep). Prices always come from the
+// server-side feed (src/lib/market.js), never from the caller.
+import { getInstrument, positionPnl, requiredMargin } from "@/lib/instruments";
+import { exitPrice, fillPrice } from "@/lib/market";
+import { getProfile, isFunded, loadAccount, round2 } from "@/lib/clients.server";
 import { dispatchCrmEvent } from "@/lib/crm.server";
 import { notifyUser } from "@/lib/notify.server";
+import { registerTradedVolume } from "@/lib/wagering.server";
 
-export async function placeMarketOrder(base44, user, data) {
+const asList = (result) => (Array.isArray(result) ? result : result?.items ?? []);
+
+export async function placeMarketOrder(db, user, data) {
   const instrument = getInstrument(data.symbol);
   if (!instrument) throw new Error("Instrument inconnu");
 
-  const profile = await getProfile(base44, user.id);
+  const profile = await getProfile(db, user.id);
   if (!profile || !profile.questionnaire_completed) {
     throw new Error("Complétez le questionnaire d'adéquation avant votre premier ordre.");
   }
-  if (!(await isFunded(base44, user.id))) {
+  if (profile.account_status && profile.account_status !== "active") {
+    throw new Error("Votre compte est restreint. Contactez le support.");
+  }
+  if (!(await isFunded(db, user.id))) {
     throw new Error("Effectuez un dépôt pour activer votre compte.");
   }
 
-  const account = await loadAccount(base44, user.id);
-  const margin = requiredMargin(data.symbol, data.lots, data.price);
-  if (margin > account.balance) throw new Error("Marge libre insuffisante pour ce volume");
+  const account = await loadAccount(db, user.id);
+  const price = fillPrice(instrument.symbol, data.side, account.tier);
 
-  const position = await base44.entities.Position.create({
+  // Margin check against free margin: balance + floating P&L − margin already used by open positions.
+  const open = asList(await db.entities.Position.filter({ created_by_id: user.id, status: "open" }, { limit: 200 }));
+  const floating = open.reduce((sum, position) => sum + positionPnl(position, exitPrice(position, account.tier) ?? position.entry_price), 0);
+  const used = open.reduce((sum, position) => sum + requiredMargin(position.symbol, position.lots, position.entry_price), 0);
+  const freeMargin = Number(account.balance || 0) + floating - used;
+  const margin = requiredMargin(instrument.symbol, data.lots, price);
+  if (margin > freeMargin) throw new Error("Marge libre insuffisante pour ce volume");
+
+  if (data.stop_loss && (data.side === "buy" ? data.stop_loss >= price : data.stop_loss <= price)) {
+    throw new Error("Le stop-loss doit être du côté perdant du prix d'exécution.");
+  }
+  if (data.take_profit && (data.side === "buy" ? data.take_profit <= price : data.take_profit >= price)) {
+    throw new Error("Le take-profit doit être du côté gagnant du prix d'exécution.");
+  }
+
+  const position = await db.entities.Position.create({
+    created_by_id: user.id,
     symbol: instrument.symbol,
     name: instrument.name,
     side: data.side,
     lots: data.lots,
-    entry_price: data.price,
-    stop_loss: data.stop_loss,
-    take_profit: data.take_profit,
+    entry_price: price,
+    stop_loss: data.stop_loss ?? null,
+    take_profit: data.take_profit ?? null,
     status: "open",
     opened_at: new Date().toISOString(),
     account_tier: account.tier,
   });
 
   if (!profile.first_trade_at) {
-    await base44.entities.ClientProfile.update(profile.id, { first_trade_at: new Date().toISOString() });
-    await dispatchCrmEvent(base44, "trade.first", {
+    await db.entities.ClientProfile.update(profile.id, { first_trade_at: new Date().toISOString() });
+    await dispatchCrmEvent(db, "trade.first", {
       client: { email: user.email, name: profile.full_name, country: profile.country },
-      trade: { symbol: instrument.symbol, side: data.side, lots: data.lots, price: data.price },
+      trade: { symbol: instrument.symbol, side: data.side, lots: data.lots, price },
     });
   }
 
-  if (user.notify_on_open ?? user.data?.notify_on_open) {
-    await notifyUser(base44, user.id, {
+  if (user.notify_on_open) {
+    await notifyUser(db, user.id, {
       title: "Position ouverte",
-      message: `${data.side === "buy" ? "Achat" : "Vente"} ${data.lots} lot(s) ${instrument.symbol} à ${data.price}.`,
+      message: `${data.side === "buy" ? "Achat" : "Vente"} ${data.lots} lot(s) ${instrument.symbol} à ${price}.`,
       category: "trade",
       severity: "info",
       link: `/details-position?id=${position.id}`,
@@ -53,4 +76,40 @@ export async function placeMarketOrder(base44, user, data) {
   }
 
   return position;
+}
+
+// Closes an open position at the server price. `service` must be the service store; the caller has already
+// checked that the actor may close this position. The status flip is conditional, so a position can only be
+// settled once even if two closes race.
+// `price` overrides the market quote (desk close at a negotiated level).
+export async function settlePosition(service, position, { reason = "manual", notify = null, price: override = null } = {}) {
+  if (position.status !== "open") throw new Error("Cette position est déjà clôturée.");
+  const account = await loadAccount(service, position.created_by_id);
+  const price = override ?? exitPrice(position, account.tier);
+  const pnl = round2(positionPnl(position, price));
+
+  const closed = await service.entities.Position.update(
+    position.id,
+    { status: "closed", close_price: price, pnl, close_reason: reason, closed_at: new Date().toISOString() },
+    { where: { status: "open" } }
+  );
+
+  const updatedAccount = await service.entities.TradingAccount.increment(account.id, "balance", pnl);
+  await registerTradedVolume(service, position.created_by_id, position.lots);
+
+  await service.entities.Transaction.create({
+    created_by_id: position.created_by_id,
+    type: "trade",
+    amount: pnl,
+    currency: "USD",
+    method: position.symbol,
+    status: "completed",
+    reference: `TRD-${position.id.slice(0, 8).toUpperCase()}`,
+    note: `${position.side === "buy" ? "Achat" : "Vente"} ${position.lots} lot(s) ${position.symbol} clôturé${
+      reason === "stop_loss" ? " (stop-loss)" : reason === "take_profit" ? " (take-profit)" : reason === "admin" ? " par le desk" : ""
+    }`,
+  });
+
+  if (notify) await notifyUser(service, position.created_by_id, notify({ pnl, price }));
+  return { pnl, price, balance: updatedAccount.balance, position: closed };
 }

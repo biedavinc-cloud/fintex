@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { Eye, EyeOff, Loader2, PenLine, Plus, Trash2 } from "lucide-react";
-import { base44 } from "@/api/base44Client";
+import { db } from "@/api/client";
 import { useAuth } from "@/lib/AuthContext";
 import { formatDateTime } from "@/lib/format";
 import AdminShell from "@/components/admin/AdminShell";
@@ -23,7 +23,7 @@ function AdminBlogPage() {
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
-    setPosts(asList(await base44.entities.BlogPost.list("-created_date", 100)));
+    setPosts(asList(await db.entities.BlogPost.list("-created_date", 100)));
   }, []);
 
   useEffect(() => {
@@ -38,8 +38,8 @@ function AdminBlogPage() {
         author: payload.author || "Desk Fintex",
         published_at: payload.status === "published" ? new Date().toISOString() : undefined,
       };
-      if (draft?.id) await base44.entities.BlogPost.update(draft.id, body);
-      else await base44.entities.BlogPost.create(body);
+      if (draft?.id) await db.entities.BlogPost.update(draft.id, body);
+      else await db.entities.BlogPost.create(body);
       toast.success(payload.status === "published" ? "Article publié" : "Brouillon enregistré");
       setDraft(null);
       await load();
@@ -53,7 +53,7 @@ function AdminBlogPage() {
   const toggleStatus = async (post) => {
     try {
       const nextStatus = post.status === "published" ? "draft" : "published";
-      await base44.entities.BlogPost.update(post.id, {
+      await db.entities.BlogPost.update(post.id, {
         status: nextStatus,
         published_at: nextStatus === "published" ? new Date().toISOString() : post.published_at,
       });
@@ -66,7 +66,7 @@ function AdminBlogPage() {
 
   const remove = async (post) => {
     try {
-      await base44.entities.BlogPost.delete(post.id);
+      await db.entities.BlogPost.delete(post.id);
       await load();
       toast.success("Article supprimé");
     } catch (error) {

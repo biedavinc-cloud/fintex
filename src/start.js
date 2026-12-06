@@ -1,10 +1,9 @@
 import { createStart } from "@tanstack/react-start";
-import { authMiddleware, base44RequestMiddleware } from "@/lib/auth-middleware";
-import { errorCaptureFunctionMiddleware, errorCaptureRequestMiddleware } from "@/lib/error-capture";
+import { dbFunctionMiddleware, dbRequestMiddleware } from "@/lib/auth-middleware";
 
-// Every server function and server route gets `context.getBase44()`, acting as the visitor.
-// Error capture goes first, so it sees what the other middlewares and the handlers throw.
+// Every server function gets `context.getDb()` (acting as the visitor) and `context.sessionUser`;
+// every request is checked for a same-origin mutation and can resolve the session lazily.
 export const startInstance = createStart(() => ({
-  requestMiddleware: [errorCaptureRequestMiddleware, base44RequestMiddleware],
-  functionMiddleware: [errorCaptureFunctionMiddleware, authMiddleware],
+  requestMiddleware: [dbRequestMiddleware],
+  functionMiddleware: [dbFunctionMiddleware],
 }));

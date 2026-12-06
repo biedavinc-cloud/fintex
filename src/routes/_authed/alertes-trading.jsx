@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { base44 } from "@/api/base44Client";
+import { db } from "@/api/client";
 import { useAuth } from "@/lib/AuthContext";
 import { INSTRUMENTS, formatPrice, getInstrument } from "@/lib/instruments";
 import { useLivePrices } from "@/hooks/useLivePrices";
@@ -42,7 +42,7 @@ function AlertsPage() {
 
   const load = useCallback(async () => {
     if (!user?.id) return;
-    const rows = await base44.entities.PriceAlert.filter(
+    const rows = await db.entities.PriceAlert.filter(
       { created_by_id: user.id },
       { sort: "-created_date", limit: 100 }
     );
@@ -77,7 +77,7 @@ function AlertsPage() {
         triggered.current.add(alert.id);
         const stamp = new Date().toISOString();
         try {
-          await base44.entities.PriceAlert.update(alert.id, {
+          await db.entities.PriceAlert.update(alert.id, {
             status: "triggered",
             triggered_at: stamp,
             triggered_price: price,
@@ -106,7 +106,7 @@ function AlertsPage() {
     }
     setBusy(true);
     try {
-      await base44.entities.PriceAlert.create({
+      await db.entities.PriceAlert.create({
         symbol: formSymbol,
         direction,
         target_price: value,
@@ -124,12 +124,12 @@ function AlertsPage() {
   };
 
   const cancelAlert = async (alert) => {
-    await base44.entities.PriceAlert.update(alert.id, { status: "cancelled" });
+    await db.entities.PriceAlert.update(alert.id, { status: "cancelled" });
     setAlerts((prev) => prev.map((item) => (item.id === alert.id ? { ...item, status: "cancelled" } : item)));
   };
 
   const deleteAlert = async (alert) => {
-    await base44.entities.PriceAlert.delete(alert.id);
+    await db.entities.PriceAlert.delete(alert.id);
     setAlerts((prev) => prev.filter((item) => item.id !== alert.id));
   };
 

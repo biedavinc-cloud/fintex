@@ -1,0 +1,67 @@
+// Scheduled risk engine (Cron Trigger, every minute): executes stop-loss / take-profit and pending orders
+// against the desk feed even when the client's browser is closed, then purges expired sessions and codes.
+import { query } from "@/lib/db.server";
+import { createStore } from "@/lib/entities.server";
+import { exitPrice, midPrice, riskTrigger } from "@/lib/market";
+import { executePendingOrder } from "@/lib/pending.server";
+import { settlePosition } from "@/lib/trading.server";
+
+const asList = (result) => (Array.isArray(result) ? result : result?.items ?? []);
+
+export async function runRiskSweep() {
+  const service = createStore({ service: true });
+  const summary = { closed: 0, triggered: 0, errors: 0 };
+
+  const open = asList(await service.entities.Position.filter({ status: "open" }, { limit: 1000 }));
+  for (const position of open) {
+    if (!position.stop_loss && !position.take_profit) continue;
+    const reason = riskTrigger(position, exitPrice(position, position.account_tier));
+    if (!reason) continue;
+    try {
+      await settlePosition(service, position, {
+        reason,
+        notify: ({ pnl }) => ({
+          title: reason === "stop_loss" ? "Stop-loss déclenché" : "Take-profit atteint",
+          message: `${position.symbol} · position clôturée, résultat ${pnl >= 0 ? "+" : "−"}$${Math.abs(pnl).toFixed(2)}.`,
+          category: "trade",
+          severity: pnl >= 0 ? "success" : "warning",
+          link: "/historique-positions",
+        }),
+      });
+      summary.closed += 1;
+    } catch (error) {
+      if (error?.status !== 409) {
+        summary.errors += 1;
+        console.error("risk_sweep_close", position.id, error?.message ?? error);
+      }
+    }
+  }
+
+  const pending = asList(await service.entities.PendingOrder.filter({ status: "pending" }, { limit: 1000 }));
+  const users = new Map();
+  for (const order of pending) {
+    const mid = midPrice(order.symbol);
+    if (!mid) continue;
+    const reached =
+      order.order_type === "limit"
+        ? order.side === "buy" ? mid <= order.trigger_price : mid >= order.trigger_price
+        : order.side === "buy" ? mid >= order.trigger_price : mid <= order.trigger_price;
+    if (!reached) continue;
+    try {
+      if (!users.has(order.created_by_id)) users.set(order.created_by_id, await service.entities.User.get(order.created_by_id));
+      const user = users.get(order.created_by_id);
+      // Run as the order's owner so the same checks as an interactive order apply.
+      const result = await executePendingOrder(createStore({ user }), user, order.id);
+      if (result?.position) summary.triggered += 1;
+    } catch (error) {
+      summary.errors += 1;
+      console.error("risk_sweep_pending", order.id, error?.message ?? error);
+    }
+  }
+
+  await query("delete from sessions where expires_at < now()");
+  await query("delete from auth_codes where expires_at < now() - interval '1 day'");
+  await query("delete from login_attempts where created_at < now() - interval '1 day'");
+
+  return summary;
+}

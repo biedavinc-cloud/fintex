@@ -1,5 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Activity, ArrowLeft, Bell, LayoutDashboard, MessageSquare, Newspaper, Settings, ShieldCheck, UserCog, Users, Wallet } from "lucide-react";
+import { Activity, ArrowLeft, Bell, KeyRound, LayoutDashboard, MessageSquare, Newspaper, Settings, ShieldCheck, UserCog, Users, Wallet } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
 import { FintexMark } from "@/components/brand/FintexLogo";
 
@@ -14,11 +14,13 @@ const NAV = [
   { to: "/admin/blog", label: "Blog & contenus", icon: Newspaper },
   { to: "/admin/equipe", label: "Équipe & rôles", icon: UserCog },
   { to: "/admin/parametres", label: "Paramètres & CRM", icon: Settings },
+  { to: "/admin/psp", label: "Coffres-forts PSP", icon: KeyRound, superAdmin: true },
 ];
 
 export default function AdminShell({ children }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const { user, logout } = useAuth();
+  const nav = NAV.filter((item) => !item.superAdmin || user?.staff_role === "super_admin");
 
   return (
     <div className="min-h-screen bg-[#080C14] text-[#F9FAFB]">
@@ -32,7 +34,7 @@ export default function AdminShell({ children }) {
             </span>
           </div>
           <nav className="flex-1 space-y-0.5 overflow-y-auto px-2 py-3">
-            {NAV.map((item) => {
+            {nav.map((item) => {
               const active = item.to === "/admin" ? pathname === "/admin" : pathname.startsWith(item.to);
               return (
                 <Link
@@ -78,7 +80,7 @@ export default function AdminShell({ children }) {
               </span>
               <span className="h-3 w-px shrink-0 bg-[#1F2937]" />
               <nav className="flex items-center gap-1 lg:hidden">
-                {NAV.map((item) => (
+                {nav.map((item) => (
                   <Link
                     key={item.to}
                     to={item.to}

@@ -13,16 +13,16 @@ export const CRM_EVENTS = [
   "trade.first",
 ];
 
-export async function getPlatformSettings(base44) {
-  const service = base44.asServiceRole ?? base44;
+export async function getPlatformSettings(db) {
+  const service = db.asServiceRole ?? db;
   const result = await service.entities.PlatformSetting.list("-created_date", 1);
   return (Array.isArray(result) ? result : result?.items ?? [])[0] ?? null;
 }
 
-export async function dispatchCrmEvent(base44, event, payload = {}) {
+export async function dispatchCrmEvent(db, event, payload = {}) {
   try {
-    const service = base44.asServiceRole ?? base44;
-    const settings = await getPlatformSettings(base44);
+    const service = db.asServiceRole ?? db;
+    const settings = await getPlatformSettings(db);
     if (!settings?.crm_enabled || !settings?.crm_webhook_url) return false;
 
     const allowed = (settings.crm_events || "")

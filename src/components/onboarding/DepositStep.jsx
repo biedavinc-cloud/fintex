@@ -15,13 +15,22 @@ export default function DepositStep({ state, onSaved, onNext }) {
   const [externalRef, setExternalRef] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [minDeposit, setMinDeposit] = useState(MIN_DEPOSIT);
+  const [minDeposit, setMinDeposit] = useState(state.minDeposit ?? MIN_DEPOSIT);
+  const [disabledProviders, setDisabledProviders] = useState(state.disabledProviders ?? []);
+  const providers = PROVIDERS.filter((item) => !disabledProviders.includes(item.id));
 
   useEffect(() => {
     getFundsSettings()
-      .then((settings) => setMinDeposit(settings.min_deposit))
+      .then((settings) => {
+        setMinDeposit(settings.min_deposit);
+        setDisabledProviders(settings.disabled_providers ?? []);
+      })
       .catch(() => {});
   }, []);
+
+  useEffect(() => {
+    if (providers.length && !providers.some((item) => item.id === provider)) setProvider(providers[0].id);
+  }, [providers, provider]);
 
   const create = async () => {
     setError("");
@@ -79,7 +88,7 @@ export default function DepositStep({ state, onSaved, onNext }) {
       {!order ? (
         <>
           <div className="mt-5 grid gap-2 sm:grid-cols-2">
-            {PROVIDERS.map((item) => (
+            {providers.map((item) => (
               <button
                 key={item.id}
                 type="button"

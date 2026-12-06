@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { base44 } from "@/api/base44Client";
+import { db } from "@/api/client";
 import { useAuth } from "@/lib/AuthContext";
 import { useTradingState } from "@/hooks/useTradingState";
 import { formatDateTime } from "@/lib/format";
@@ -54,7 +54,7 @@ function SupportPage() {
 
   const load = useCallback(async () => {
     if (!user?.id) return;
-    const rows = await base44.entities.SupportTicket.filter(
+    const rows = await db.entities.SupportTicket.filter(
       { created_by_id: user.id },
       { sort: "-created_date", limit: 50 }
     );
@@ -72,7 +72,7 @@ function SupportPage() {
     }
     setBusy(true);
     try {
-      await base44.entities.SupportTicket.create({
+      await db.entities.SupportTicket.create({
         subject: form.subject.trim(),
         category: form.category,
         priority: form.priority,

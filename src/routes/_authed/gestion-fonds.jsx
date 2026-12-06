@@ -10,7 +10,7 @@ import {
   listMyOrders,
   markOrderPaid,
 } from "@/lib/payments-fns";
-import { MIN_DEPOSIT, MIN_WITHDRAWAL, PROVIDERS, providerLabel } from "@/lib/psp";
+import { MIN_DEPOSIT, MIN_WITHDRAWAL, PROVIDERS, WITHDRAWAL_PROVIDERS, providerLabel } from "@/lib/psp";
 import { bonusLabel } from "@/lib/bonus";
 import { bonusState, wageringLabel } from "@/lib/wagering";
 import { useTradingState } from "@/hooks/useTradingState";
@@ -21,7 +21,7 @@ import AppShell from "@/components/app/AppShell";
 import PageHeader from "@/components/app/PageHeader";
 import Panel from "@/components/app/Panel";
 import StatCard from "@/components/app/StatCard";
-import { Badge, DangerButton, GhostButton, PrimaryButton, TextField } from "@/components/app/ui";
+import { Badge, DangerButton, GhostButton, PrimaryButton, SelectField, TextField } from "@/components/app/ui";
 
 export const Route = createFileRoute("/_authed/gestion-fonds")({
   head: () => ({ meta: [{ title: "Dépôts & retraits · Fintex Capital" }] }),
@@ -43,6 +43,7 @@ function FundsPage() {
   const { state: onboarding, reload: reloadOnboarding } = useOnboarding();
   const [orders, setOrders] = useState([]);
   const [provider, setProvider] = useState(PROVIDERS[0].id);
+  const [withdrawProvider, setWithdrawProvider] = useState("usdt_trc20");
   const [amount, setAmount] = useState("500");
   const [created, setCreated] = useState(null);
   const [externalRef, setExternalRef] = useState("");
@@ -70,6 +71,17 @@ function FundsPage() {
       .then(setLimits)
       .catch(() => {});
   }, []);
+
+  const disabled = limits.disabled_providers ?? [];
+  const depositProviders = PROVIDERS.filter((item) => !disabled.includes(item.id));
+  const withdrawalProviders = PROVIDERS.filter((item) => WITHDRAWAL_PROVIDERS.includes(item.id) && !disabled.includes(item.id));
+
+  useEffect(() => {
+    if (depositProviders.length && !depositProviders.some((item) => item.id === provider)) setProvider(depositProviders[0].id);
+    if (withdrawalProviders.length && !withdrawalProviders.some((item) => item.id === withdrawProvider)) {
+      setWithdrawProvider(withdrawalProviders[0].id);
+    }
+  }, [depositProviders, withdrawalProviders, provider, withdrawProvider]);
 
   const refreshAll = async () => {
     await Promise.all([loadOrders(), reloadTrading(), reloadOnboarding()]);
@@ -142,7 +154,7 @@ function FundsPage() {
     }
     setBusy("withdraw");
     try {
-      await createWithdrawalOrder({ data: { amount: value, provider, destination: destination.trim() } });
+      await createWithdrawalOrder({ data: { amount: value, provider: withdrawProvider, destination: destination.trim() } });
       setDestination("");
       await refreshAll();
       toast.success("Demande de retrait transmise au desk");
@@ -235,7 +247,7 @@ function FundsPage() {
         <Panel title="Déposer des fonds" subtitle="Carte bancaire, USDT, PayUnit, PayPal ou virement">
           <div className="space-y-3">
             <div className="grid grid-cols-2 gap-1.5">
-              {PROVIDERS.map((item) => (
+              {depositProviders.map((item) => (
                 <button
                   key={item.id}
                   type="button"
@@ -292,6 +304,13 @@ function FundsPage() {
               value={withdrawAmount}
               onChange={(event) => setWithdrawAmount(event.target.value)}
             />
+            <SelectField label="Moyen de retrait" value={withdrawProvider} onChange={(event) => setWithdrawProvider(event.target.value)}>
+              {withdrawalProviders.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.label} · {item.tag}
+                </option>
+              ))}
+            </SelectField>
             <TextField
               label="Destination"
               value={destination}

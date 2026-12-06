@@ -1,8 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { GoogleIcon } from "./GoogleIcon";
-import { signInWithProvider } from "@/lib/authMfaFlow";
 import { returnToSearch } from "@/lib/authReturnTo";
 
 // Small pieces the auth pages share.
@@ -36,33 +34,6 @@ export function SubmitButton({ busy, busyLabel, children, ...props }) {
   );
 }
 
-export function GoogleButton({ returnTo, onError }) {
-  return (
-    <Button
-      type="button"
-      variant="outline"
-      className="mb-6 h-12 w-full rounded-full border-white/15 bg-white/[0.04] text-[13px] font-semibold text-white transition-colors hover:border-white/25 hover:bg-white/[0.08] hover:text-white"
-      onClick={() => signInWithProvider("google", returnTo).catch((err) => onError(err.message || "Unable to sign in with Google"))}
-    >
-      <GoogleIcon className="mr-2 h-5 w-5" />
-      Continue with Google
-    </Button>
-  );
-}
-
-export function OrDivider() {
-  return (
-    <div className="relative mb-6">
-      <div className="absolute inset-0 flex items-center">
-        <div className="w-full border-t border-border" />
-      </div>
-      <div className="relative flex justify-center text-xs uppercase">
-        <span className="bg-[#0F1725] px-3 text-white/35">or</span>
-      </div>
-    </div>
-  );
-}
-
 // A link between auth screens that carries the way back (?returnTo=) along.
 export function AuthLink({ to, returnTo, className = "font-semibold text-cta hover:underline", children }) {
   return (
@@ -71,3 +42,20 @@ export function AuthLink({ to, returnTo, className = "font-semibold text-cta hov
     </Link>
   );
 }
+
+// Server function errors carry the message thrown by the handler.
+// Validation errors arrive as a JSON list of issues: show the first one.
+export const errorMessage = (error, fallback) => {
+  const message = error?.message;
+  if (!message) return fallback;
+  if (/^\s*[[{]/.test(message)) {
+    try {
+      const parsed = JSON.parse(message);
+      const issue = Array.isArray(parsed) ? parsed[0] : parsed;
+      return issue?.message && !/^Invalid/.test(issue.message) ? issue.message : fallback;
+    } catch {
+      return fallback;
+    }
+  }
+  return message;
+};

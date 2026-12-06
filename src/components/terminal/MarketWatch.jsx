@@ -25,7 +25,7 @@ export default function MarketWatch({ prices, active, onSelect }) {
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search symbol"
+            placeholder="Rechercher un symbole"
             className="w-full bg-transparent text-[11.5px] text-[#F9FAFB] placeholder:text-[#6B7280] focus:outline-none"
           />
         </div>

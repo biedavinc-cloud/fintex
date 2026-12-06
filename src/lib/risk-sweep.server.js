@@ -2,7 +2,8 @@
 // against the desk feed even when the client's browser is closed, then purges expired sessions and codes.
 import { query } from "@/lib/db.server";
 import { createStore } from "@/lib/entities.server";
-import { exitPrice, midPrice, riskTrigger } from "@/lib/market";
+import { exitFromQuote, pendingReached, riskTrigger } from "@/lib/market";
+import { getStoredQuotes, refreshMarketData } from "@/lib/market-data.server";
 import { executePendingOrder } from "@/lib/pending.server";
 import { settlePosition } from "@/lib/trading.server";
 
@@ -12,10 +13,15 @@ export async function runRiskSweep() {
   const service = createStore({ service: true });
   const summary = { closed: 0, triggered: 0, errors: 0 };
 
+  await refreshMarketData();
+  const quotes = await getStoredQuotes();
+
   const open = asList(await service.entities.Position.filter({ status: "open" }, { limit: 1000 }));
   for (const position of open) {
     if (!position.stop_loss && !position.take_profit) continue;
-    const reason = riskTrigger(position, exitPrice(position, position.account_tier));
+    const quote = quotes[position.symbol];
+    if (!quote?.market_open) continue;
+    const reason = riskTrigger(position, exitFromQuote(position, quote));
     if (!reason) continue;
     try {
       await settlePosition(service, position, {
@@ -31,6 +37,7 @@ export async function runRiskSweep() {
       summary.closed += 1;
     } catch (error) {
       if (error?.status !== 409) {
+        // 409: already settled concurrently, or the market closed in between.
         summary.errors += 1;
         console.error("risk_sweep_close", position.id, error?.message ?? error);
       }
@@ -40,13 +47,8 @@ export async function runRiskSweep() {
   const pending = asList(await service.entities.PendingOrder.filter({ status: "pending" }, { limit: 1000 }));
   const users = new Map();
   for (const order of pending) {
-    const mid = midPrice(order.symbol);
-    if (!mid) continue;
-    const reached =
-      order.order_type === "limit"
-        ? order.side === "buy" ? mid <= order.trigger_price : mid >= order.trigger_price
-        : order.side === "buy" ? mid >= order.trigger_price : mid <= order.trigger_price;
-    if (!reached) continue;
+    const quote = quotes[order.symbol];
+    if (!quote?.market_open || !pendingReached(order, quote.mid)) continue;
     try {
       if (!users.has(order.created_by_id)) users.set(order.created_by_id, await service.entities.User.get(order.created_by_id));
       const user = users.get(order.created_by_id);

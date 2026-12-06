@@ -31,6 +31,14 @@ export async function saveVaultFields(providerId, values, actorEmail) {
     const value = String(raw).trim();
     if (!value) continue;
     if (field.options && !field.options.includes(value)) throw new Error(`${field.label} : valeur invalide`);
+    if (field.key === "symbol_map") {
+      try {
+        const parsed = JSON.parse(value);
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error();
+      } catch {
+        throw new Error(`${field.label} : JSON invalide`);
+      }
+    }
     if (value.length > (field.max ?? 500)) throw new Error(`${field.label} : valeur trop longue`);
     const { ciphertext, iv } = await encryptSecret(key, value, `${providerId}:${field.key}`);
     await query(
@@ -83,6 +91,15 @@ export async function testProvider(providerId, settings = {}) {
       if (!hook.ok) return { ok: false, message: `Identifiants valides, mais webhook introuvable (HTTP ${hook.status}).` };
     }
     return { ok: true, message: `Authentification PayPal ${creds.environment} réussie.` };
+  }
+
+  if (providerId === "twelvedata") {
+    const response = await fetch(`https://api.twelvedata.com/quote?symbol=EUR/USD&apikey=${encodeURIComponent(creds.api_key)}`);
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok || body.status === "error") {
+      return { ok: false, message: `Twelve Data : ${body.message || `HTTP ${response.status}`}` };
+    }
+    return { ok: true, message: `Clé Twelve Data valide · EUR/USD ${body.close} (${body.is_market_open ? "marché ouvert" : "marché fermé"}).` };
   }
 
   if (providerId === "trongrid") {

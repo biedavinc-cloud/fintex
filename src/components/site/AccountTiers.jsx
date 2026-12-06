@@ -5,46 +5,46 @@ const TIERS = [
   {
     name: "Prime",
     price: "$0",
-    suffix: "no monthly fee",
-    audience: "First account",
-    spread: "1.2 pips",
+    suffix: "sans abonnement",
+    audience: "Premier compte",
+    spread: "1.2 pip",
     commission: "$0",
-    leverage: "1:200",
+    leverage: "1:400",
     min: "$10",
     highlight: false,
-    perks: ["All 5 asset classes", "Standard execution", "Email support"],
+    perks: ["5 classes d'actifs", "Exécution au marché", "Support par e-mail"],
   },
   {
     name: "Pro",
-    price: "$15",
-    suffix: "/ month",
-    audience: "Active traders",
-    spread: "1.0 pips",
-    commission: "$3.5 / lot",
+    price: "$0",
+    suffix: "sans abonnement",
+    audience: "Traders actifs",
+    spread: "1.0 pip",
+    commission: "$0",
     leverage: "1:400",
     min: "$500",
     highlight: true,
-    perks: ["Raw spread pricing", "Priority execution", "Dedicated desk"],
+    perks: ["Spreads réduits", "Traitement prioritaire", "Desk dédié"],
   },
   {
     name: "Elite",
-    price: "$49",
-    suffix: "/ month",
-    audience: "High volume",
-    spread: "0.8 pips",
-    commission: "$2.5 / lot",
+    price: "$0",
+    suffix: "sans abonnement",
+    audience: "Gros volumes",
+    spread: "0.8 pip",
+    commission: "$0",
     leverage: "1:400",
     min: "$5,000",
     highlight: false,
-    perks: ["Institutional liquidity", "Free VPS", "Account manager"],
+    perks: ["Spreads les plus serrés", "Retraits prioritaires", "Gestionnaire de compte"],
   },
 ];
 
 const ROWS = [
-  ["Spread from", "spread"],
+  ["Spread EUR/USD dès", "spread"],
   ["Commission", "commission"],
-  ["Max leverage", "leverage"],
-  ["Minimum deposit", "min"],
+  ["Levier maximum", "leverage"],
+  ["Dépôt conseillé", "min"],
 ];
 
 export default function AccountTiers() {
@@ -53,20 +53,20 @@ export default function AccountTiers() {
       <div className="mx-auto max-w-[1240px] px-5 lg:px-8">
         <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-brand">Account types</p>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-brand">Types de compte</p>
             <h2 className="mt-2.5 font-display text-[30px] font-extrabold leading-tight tracking-[-0.025em] text-ink sm:text-[38px]">
-              Pricing that scales with volume.
+              Des tarifs qui suivent votre volume.
             </h2>
           </div>
           <p className="max-w-[360px] text-[13px] leading-relaxed text-ink/55">
-            Change tier at any time from your account settings — no reapplication, no new account number.
+            Le desk fait évoluer votre niveau selon votre activité, sans nouveau dossier ni nouveau numéro de compte.
           </p>
         </div>
 
         <div className="mt-8 overflow-hidden rounded-2xl border border-border bg-card">
           <div className="grid grid-cols-4 border-b border-border bg-card">
             <div className="hidden p-4 sm:block">
-              <p className="text-[9.5px] uppercase tracking-[0.16em] text-ink/35">Plan</p>
+              <p className="text-[9.5px] uppercase tracking-[0.16em] text-ink/35">Niveau</p>
             </div>
             {TIERS.map((tier) => (
               <div
@@ -75,7 +75,7 @@ export default function AccountTiers() {
               >
                 {tier.highlight && (
                   <span className="absolute right-3 top-3 rounded-full bg-brand px-2 py-0.5 text-[8.5px] font-bold uppercase tracking-[0.1em] text-white">
-                    Popular
+                    Populaire
                   </span>
                 )}
                 <p className="font-display text-[15px] font-bold text-ink">{tier.name}</p>
@@ -105,7 +105,7 @@ export default function AccountTiers() {
           ))}
 
           <div className="grid grid-cols-4 border-b border-border">
-            <div className="p-3 text-[11.5px] font-medium text-ink/50">Included</div>
+            <div className="p-3 text-[11.5px] font-medium text-ink/50">Inclus</div>
             {TIERS.map((tier) => (
               <div key={tier.name} className={`border-l border-border p-3 ${tier.highlight ? "bg-brand/[0.04]" : ""}`}>
                 <ul className="space-y-1">
@@ -132,7 +132,7 @@ export default function AccountTiers() {
                       : "border border-ink/15 text-ink hover:bg-navy hover:text-white"
                   }`}
                 >
-                  Choose {tier.name}
+                  Choisir {tier.name}
                   <ArrowUpRight className="h-3 w-3" />
                 </Link>
               </div>
@@ -141,7 +141,7 @@ export default function AccountTiers() {
         </div>
 
         <p className="mt-3 text-[10.5px] text-ink/40">
-          Spreads shown are averages on EUR/USD during London hours. Leverage subject to instrument and profile.
+          Spreads moyens sur EUR/USD en séance de Londres, hors frais de financement overnight. Le levier dépend de l'instrument et de votre profil.
         </p>
       </div>
     </section>

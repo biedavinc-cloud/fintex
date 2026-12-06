@@ -39,13 +39,14 @@ function OrdersPage() {
     [open, pending, closed]
   );
   const prices = useLivePrices(symbols);
+  const openMarketPrices = useLivePrices(symbols, { liveOnly: true });
 
   const onTriggered = useCallback(() => {
     toast.success("Ordre en attente déclenché");
     reload().catch(() => {});
   }, [reload]);
 
-  usePendingOrders(pending, prices, onTriggered);
+  usePendingOrders(pending, openMarketPrices, onTriggered);
 
   const stats = useMemo(() => {
     const rows = closed ?? [];

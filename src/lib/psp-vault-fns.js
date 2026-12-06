@@ -5,6 +5,7 @@ import { requireUser } from "@/lib/auth-middleware";
 import { getPlatformSettings } from "@/lib/crm.server";
 import { audit } from "@/lib/db.server";
 import { PSP_VAULTS } from "@/lib/psp-catalog";
+import { clearMarketConfigCache, marketFeedStatus, refreshMarketData } from "@/lib/market-data.server";
 import { clearVaultField, saveVaultFields, testProvider, vaultReady, vaultStatus } from "@/lib/vault.server";
 
 const PROVIDER = z.enum(PSP_VAULTS.map((vault) => vault.id));
@@ -31,6 +32,7 @@ export const saveVault = createServerFn({ method: "POST" })
     await assertSuperAdmin(context);
     if (!vaultReady()) throw new Error("Le secret VAULT_KEY n'est pas configuré sur le Worker.");
     const saved = await saveVaultFields(data.provider, data.values, context.user.email);
+    if (data.provider === "twelvedata") clearMarketConfigCache();
     await audit(context.user, "vault.save", data.provider, { fields: saved });
     return { saved };
   });
@@ -41,6 +43,7 @@ export const clearVault = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     await assertSuperAdmin(context);
     await clearVaultField(data.provider, data.field);
+    if (data.provider === "twelvedata") clearMarketConfigCache();
     await audit(context.user, "vault.clear", data.provider, { field: data.field });
     return { ok: true };
   });
@@ -59,4 +62,21 @@ export const testVault = createServerFn({ method: "POST" })
     } catch (error) {
       return { ok: false, message: `Test impossible : ${error?.message ?? "erreur réseau"}` };
     }
+  });
+
+// Market feed health (sources, last refresh, last error) and a forced refresh.
+export const getMarketFeed = createServerFn({ method: "GET" })
+  .middleware([requireUser])
+  .handler(async ({ context }) => {
+    await assertSuperAdmin(context);
+    return marketFeedStatus();
+  });
+
+export const refreshMarketFeed = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .handler(async ({ context }) => {
+    await assertSuperAdmin(context);
+    clearMarketConfigCache();
+    await refreshMarketData({ force: true });
+    return marketFeedStatus();
   });

@@ -41,7 +41,9 @@ const ROWS = [
 
 const AXIS = ["1.0870", "1.0862", "1.0854", "1.0846"];
 
-export default function HeroMockup({ bid, ask, digits = 2 }) {
+export default function HeroMockup({ bid, ask, digits = 2, symbol = "XAU/USD" }) {
+  const gold = symbol === "XAU/USD";
+  const fmt = (value) => (Number.isFinite(Number(value)) ? Number(value).toFixed(digits) : "—");
   const chart = useMemo(() => {
     const max = Math.max(...CANDLES.map((c) => c.high));
     const min = Math.min(...CANDLES.map((c) => c.low));
@@ -52,7 +54,7 @@ export default function HeroMockup({ bid, ask, digits = 2 }) {
   }, []);
 
   const last = CANDLES[CANDLES.length - 1];
-  const spread = Math.max(Number(ask) - Number(bid), 0);
+  const spread = Math.max(Number(ask) - Number(bid), 0) || 0;
 
   return (
     <div className="relative mx-auto w-full max-w-[660px] select-none">
@@ -222,7 +224,7 @@ export default function HeroMockup({ bid, ask, digits = 2 }) {
             <div className="absolute inset-x-0 bottom-0 border-t border-white/[0.06] bg-[#0A0F15]">
               <div className="flex items-center gap-2 px-2 py-[2.5px] text-[2.8px] uppercase tracking-[0.14em] text-white/20">
                 <span className="w-[40px]">Instrument</span>
-                <span className="w-[20px]">Side</span>
+                <span className="w-[20px]">Sens</span>
                 <span className="w-[16px]">Lots</span>
                 <span className="ml-auto">Floating P&amp;L</span>
               </div>
@@ -260,10 +262,14 @@ export default function HeroMockup({ bid, ask, digits = 2 }) {
         </div>
 
         <div className="mt-2 flex items-center gap-1.5">
-          <span className="grid h-[9px] w-[9px] place-items-center rounded-full bg-gradient-to-br from-[#F5D06B] to-[#C99A2E] text-[4px] font-black text-[#3A2A05]">
-            Au
+          <span
+            className={`grid h-[9px] w-[9px] place-items-center rounded-full text-[4px] font-black ${
+              gold ? "bg-gradient-to-br from-[#F5D06B] to-[#C99A2E] text-[#3A2A05]" : "bg-gradient-to-br from-[#F7931A] to-[#C46A00] text-white"
+            }`}
+          >
+            {gold ? "Au" : "₿"}
           </span>
-          <span className="text-[7.5px] font-bold tracking-[0.1em] text-white/85">GOLD</span>
+          <span className="text-[7.5px] font-bold tracking-[0.1em] text-white/85">{gold ? "OR" : "BITCOIN"}</span>
           <span className="ml-auto flex items-center gap-[5px] text-[5px] text-white/30">
             <span>⏱</span>
             <span>◔</span>
@@ -273,12 +279,12 @@ export default function HeroMockup({ bid, ask, digits = 2 }) {
 
         <div className="mt-2 grid grid-cols-2 gap-1">
           <div className="rounded-[4px] bg-[#161F2A] px-1.5 py-1.5">
-            <p className="text-[4.6px] uppercase tracking-[0.16em] text-white/35">Sell</p>
-            <p className="tnum text-[9px] font-semibold leading-tight text-white">{Number(bid).toFixed(digits)}</p>
+            <p className="text-[4.6px] uppercase tracking-[0.16em] text-white/35">Vente</p>
+            <p className="tnum text-[9px] font-semibold leading-tight text-white">{fmt(bid)}</p>
           </div>
           <div className="rounded-[4px] bg-[#1E2C3D] px-1.5 py-1.5">
-            <p className="text-[4.6px] uppercase tracking-[0.16em] text-white/35">Buy</p>
-            <p className="tnum text-[9px] font-semibold leading-tight text-white">{Number(ask).toFixed(digits)}</p>
+            <p className="text-[4.6px] uppercase tracking-[0.16em] text-white/35">Achat</p>
+            <p className="tnum text-[9px] font-semibold leading-tight text-white">{fmt(ask)}</p>
           </div>
         </div>
 
@@ -287,12 +293,12 @@ export default function HeroMockup({ bid, ask, digits = 2 }) {
             Spread <span className="tnum text-white/60">{spread.toFixed(2)}</span>
           </span>
           <span>
-            Margin <span className="tnum text-white/60">1:400</span>
+            Levier <span className="tnum text-white/60">1:400</span>
           </span>
         </div>
 
         <div className="mt-1.5 rounded-[2px] bg-[#1E7FE0] py-[3px] text-center text-[3.8px] font-bold uppercase tracking-[0.16em] text-white">
-          One click trading enabled
+          Trading en un clic activé
         </div>
       </motion.div>
 
@@ -305,7 +311,7 @@ export default function HeroMockup({ bid, ask, digits = 2 }) {
       >
         <span className="grid h-5 w-5 place-items-center rounded-[4px] bg-[#26A69A]/15 text-[8px] font-bold text-[#4ADE80]">▲</span>
         <div>
-          <p className="text-[4.6px] uppercase tracking-[0.14em] text-white/35">Closed · XAU/USD</p>
+          <p className="text-[4.6px] uppercase tracking-[0.14em] text-white/35">Clôturé · XAU/USD</p>
           <p className="tnum text-[8px] font-bold leading-tight text-[#4ADE80]">+$318.40</p>
         </div>
       </motion.div>

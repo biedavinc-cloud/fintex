@@ -312,7 +312,16 @@ export function getInstrument(symbol) {
   return INSTRUMENT_MAP[symbol];
 }
 
+// Daily change for display: "+0.42%" / "−1.10%", arrows ("▲ 0.42%") on request, "—" without a live quote.
+export function formatChange(value, arrows = false) {
+  if (value === null || value === undefined || !Number.isFinite(Number(value))) return "—";
+  const n = Number(value);
+  if (arrows) return `${n >= 0 ? "▲" : "▼"} ${Math.abs(n).toFixed(2)}%`;
+  return `${n >= 0 ? "+" : "−"}${Math.abs(n).toFixed(2)}%`;
+}
+
 export function formatPrice(price, digits = 2) {
+  if (price === null || price === undefined || !Number.isFinite(Number(price))) return "—";
   return Number(price).toLocaleString("en-US", {
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,

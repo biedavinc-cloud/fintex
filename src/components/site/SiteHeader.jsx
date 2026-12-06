@@ -10,9 +10,7 @@ import ThemeToggle from "@/components/site/ThemeToggle";
 const NAV = [
   { label: "Marchés", to: "/markets" },
   { label: "Plateformes", to: "/platforms" },
-  { label: "Tarifs", to: "/tableau-frais" },
-  { label: "FAQ", to: "/faq-trading" },
-  { label: "Blog", to: "/blog" },
+  { label: "Comptes", to: "/accounts" },
   { label: "Terminal", to: "/terminal" },
 ];
 
@@ -87,7 +85,7 @@ export default function SiteHeader() {
                 className="hidden items-center gap-1.5 rounded-full border border-border px-3.5 py-2 text-[12.5px] font-semibold text-ink/75 transition-colors hover:border-cta/40 hover:text-cta sm:flex"
               >
                 <LayoutDashboard className="h-3.5 w-3.5" />
-                My account
+                Mon espace
               </Link>
               <Button
                 variant="ghost"
@@ -96,7 +94,7 @@ export default function SiteHeader() {
                 onClick={() => logout()}
               >
                 <LogOut className="mr-1.5 h-3.5 w-3.5" />
-                Sign out
+                Déconnexion
               </Button>
             </>
           ) : (
@@ -104,7 +102,7 @@ export default function SiteHeader() {
               to="/login"
               className="hidden px-2 text-[13px] font-semibold text-ink/70 transition-colors hover:text-cta sm:block"
             >
-              Sign in
+              Connexion
             </Link>
           )}
 
@@ -114,7 +112,7 @@ export default function SiteHeader() {
             className="group h-9 rounded-full bg-cta px-4 text-[13px] font-semibold text-cta-foreground shadow-[0_14px_30px_-16px_rgba(193,18,31,0.95)] hover:bg-cta/90"
           >
             <Link to="/terminal">
-              Open Account
+              Ouvrir un compte
               <ArrowUpRight className="ml-1 h-3.5 w-3.5 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
             </Link>
           </Button>
@@ -159,7 +157,7 @@ export default function SiteHeader() {
                     onClick={() => setOpen(false)}
                     className="rounded-lg px-3 py-3 text-[15px] font-medium text-ink transition-colors hover:bg-secondary"
                   >
-                    My account
+                    Mon espace
                   </Link>
                 )}
               </nav>
@@ -167,12 +165,12 @@ export default function SiteHeader() {
                 {user ? user.email : "Not signed in"}
                 {user ? (
                   <Button variant="outline" className="mt-4 w-full rounded-full" onClick={() => logout()}>
-                    <LogOut className="mr-2 h-4 w-4" /> Sign out
+                    <LogOut className="mr-2 h-4 w-4" /> Déconnexion
                   </Button>
                 ) : (
                   <Button asChild className="mt-4 w-full rounded-full bg-cta text-cta-foreground hover:bg-cta/90">
                     <Link to="/login" onClick={() => setOpen(false)}>
-                      Sign in
+                      Connexion
                     </Link>
                   </Button>
                 )}

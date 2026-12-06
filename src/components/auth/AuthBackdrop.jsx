@@ -1,4 +1,6 @@
 import { motion } from "framer-motion";
+import { useMarketQuotes } from "@/hooks/useLivePrices";
+import { formatChange, formatPrice, getInstrument } from "@/lib/instruments";
 
 // Deterministic candle field: the auth backdrop never re-randomises between renders.
 const CANDLES = (() => {
@@ -21,25 +23,26 @@ const CANDLES = (() => {
 const W = 900;
 const H = 260;
 
+// Decorative chips and ticker, fed by the live feed (instruments without a quote are skipped).
 const CHIPS = [
-  { symbol: "EUR/USD", price: "1.0854", change: "+0.32%", up: true, style: { top: "16%", left: "4%" }, delay: 0 },
-  { symbol: "XAU/USD", price: "2 418.6", change: "+0.88%", up: true, style: { top: "26%", right: "5%" }, delay: 1.1 },
-  { symbol: "US30", price: "38 942", change: "−0.26%", up: false, style: { top: "62%", left: "7%" }, delay: 0.6 },
-  { symbol: "BTC/USD", price: "96 480", change: "+1.42%", up: true, style: { top: "70%", right: "7%" }, delay: 1.7 },
+  { symbol: "EUR/USD", style: { top: "16%", left: "4%" }, delay: 0 },
+  { symbol: "XAU/USD", style: { top: "26%", right: "5%" }, delay: 1.1 },
+  { symbol: "ETH/USD", style: { top: "62%", left: "7%" }, delay: 0.6 },
+  { symbol: "BTC/USD", style: { top: "70%", right: "7%" }, delay: 1.7 },
 ];
 
-const TICKER = [
-  ["EUR/USD", "1.0854", true],
-  ["GBP/USD", "1.2718", false],
-  ["USD/JPY", "151.42", true],
-  ["XAU/USD", "2 418.6", true],
-  ["US30", "38 942", false],
-  ["NAS100", "21 480", true],
-  ["BTC/USD", "96 480", true],
-  ["WTI", "71.24", false],
-];
+const TICKER = ["EUR/USD", "GBP/USD", "USD/JPY", "XAU/USD", "DJ30.c", "US100.c", "BTC/USD", "ETH/USD", "SOL/USD", "USOIL.c"];
 
 export default function AuthBackdrop() {
+  const { quotes } = useMarketQuotes();
+  const live = (symbol) => {
+    const quote = quotes[symbol];
+    const inst = getInstrument(symbol);
+    if (!quote || !inst) return null;
+    return { price: formatPrice(quote.mid, inst.digits), change: formatChange(quote.change_pct), up: quote.change_pct >= 0 };
+  };
+  const chips = CHIPS.map((chip) => ({ ...chip, ...live(chip.symbol) })).filter((chip) => chip.price);
+  const ticker = TICKER.map((symbol) => ({ symbol, ...live(symbol) })).filter((row) => row.price);
   const max = Math.max(...CANDLES.map((c) => c.high));
   const min = Math.min(...CANDLES.map((c) => c.low));
   const span = max - min || 1;
@@ -101,7 +104,7 @@ export default function AuthBackdrop() {
       </svg>
 
       {/* floating quotes */}
-      {CHIPS.map((chip) => (
+      {chips.map((chip) => (
         <motion.div
           key={chip.symbol}
           className="absolute hidden items-center gap-2 rounded-full border border-white/10 bg-[#0A1220]/80 px-3 py-1.5 backdrop-blur sm:flex"
@@ -119,7 +122,7 @@ export default function AuthBackdrop() {
       {/* ticker */}
       <div className="absolute inset-x-0 bottom-0 overflow-hidden border-t border-white/[0.06] bg-[#050A12]/80 py-2">
         <div className="ticker-track gap-8">
-          {[...TICKER, ...TICKER].map(([symbol, price, up], index) => (
+          {[...ticker, ...ticker].map(({ symbol, price, up }, index) => (
             <span key={`${symbol}-${index}`} className="flex items-center gap-2 pr-8">
               <span className="text-[10px] font-semibold tracking-[0.08em] text-white/45">{symbol}</span>
               <span className="tnum text-[10.5px] font-semibold text-white/80">{price}</span>

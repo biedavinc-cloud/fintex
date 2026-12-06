@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { ExternalLink, KeyRound, Loader2, Lock, ShieldAlert, Trash2 } from "lucide-react";
+import { Activity, ExternalLink, KeyRound, Loader2, Lock, RefreshCw, ShieldAlert, Trash2 } from "lucide-react";
 import { PrimaryButton, SelectField, TextField } from "@/components/app/ui";
 import { PSP_VAULTS } from "@/lib/psp-catalog";
-import { clearVault, getVaults, saveVault, testVault } from "@/lib/psp-vault-fns";
+import { clearVault, getMarketFeed, getVaults, refreshMarketFeed, saveVault, testVault } from "@/lib/psp-vault-fns";
 
 export const Route = createFileRoute("/_authed/admin/psp")({
   head: () => ({ meta: [{ title: "Coffres-forts PSP · Back-office Fintex" }] }),
@@ -55,7 +55,7 @@ function VaultsPage() {
   return (
     <div>
       <p className="text-[9.5px] font-semibold uppercase tracking-[0.2em] text-[#C8A96A]">Super admin</p>
-      <h1 className="mt-1 font-display text-[22px] font-bold text-[#F9FAFB]">Coffres-forts PSP</h1>
+      <h1 className="mt-1 font-display text-[22px] font-bold text-[#F9FAFB]">Coffres-forts PSP & flux de marché</h1>
       <p className="mt-1 max-w-[700px] text-[11px] leading-relaxed text-[#9CA3AF]">
         Identifiants d'API des prestataires de paiement, chiffrés AES-256-GCM avant d'être stockés. Une fois enregistré,
         un secret n'est plus jamais affiché : seuls ses 4 derniers caractères restent visibles. Laissez un champ vide
@@ -66,6 +66,7 @@ function VaultsPage() {
           Le secret <code>VAULT_KEY</code> n'est pas défini sur le Worker : l'enregistrement est désactivé.
         </p>
       )}
+      <MarketFeedPanel />
       <div className="mt-4 grid gap-3 xl:grid-cols-2">
         {PSP_VAULTS.map((vault) => (
           <VaultCard
@@ -78,6 +79,77 @@ function VaultsPage() {
         ))}
       </div>
     </div>
+  );
+}
+
+const SOURCE_LABEL = { binance: "Binance · crypto (sans clé)", twelvedata: "Twelve Data · FX, métaux, indices, énergies" };
+
+function MarketFeedPanel() {
+  const [feed, setFeed] = useState(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    getMarketFeed()
+      .then(setFeed)
+      .catch(() => {});
+  }, []);
+
+  const refresh = async () => {
+    setBusy(true);
+    try {
+      setFeed(await refreshMarketFeed());
+      toast.success("Flux de marché rafraîchi");
+    } catch (error) {
+      toast.error(error?.message || "Rafraîchissement impossible");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section className="mt-4 border border-[#1F2937] bg-[#111827] px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="flex items-center gap-1.5 text-[12.5px] font-semibold text-[#F9FAFB]">
+          <Activity className="h-3.5 w-3.5 text-[#10B981]" /> Flux de marché CFD
+        </p>
+        <button
+          type="button"
+          onClick={refresh}
+          disabled={busy}
+          className="inline-flex items-center gap-1.5 border border-[#1F2937] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.1em] text-[#9CA3AF] hover:text-[#F9FAFB] disabled:opacity-40"
+        >
+          <RefreshCw className={`h-3 w-3 ${busy ? "animate-spin" : ""}`} /> Rafraîchir
+        </button>
+      </div>
+      {!feed ? (
+        <p className="mt-2 text-[11px] text-[#6B7280]">Chargement…</p>
+      ) : (
+        <div className="mt-2 space-y-1.5">
+          {!feed.multiAssetConfigured && (
+            <p className="border border-[#F59E0B]/40 bg-[#F59E0B]/10 px-3 py-2 text-[11px] text-[#FCD34D]">
+              Forex, métaux, indices et énergies sont inactifs : renseignez la clé du coffre « Twelve Data » ci-dessous
+              (plan payant requis pour un usage commercial). La crypto est déjà en direct.
+            </p>
+          )}
+          {feed.sources.map((source) => (
+            <div key={source.source} className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+              <span className="flex items-center gap-1.5 text-[#D1D5DB]">
+                <span className={`h-1.5 w-1.5 rounded-full ${source.last_error ? "bg-[#EF4444]" : "bg-[#10B981]"}`} />
+                {SOURCE_LABEL[source.source] ?? source.source}
+              </span>
+              <span className="text-[#6B7280]">
+                {source.instruments} instrument(s) · dernière cotation{" "}
+                {source.last_quote ? formatDate(source.last_quote) : "—"}
+                {source.last_error ? ` · erreur : ${source.last_error}` : ""}
+              </span>
+            </div>
+          ))}
+          {feed.multiAssetConfigured && (
+            <p className="text-[10px] text-[#6B7280]">Rafraîchissement Twelve Data toutes les {feed.refreshSeconds} s.</p>
+          )}
+        </div>
+      )}
+    </section>
   );
 }
 

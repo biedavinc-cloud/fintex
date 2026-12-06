@@ -1,5 +1,7 @@
-// Worker entry: TanStack Start's request handler plus the scheduled risk engine (Cron Trigger).
+// Worker entry (Workers and Pages advanced mode): TanStack Start's request handler, security headers,
+// static-asset fallback for Pages, and the risk engine (Cron Trigger on Workers, piggybacked on traffic too).
 import { createStartHandler, defaultStreamHandler } from "@tanstack/react-start/server";
+import { setRuntimeEnv } from "@/lib/env.server";
 
 const handler = createStartHandler((ctx) => {
   for (const match of ctx.router.state.matches) {
@@ -16,15 +18,40 @@ const SECURITY_HEADERS = {
   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
 };
 
+const STATIC = /^\/(assets\/|icons\/|favicon\.svg$|manifest\.webmanifest$|sw\.js$|offline\.html$|robots\.txt$|apple-touch-icon\.png$)/;
+
+// Background work at most once a minute per isolate, so stop-losses also run where no cron exists (Pages).
+let lastSweep = 0;
+function maybeSweep(ctx) {
+  const now = Date.now();
+  if (!ctx?.waitUntil || now - lastSweep < 60_000) return;
+  lastSweep = now;
+  ctx.waitUntil(
+    import("@/lib/risk-sweep.server")
+      .then(({ runRiskSweep }) => runRiskSweep())
+      .catch((error) => console.error("risk_sweep_failed", error?.message ?? error))
+  );
+}
+
 export default {
-  async fetch(request) {
+  async fetch(request, env, ctx) {
+    setRuntimeEnv(env);
+    const url = new URL(request.url);
+    if (env?.ASSETS && STATIC.test(url.pathname)) {
+      const asset = await env.ASSETS.fetch(request);
+      if (asset.status !== 404) return asset;
+    }
+    if (env?.DATABASE_URL) maybeSweep(ctx);
+
     const response = await handler(request);
     const headers = new Headers(response.headers);
     for (const [name, value] of Object.entries(SECURITY_HEADERS)) if (!headers.has(name)) headers.set(name, value);
     return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
   },
 
-  async scheduled(_event, _env, ctx) {
+  async scheduled(_event, env, ctx) {
+    setRuntimeEnv(env);
+    lastSweep = Date.now();
     const { runRiskSweep } = await import("@/lib/risk-sweep.server");
     ctx.waitUntil(
       runRiskSweep()

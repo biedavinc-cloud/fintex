@@ -2,28 +2,28 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/
 
 const FAQS = [
   {
-    q: "What trading platforms do you have?",
-    a: "Fintex provides access to MetaTrader 5 for rolling spot FX and CFDs, a full Web Trader in any modern browser, and the upcoming Fintex Trading App with native iOS and Android execution.",
+    q: "Sur quelles plateformes puis-je trader ?",
+    a: "Le terminal Fintex fonctionne dans tout navigateur récent et s'installe comme une application sur iPhone, Android et ordinateur (PWA) : mêmes cotations en direct, mêmes ordres, même compte.",
   },
   {
-    q: "What types of accounts can I choose from?",
-    a: "Three principal account levels — Prime, Pro and Elite — tailored to beginners, active retail traders and professional desks. Every tier has access to the full instrument selection.",
+    q: "Quels types de compte proposez-vous ?",
+    a: "Trois niveaux — Prime, Pro et Elite — pour les débutants, les traders actifs et les gros volumes. Tous donnent accès à l'ensemble des instruments ; seuls les spreads et le service changent.",
   },
   {
-    q: "What is the minimum deposit to start trading?",
-    a: "Prime starts from $100, Pro from $1,000 and Elite from $10,000. Minimums are confirmed during onboarding and can be funded in USD or AED.",
+    q: "Quel est le dépôt minimum pour commencer ?",
+    a: "Le dépôt minimum est de $10, crédité en USD. Les niveaux Pro et Elite sont attribués par le desk selon votre activité (dépôts conseillés : $500 et $5 000).",
   },
   {
-    q: "How quick are trade executions on your platform?",
-    a: "With low-latency infrastructure and direct connections to Tier-1 liquidity providers, execution is routed in under 50ms across every supported asset class.",
+    q: "Comment mes ordres sont-ils exécutés ?",
+    a: "Les ordres au marché sont exécutés au prix en direct au moment de leur réception, à l'achat ou à la vente selon le spread de votre niveau. Stop-loss, take-profit et ordres en attente sont surveillés en continu par nos serveurs, même application fermée.",
   },
   {
-    q: "Can I trade with leverage?",
-    a: "Yes. Leverage is adjustable and aligned to each client's risk profile and CMA requirements. Maximum leverage is 1:400 on Prime and Pro tiers; Elite is capped at 1:200.",
+    q: "Puis-je trader avec effet de levier ?",
+    a: "Oui, jusqu'à 1:400 sur le Forex selon l'instrument et votre profil de risque. La marge requise est affichée avant chaque ordre.",
   },
   {
-    q: "Are my funds segregated?",
-    a: "Client funds are held in segregated accounts with Tier-1 UAE banks, separate from the company's own capital, under CMA Category 1 oversight.",
+    q: "Mes fonds sont-ils ségrégués ?",
+    a: "Les fonds des clients sont conservés sur des comptes ségrégués auprès de banques de premier rang aux Émirats, séparés des fonds propres de la société, sous la supervision de la CMA (catégorie 1).",
   },
 ];
 
@@ -37,7 +37,7 @@ export default function FaqSection() {
             Common questions, briefly answered.
           </h2>
           <p className="mt-4 max-w-[320px] text-[13px] leading-relaxed text-ink/50">
-            Still unsure? Our Limassol dealing desk answers every business day, in English and French.
+            Une question ? Notre desk répond chaque jour ouvré, en français et en anglais.
           </p>
         </div>
 

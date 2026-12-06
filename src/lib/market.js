@@ -1,50 +1,34 @@
-// Desk price feed. Deterministic in time: the browser and the server compute the same quote for the same
-// instant, so the server can price every fill itself instead of trusting a price sent by the client.
-import { INSTRUMENTS, bidAsk, getInstrument } from "@/lib/instruments";
+// Pricing rules shared by the browser and the server. Quotes come from the live feed
+// (src/lib/market-data.server.js, served to the browser by /api/quotes); this file never invents a price.
+import { getInstrument } from "@/lib/instruments";
 
-export const TICK_MS = 1600;
+export const QUOTE_POLL_MS = 2000;
 
-// FNV-1a hash → stable per-symbol phases and per-tick noise.
-function hash(text) {
-  let h = 2166136261;
-  for (let i = 0; i < text.length; i += 1) {
-    h ^= text.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return h >>> 0;
-}
-
-const unit = (seed) => (hash(seed) % 100000) / 50000 - 1; // [-1, 1)
-
-export function midPrice(symbol, timeMs = Date.now()) {
+// Desk bid/ask around the market mid: the account tier's spread, centred on the mid. A raw market spread
+// wider than the desk spread (crypto during volatility) is passed through.
+export function deskBidAsk(symbol, quote, tier = "prime") {
   const inst = getInstrument(symbol);
-  if (!inst) return null;
-  const tick = Math.floor(timeMs / TICK_MS);
-  const phase = (n) => (hash(`${symbol}:${n}`) % 6283) / 1000;
-  const wave =
-    0.9 * Math.sin(tick / 37 + phase(1)) +
-    0.6 * Math.sin(tick / 13 + phase(2)) +
-    0.4 * Math.sin(tick / 5.3 + phase(3)) +
-    0.5 * unit(`${symbol}#${tick}`);
-  const value = inst.price * (1 + inst.volatility * wave);
-  const rounded = Math.round(value / inst.pipSize) * inst.pipSize;
-  return Number(rounded.toFixed(inst.digits ?? 6));
+  if (!inst || !quote?.mid) return null;
+  const key = String(tier || "prime").toLowerCase();
+  const half = ((inst.spreads[key] ?? inst.spreads.prime) * inst.pipSize) / 2;
+  const marketHalf = quote.bid && quote.ask ? (quote.ask - quote.bid) / 2 : 0;
+  const spread = Math.max(half, marketHalf);
+  const digits = inst.digits ?? 5;
+  return {
+    bid: Number((quote.mid - spread).toFixed(digits)),
+    ask: Number((quote.mid + spread).toFixed(digits)),
+  };
 }
 
-// Execution price for a side: buys fill at the ask, sells at the bid. Closing reverses the side.
-export function fillPrice(symbol, side, tier = "prime", timeMs = Date.now()) {
-  const mid = midPrice(symbol, timeMs);
-  if (mid === null) return null;
-  const { bid, ask } = bidAsk(symbol, mid, String(tier || "prime").toLowerCase());
-  const inst = getInstrument(symbol);
-  return Number((side === "buy" ? ask : bid).toFixed(inst.digits ?? 6));
+// Buys fill at the ask, sells at the bid. Closing a position is the opposite side.
+export function fillFromQuote(symbol, side, quote, tier) {
+  const prices = deskBidAsk(symbol, quote, tier);
+  if (!prices) return null;
+  return side === "buy" ? prices.ask : prices.bid;
 }
 
-export const exitPrice = (position, tier, timeMs) => fillPrice(position.symbol, position.side === "buy" ? "sell" : "buy", tier, timeMs);
-
-export function snapshot(symbols = INSTRUMENTS.map((inst) => inst.symbol), timeMs = Date.now()) {
-  return Object.fromEntries(symbols.map((symbol) => [symbol, midPrice(symbol, timeMs)]));
-}
+export const exitFromQuote = (position, quote, tier) =>
+  fillFromQuote(position.symbol, position.side === "buy" ? "sell" : "buy", quote, tier ?? position.account_tier);
 
 // Has a stop-loss / take-profit been reached at the given exit price?
 export function riskTrigger(position, exit) {

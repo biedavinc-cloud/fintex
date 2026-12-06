@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Search } from "lucide-react";
-import { ASSET_CLASSES, INSTRUMENTS, formatPrice } from "@/lib/instruments";
-import { useLivePrices } from "@/hooks/useLivePrices";
+import { ASSET_CLASSES, INSTRUMENTS, formatPrice, formatChange } from "@/lib/instruments";
+import { useLiveChanges, useLivePrices } from "@/hooks/useLivePrices";
 import { useTradingState } from "@/hooks/useTradingState";
 import AppShell from "@/components/app/AppShell";
 import PageHeader from "@/components/app/PageHeader";
@@ -25,6 +25,7 @@ const SORTS = [
 function AssetSelectionPage() {
   const { account } = useTradingState();
   const prices = useLivePrices(ALL);
+  const changes = useLiveChanges();
   const [query, setQuery] = useState("");
   const [assetClass, setAssetClass] = useState("Tout");
   const [sort, setSort] = useState("name");
@@ -39,11 +40,11 @@ function AssetSelectionPage() {
     });
     return [...filtered].sort((a, b) => {
       if (sort === "spread") return a.spreads.prime - b.spreads.prime;
-      if (sort === "change") return b.change - a.change;
+      if (sort === "change") return changes[b.symbol] - changes[a.symbol];
       if (sort === "price") return b.price - a.price;
       return a.symbol.localeCompare(b.symbol);
     });
-  }, [query, assetClass, sort]);
+  }, [query, assetClass, sort, changes]);
 
   return (
     <AppShell tier={account?.tier}>
@@ -108,8 +109,8 @@ function AssetSelectionPage() {
             <p className="px-4 py-8 text-center text-[11.5px] text-[#6B7280]">Aucun instrument ne correspond à la recherche.</p>
           ) : (
             rows.map((inst) => {
-              const price = prices[inst.symbol] ?? inst.price;
-              const positive = inst.change >= 0;
+              const price = prices[inst.symbol];
+              const positive = changes[inst.symbol] >= 0;
               return (
                 <div
                   key={inst.symbol}
@@ -123,8 +124,7 @@ function AssetSelectionPage() {
                   </div>
                   <p className="tnum text-right text-[11.5px] text-[#F9FAFB]">{formatPrice(price, inst.digits)}</p>
                   <p className={`tnum text-right text-[11px] font-semibold ${positive ? "text-[#10B981]" : "text-[#EF4444]"}`}>
-                    {positive ? "+" : "−"}
-                    {Math.abs(inst.change).toFixed(2)}%
+                    {formatChange(changes[inst.symbol])}
                   </p>
                   <p className="tnum hidden text-right text-[11px] text-[#9CA3AF] md:block">
                     {inst.spreads.prime} {["Indices", "Crypto"].includes(inst.assetClass) ? "pts" : "pips"}

@@ -1,11 +1,13 @@
-import { midPrice, pendingReached } from "@/lib/market";
+import { pendingReached } from "@/lib/market";
+import { getStoredQuotes } from "@/lib/market-data.server";
 import { placeMarketOrder } from "@/lib/trading.server";
 
 export async function executePendingOrder(db, user, orderId) {
   const order = await db.entities.PendingOrder.get(orderId);
   if (order.created_by_id !== user.id) throw new Error("Ordre introuvable");
   if (order.status !== "pending") return { skipped: true };
-  if (!pendingReached(order, midPrice(order.symbol))) return { skipped: true };
+  const quote = (await getStoredQuotes([order.symbol]))[order.symbol];
+  if (!quote?.market_open || !pendingReached(order, quote.mid)) return { skipped: true };
 
   // Claim the order first so a concurrent trigger cannot open a second position.
   try {

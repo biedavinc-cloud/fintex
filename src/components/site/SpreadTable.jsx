@@ -23,12 +23,12 @@ export default function SpreadTable() {
   return (
     <section className="bg-cream py-16 lg:py-24">
       <div className="mx-auto max-w-[1240px] px-5 lg:px-8">
-        <p className="eyebrow">Live pricing engine</p>
+        <p className="eyebrow">Moteur de prix en direct</p>
         <h2 className="mt-3 max-w-[620px] font-display text-[30px] font-extrabold leading-tight tracking-[-0.025em] text-ink sm:text-[38px]">
-          Spreads that scale with your tier.
+          Des spreads qui suivent votre niveau.
         </h2>
         <p className="mt-3 max-w-[560px] text-[13.5px] leading-relaxed text-ink/55">
-          Tap a tier — every instrument re-prices instantly. Zero commission across all tiers · cost lives in the spread.
+          Choisissez un niveau : chaque instrument se met à jour instantanément. Aucune commission, quel que soit le niveau · le coût est dans le spread.
         </p>
 
         <div className="mt-8 inline-flex rounded-full border border-ink/10 bg-card p-1">
@@ -69,8 +69,7 @@ export default function SpreadTable() {
         </div>
 
         <p className="mt-4 text-[11px] leading-relaxed text-ink/40">
-          Floating spreads — may widen during news events and rollover. Live values stream inside the terminal. Source:
-          Fintex Capital published contract specification.
+          Spreads variables : ils peuvent s'élargir lors des annonces économiques et du rollover. Les valeurs en direct s'affichent dans le terminal.
         </p>
       </div>
     </section>

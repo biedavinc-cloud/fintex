@@ -2,7 +2,8 @@
 // stop-loss / take-profit closes (browser engine and the scheduled sweep). Prices always come from the
 // server-side feed (src/lib/market.js), never from the caller.
 import { getInstrument, positionPnl, requiredMargin } from "@/lib/instruments";
-import { exitPrice, fillPrice } from "@/lib/market";
+import { exitFromQuote, fillFromQuote } from "@/lib/market";
+import { getLiveQuote, getStoredQuotes } from "@/lib/market-data.server";
 import { getProfile, isFunded, loadAccount, round2 } from "@/lib/clients.server";
 import { dispatchCrmEvent } from "@/lib/crm.server";
 import { notifyUser } from "@/lib/notify.server";
@@ -26,11 +27,17 @@ export async function placeMarketOrder(db, user, data) {
   }
 
   const account = await loadAccount(db, user.id);
-  const price = fillPrice(instrument.symbol, data.side, account.tier);
+  // Live market quote; refused when the market is closed or the feed is stale.
+  const quote = await getLiveQuote(instrument.symbol);
+  const price = fillFromQuote(instrument.symbol, data.side, quote, account.tier);
 
   // Margin check against free margin: balance + floating P&L − margin already used by open positions.
   const open = asList(await db.entities.Position.filter({ created_by_id: user.id, status: "open" }, { limit: 200 }));
-  const floating = open.reduce((sum, position) => sum + positionPnl(position, exitPrice(position, account.tier) ?? position.entry_price), 0);
+  const stored = await getStoredQuotes([...new Set(open.map((position) => position.symbol))]);
+  const floating = open.reduce(
+    (sum, position) => sum + positionPnl(position, exitFromQuote(position, stored[position.symbol], account.tier) ?? position.entry_price),
+    0
+  );
   const used = open.reduce((sum, position) => sum + requiredMargin(position.symbol, position.lots, position.entry_price), 0);
   const freeMargin = Number(account.balance || 0) + floating - used;
   const margin = requiredMargin(instrument.symbol, data.lots, price);
@@ -85,7 +92,9 @@ export async function placeMarketOrder(db, user, data) {
 export async function settlePosition(service, position, { reason = "manual", notify = null, price: override = null } = {}) {
   if (position.status !== "open") throw new Error("Cette position est déjà clôturée.");
   const account = await loadAccount(service, position.created_by_id);
-  const price = override ?? exitPrice(position, account.tier);
+  // A client or the risk engine closes at the live quote (refused while the market is closed);
+  // the desk may close at a negotiated price.
+  const price = override ?? exitFromQuote(position, await getLiveQuote(position.symbol), account.tier);
   const pnl = round2(positionPnl(position, price));
 
   const closed = await service.entities.Position.update(

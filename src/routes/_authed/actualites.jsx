@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { ArrowUpRight, TrendingDown, TrendingUp } from "lucide-react";
-import { INSTRUMENTS, formatPrice } from "@/lib/instruments";
-import { useLivePrices } from "@/hooks/useLivePrices";
+import { INSTRUMENTS, formatPrice, formatChange } from "@/lib/instruments";
+import { useLiveChanges, useLivePrices } from "@/hooks/useLivePrices";
 import { useTradingState } from "@/hooks/useTradingState";
 import AppShell from "@/components/app/AppShell";
 import PageHeader from "@/components/app/PageHeader";
@@ -107,10 +107,11 @@ const ARTICLES = [
 function NewsPage() {
   const { account } = useTradingState();
   const prices = useLivePrices(ALL);
+  const changes = useLiveChanges();
   const [selected, setSelected] = useState(null);
 
   const movers = [...INSTRUMENTS]
-    .sort((a, b) => Math.abs(b.change) - Math.abs(a.change))
+    .sort((a, b) => Math.abs(changes[b.symbol] ?? 0) - Math.abs(changes[a.symbol] ?? 0))
     .slice(0, 4);
 
   return (
@@ -126,8 +127,8 @@ function NewsPage() {
           <Panel title="Fil en direct" subtitle="Généré à partir des prix de la plateforme">
             <div className="space-y-2">
               {movers.map((inst) => {
-                const price = prices[inst.symbol] ?? inst.price;
-                const positive = inst.change >= 0;
+                const price = prices[inst.symbol];
+                const positive = changes[inst.symbol] >= 0;
                 return (
                   <div key={inst.symbol} className="flex items-center gap-3 border-b border-[#1F2937]/70 pb-2 last:border-0 last:pb-0">
                     <span
@@ -139,7 +140,7 @@ function NewsPage() {
                     </span>
                     <p className="flex-1 text-[11.5px] leading-snug text-[#D1D5DB]">
                       <span className="font-semibold text-[#F9FAFB]">{inst.symbol}</span>{" "}
-                      {positive ? "progresse" : "recule"} de {Math.abs(inst.change).toFixed(2)}% à{" "}
+                      {positive ? "progresse" : "recule"} de {Math.abs(changes[inst.symbol] ?? 0).toFixed(2)}% à{" "}
                       <span className="tnum">{formatPrice(price, inst.digits)}</span> · {inst.name}
                     </p>
                     <span className="shrink-0 text-[9px] uppercase tracking-[0.12em] text-[#6B7280]">live</span>
@@ -173,15 +174,14 @@ function NewsPage() {
           <Panel title="Indicateurs clés" subtitle="Mise à jour continue">
             <div className="space-y-1.5">
               {INSTRUMENTS.slice(0, 8).map((inst) => {
-                const price = prices[inst.symbol] ?? inst.price;
-                const positive = inst.change >= 0;
+                const price = prices[inst.symbol];
+                const positive = changes[inst.symbol] >= 0;
                 return (
                   <div key={inst.symbol} className="flex items-center justify-between border-b border-[#1F2937]/60 pb-1.5 last:border-0">
                     <span className="text-[10.5px] text-[#9CA3AF]">{inst.symbol}</span>
                     <span className="tnum text-[10.5px] text-[#F9FAFB]">{formatPrice(price, inst.digits)}</span>
                     <span className={`tnum text-[10px] font-semibold ${positive ? "text-[#10B981]" : "text-[#EF4444]"}`}>
-                      {positive ? "+" : "−"}
-                      {Math.abs(inst.change).toFixed(2)}%
+                      {formatChange(changes[inst.symbol])}
                     </span>
                   </div>
                 );

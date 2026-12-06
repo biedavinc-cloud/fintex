@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
-import { useLivePrices } from "@/hooks/useLivePrices";
-import { INSTRUMENTS, formatPrice } from "@/lib/instruments";
+import { useLiveChanges, useLivePrices } from "@/hooks/useLivePrices";
+import { INSTRUMENTS, formatPrice, formatChange } from "@/lib/instruments";
 
 const SYMBOLS = INSTRUMENTS.map((instrument) => instrument.symbol);
 
 export default function TickerBar({ tone = "dark" }) {
   const prices = useLivePrices(SYMBOLS);
+  const changes = useLiveChanges();
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -22,8 +23,8 @@ export default function TickerBar({ tone = "dark" }) {
     >
       <div className="ticker-track py-2">
         {items.map((instrument, index) => {
-          const price = prices[instrument.symbol] ?? instrument.price;
-          const positive = instrument.change >= 0;
+          const price = prices[instrument.symbol];
+          const positive = changes[instrument.symbol] >= 0;
           return (
             <span
               key={`${instrument.symbol}-${index}`}
@@ -33,10 +34,10 @@ export default function TickerBar({ tone = "dark" }) {
                 {instrument.symbol}
               </span>
               <span className={`tnum ${dark ? "text-white/45" : "text-ink/45"}`}>
-                {mounted ? formatPrice(price, instrument.digits) : formatPrice(instrument.price, instrument.digits)}
+                {formatPrice(mounted ? price : null, instrument.digits)}
               </span>
               <span className={`tnum font-semibold ${positive ? "text-up" : "text-down"}`}>
-                {positive ? "▲" : "▼"} {Math.abs(instrument.change).toFixed(2)}%
+                {formatChange(changes[instrument.symbol], true)}
               </span>
               <span className={`h-3 w-px ${dark ? "bg-card/10" : "bg-border"}`} />
             </span>

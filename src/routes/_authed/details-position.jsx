@@ -24,6 +24,7 @@ function PositionDetailPage() {
   const { id } = Route.useSearch();
   const { account, open, closed, reload } = useTradingState();
   const prices = useLivePrices(ALL);
+  const openMarketPrices = useLivePrices(ALL, { liveOnly: true });
   const position = [...open, ...closed].find((item) => item.id === id);
   const [stopLoss, setStopLoss] = useState("");
   const [takeProfit, setTakeProfit] = useState("");
@@ -46,7 +47,7 @@ function PositionDetailPage() {
     [reload]
   );
 
-  useRiskEngine(position?.status === "open" ? [position] : [], prices, handleRiskHit);
+  useRiskEngine(position?.status === "open" ? [position] : [], openMarketPrices, handleRiskHit);
 
   const saveRisk = async () => {
     if (!position) return;

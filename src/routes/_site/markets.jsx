@@ -3,21 +3,22 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowUpRight } from "lucide-react";
 import SiteHeader from "@/components/site/SiteHeader";
 import SiteFooter from "@/components/site/SiteFooter";
-import { ASSET_CLASSES, INSTRUMENTS, formatPrice } from "@/lib/instruments";
-import { useLivePrices } from "@/hooks/useLivePrices";
+import { ASSET_CLASSES, INSTRUMENTS, formatPrice, formatChange } from "@/lib/instruments";
+import { useLiveChanges, useLivePrices } from "@/hooks/useLivePrices";
 
 export const Route = createFileRoute("/_site/markets")({
-  head: () => ({ meta: [{ title: "Markets · Fintex Capital" }] }),
+  head: () => ({ meta: [{ title: "Marchés · Fintex Capital" }] }),
   component: MarketsPage,
 });
 
 const ALL = INSTRUMENTS.map((inst) => inst.symbol);
 
 function MarketsPage() {
-  const [active, setActive] = useState("All");
+  const [active, setActive] = useState("Tout");
   const prices = useLivePrices(ALL);
-  const classes = ["All", ...ASSET_CLASSES];
-  const rows = active === "All" ? INSTRUMENTS : INSTRUMENTS.filter((inst) => inst.assetClass === active);
+  const changes = useLiveChanges();
+  const classes = ["Tout", ...ASSET_CLASSES];
+  const rows = active === "Tout" ? INSTRUMENTS : INSTRUMENTS.filter((inst) => inst.assetClass === active);
 
   return (
     <div className="min-h-screen bg-background">
@@ -25,13 +26,12 @@ function MarketsPage() {
       <main>
         <section className="border-b border-border bg-gradient-to-b from-[#eaf2fb] to-white">
           <div className="mx-auto max-w-[1240px] px-5 py-12 lg:px-8 lg:py-16">
-            <p className="text-[11px] text-ink/40">Home / Markets</p>
+            <p className="text-[11px] text-ink/40">Accueil / Marchés</p>
             <h1 className="mt-4 font-display text-[38px] font-extrabold leading-tight tracking-[-0.03em] text-ink sm:text-[50px]">
-              Markets.
+              Marchés.
             </h1>
             <p className="mt-3 max-w-[560px] text-[14px] leading-relaxed text-ink/55">
-              Five asset classes, 1000+ instruments, one login. Live indicative pricing from the Fintex engine — open the
-              terminal to trade any symbol.
+              Cinq classes d'actifs, 20 CFD, un seul accès. Cotations en direct : ouvrez le terminal pour trader n'importe quel symbole.
             </p>
           </div>
         </section>
@@ -58,16 +58,16 @@ function MarketsPage() {
             <div className="mt-6 overflow-hidden rounded-2xl border border-border">
               <div className="hidden grid-cols-[1.4fr_0.9fr_0.7fr_0.7fr_0.7fr_auto] gap-3 border-b border-border bg-secondary/60 px-5 py-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-ink/40 md:grid">
                 <span>Instrument</span>
-                <span className="text-right">Price</span>
+                <span className="text-right">Prix</span>
                 <span className="text-right">Change</span>
                 <span className="text-right">Spread</span>
-                <span className="text-right">Margin</span>
+                <span className="text-right">Marge</span>
                 <span />
               </div>
 
               {rows.map((inst) => {
-                const price = prices[inst.symbol] ?? inst.price;
-                const positive = inst.change >= 0;
+                const price = prices[inst.symbol];
+                const positive = changes[inst.symbol] >= 0;
                 return (
                   <div
                     key={inst.symbol}
@@ -83,8 +83,7 @@ function MarketsPage() {
                       {formatPrice(price, inst.digits)}
                     </p>
                     <p className={`tnum text-right text-[12px] font-semibold ${positive ? "text-up" : "text-down"}`}>
-                      {positive ? "+" : "−"}
-                      {Math.abs(inst.change).toFixed(2)}%
+                      {formatChange(changes[inst.symbol])}
                     </p>
                     <p className="tnum hidden text-right text-[12px] text-ink/60 md:block">
                       {inst.spreads.prime} {["Indices", "Crypto"].includes(inst.assetClass) ? "pts" : "pips"}
@@ -97,7 +96,7 @@ function MarketsPage() {
                       search={{ symbol: inst.symbol }}
                       className="justify-self-end rounded-full border border-ink/15 px-3 py-1.5 text-[11px] font-semibold text-ink transition-colors hover:border-brand hover:bg-brand hover:text-white"
                     >
-                      Trade <ArrowUpRight className="ml-0.5 inline h-3 w-3" />
+                      Trader <ArrowUpRight className="ml-0.5 inline h-3 w-3" />
                     </Link>
                   </div>
                 );
@@ -105,8 +104,7 @@ function MarketsPage() {
             </div>
 
             <p className="mt-4 text-[11px] leading-relaxed text-ink/40">
-              Indicative pricing, refreshed continuously. Spreads are floating and may widen around news releases and
-              rollover. All instruments are CFDs — no physical delivery.
+              Cotations mises à jour en continu. Les spreads sont variables et peuvent s'élargir lors des annonces et du rollover. Tous les instruments sont des CFD, sans livraison physique.
             </p>
           </div>
         </section>

@@ -1,40 +1,57 @@
-import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { INSTRUMENTS } from "@/lib/instruments";
-import { TICK_MS, midPrice } from "@/lib/market";
+import { QUOTE_POLL_MS } from "@/lib/market";
 
 const BASE = INSTRUMENTS.reduce((acc, inst) => {
   acc[inst.symbol] = inst.price;
   return acc;
 }, {});
 
-// Live quotes from the desk feed (src/lib/market.js), the same prices the server fills orders at.
-// The first render uses reference prices so server and client markup match; ticks start after hydration.
-export function useLivePrices(symbols, interval = TICK_MS) {
-  const key = symbols.join(",");
-  const [prices, setPrices] = useState(() =>
-    symbols.reduce((acc, symbol) => {
-      acc[symbol] = BASE[symbol];
-      return acc;
-    }, {})
-  );
+async function fetchQuotes() {
+  const response = await fetch("/api/quotes", { headers: { Accept: "application/json" } });
+  if (!response.ok) throw new Error("Flux de marché indisponible");
+  return response.json();
+}
 
-  useEffect(() => {
-    const list = key.split(",").filter(Boolean);
-    const update = () => {
-      const now = Date.now();
-      setPrices(
-        list.reduce((acc, symbol) => {
-          acc[symbol] = midPrice(symbol, now) ?? BASE[symbol];
-          return acc;
-        }, {})
-      );
-    };
-    update();
-    const id = setInterval(update, Math.max(interval, 500));
-    return () => clearInterval(id);
-  }, [key, interval]);
+/**
+ * The live market feed (/api/quotes), polled every 2 s and shared by every component on the page.
+ * `quotes[symbol]` = { mid, bid, ask, change_pct, market_open, tradable, quote_time } or null.
+ */
+export function useMarketQuotes() {
+  const { data, isError, isPending } = useQuery({
+    queryKey: ["market", "quotes"],
+    queryFn: fetchQuotes,
+    refetchInterval: QUOTE_POLL_MS,
+    refetchIntervalInBackground: false,
+    staleTime: QUOTE_POLL_MS / 2,
+    retry: 1,
+  });
+  return { quotes: data?.quotes ?? {}, feed: data?.feed ?? null, isError, isLoading: isPending };
+}
 
-  return prices;
+// Mid prices by symbol, for components that only need a number. An instrument without a quote yet is null
+// (shown as "—"): no reference or simulated price is ever displayed as a market price.
+// With { liveOnly: true }, only symbols whose market is open are returned (for anything that acts on a price).
+export function useLivePrices(symbols, { liveOnly = false } = {}) {
+  const { quotes } = useMarketQuotes();
+  return symbols.reduce((acc, symbol) => {
+    const quote = quotes[symbol];
+    if (liveOnly) {
+      if (quote?.market_open) acc[symbol] = quote.mid;
+    } else {
+      acc[symbol] = quote?.mid ?? null;
+    }
+    return acc;
+  }, {});
 }
 
 export { BASE as BASE_PRICES };
+
+// Daily change (%) by symbol from the live feed; null for an instrument without a live quote.
+export function useLiveChanges() {
+  const { quotes } = useMarketQuotes();
+  return INSTRUMENTS.reduce((acc, inst) => {
+    acc[inst.symbol] = quotes[inst.symbol]?.change_pct ?? null;
+    return acc;
+  }, {});
+}

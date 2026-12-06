@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Minus, Plus } from "lucide-react";
+import { useMarketQuotes } from "@/hooks/useLivePrices";
 import { bidAsk, formatMoney, formatPrice, requiredMargin } from "@/lib/instruments";
 
 const QUICK = [0.01, 0.1, 0.5, 1];
@@ -16,7 +17,11 @@ export default function OrderTicket({ instrument, price, side, onSideChange, onS
   const [stopLoss, setStopLoss] = useState("");
   const [takeProfit, setTakeProfit] = useState("");
 
-  const { bid, ask } = bidAsk(instrument.symbol, price, tier);
+  const { quotes } = useMarketQuotes();
+  const quote = quotes[instrument.symbol];
+  // Instant orders need a live, open market; pending orders can be placed at any time.
+  const marketBlocked = orderType === "market" && !quote?.tradable;
+  const { bid, ask } = price ? bidAsk(instrument.symbol, price, tier) : { bid: null, ask: null };
   const triggerPrice = Number(trigger) || price;
   const margin = requiredMargin(instrument.symbol, lots, orderType === "market" ? price : triggerPrice);
   const tooBig = margin > freeMargin;
@@ -198,7 +203,7 @@ export default function OrderTicket({ instrument, price, side, onSideChange, onS
 
         <button
           type="button"
-          disabled={busy || tooBig}
+          disabled={busy || tooBig || marketBlocked}
           onClick={submit}
           className={`w-full py-2.5 text-[11.5px] font-bold uppercase tracking-[0.14em] transition-opacity disabled:cursor-not-allowed disabled:opacity-40 ${
             side === "buy" ? "bg-[#10B981] text-[#06241A]" : "bg-[#EF4444] text-[#2A0808]"
@@ -206,11 +211,20 @@ export default function OrderTicket({ instrument, price, side, onSideChange, onS
         >
           {busy
             ? "Envoi…"
-            : orderType === "market"
+            : marketBlocked
+              ? quote && !quote.market_open
+                ? "Marché fermé"
+                : "Cotation en attente…"
+              : orderType === "market"
               ? `${side === "buy" ? "Acheter" : "Vendre"} au marché`
               : `Placer l'ordre ${orderType === "limit" ? "limite" : "stop"}`}
         </button>
         {tooBig && <p className="text-center text-[10px] text-[#EF4444]">Marge libre insuffisante pour ce volume</p>}
+        {marketBlocked && quote && !quote.market_open && (
+          <p className="text-center text-[10px] text-[#F59E0B]">
+            Ce marché est fermé : passez un ordre limite ou stop, il sera exécuté à la réouverture.
+          </p>
+        )}
         <p className="text-center text-[9.5px] leading-relaxed text-[#6B7280]">
           Les ordres en attente sont exécutés automatiquement dès que le prix atteint le niveau indiqué.
         </p>

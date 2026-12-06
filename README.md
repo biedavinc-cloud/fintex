@@ -17,13 +17,29 @@ npm run dev                      # http://localhost:5173 — le serveur tourne d
 
 ## Déploiement (Workers & Pages)
 
-Le Worker s'appelle `fintex` (`wrangler.jsonc`). Avec l'intégration Git de Cloudflare (Workers Builds) :
+Le build (`npm run build`) produit une sortie déployable des deux façons :
 
-- Build command : `npm run build`
-- Deploy command : `npx wrangler deploy`
-- Branche de production : `main`
+**Projet Pages** (ex. `fintex.pages.dev`) — Settings › Builds :
+- Build command : `npm run build` · Build output directory : `dist/client` (`dist` fonctionne aussi)
+- Settings › Runtime : Compatibility flags `nodejs_compat`, compatibility date `2026-09-01` ou plus récente
+- Settings › Variables and Secrets : `DATABASE_URL`, `VAULT_KEY` (secrets)
+- Settings › Bindings : R2 bucket `fintex-files` sous le nom `FILES`
+- Pages n'a pas de Cron Trigger : le moteur de risque s'exécute alors au fil du trafic (au plus une fois par minute)
 
-Ou manuellement : `npm run deploy`.
+**Worker** (`wrangler.jsonc`, nom `fintex`) — toutes les liaisons et le cron sont lus depuis le fichier :
+- Build command : `npm run build` · Deploy command : `npx wrangler deploy`
+- Secrets : `DATABASE_URL`, `VAULT_KEY`
+
+## Flux de marché
+
+- Crypto (BTC, ETH, SOL, XRP) : données publiques Binance, sans clé, rafraîchies toutes les 3 s.
+- Forex, métaux, indices, énergies : Twelve Data. Renseignez la clé dans **Back-office › Coffres-forts PSP ›
+  Twelve Data** (super admin). Le plan gratuit n'autorise pas l'usage commercial : prenez un plan payant (Grow pour
+  FX, métaux et matières premières ; Grow ou plus pour les indices US) et réglez le rafraîchissement selon vos
+  crédits/minute.
+- Les cotations sont mises en cache dans Neon (`market_quotes`) : la consommation ne dépend pas du nombre de
+  visiteurs. Un ordre au marché est refusé si le marché est fermé ou si la cotation n'est pas fraîche ; aucun prix
+  simulé n'est jamais utilisé.
 
 ### Bindings et secrets
 
@@ -66,8 +82,10 @@ Les autres membres sont ensuite invités depuis **Back-office › Équipe & rôl
   mouvements de solde et les changements d'état atomiques.
 - `src/lib/auth-fns.js`, `auth.server.js` : comptes e-mail/mot de passe (PBKDF2), sessions en cookie HttpOnly
   révocables, limitation des tentatives.
-- `src/lib/market.js` : flux de prix du desk, déterministe dans le temps — le serveur calcule lui-même chaque prix
-  d'exécution. `src/lib/risk-sweep.server.js` : stop-loss, take-profit et ordres en attente exécutés chaque minute.
+- `src/lib/market-data.server.js` : flux de marché (Binance, Twelve Data), cache, bougies ; `src/lib/market.js` :
+  bid/ask du desk et règles SL/TP. `src/lib/risk-sweep.server.js` : stop-loss, take-profit et ordres en attente.
+- `public/manifest.webmanifest`, `public/sw.js`, `src/components/pwa/PwaManager.jsx` : application installable
+  (PWA) — icônes, hors ligne, invitation à l'installation, mises à jour.
 - `src/lib/psp-catalog.js`, `vault.server.js`, `psp-vault-fns.js` : coffres-forts PSP (PayPal, PayUnit, iZiChange,
   TronGrid), chiffrés AES-256-GCM, réservés aux super administrateurs, journalisés dans `audit_log`.
 - `db/schema.sql` : schéma Postgres.

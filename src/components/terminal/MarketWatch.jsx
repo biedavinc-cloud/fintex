@@ -1,8 +1,11 @@
 import { useMemo, useState } from "react";
+import { useLiveChanges, useMarketQuotes } from "@/hooks/useLivePrices";
 import { Search } from "lucide-react";
-import { formatPrice, INSTRUMENTS } from "@/lib/instruments";
+import { formatPrice, INSTRUMENTS, formatChange } from "@/lib/instruments";
 
 export default function MarketWatch({ prices, active, onSelect }) {
+  const changes = useLiveChanges();
+  const { quotes } = useMarketQuotes();
   const [query, setQuery] = useState("");
 
   const rows = useMemo(() => {
@@ -15,7 +18,7 @@ export default function MarketWatch({ prices, active, onSelect }) {
   return (
     <div className="flex h-full flex-col border border-[#1F2937] bg-[#111827]">
       <div className="flex items-center justify-between border-b border-[#1F2937] px-3 py-2.5">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#9CA3AF]">Market watch</p>
+        <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#9CA3AF]">Cotations</p>
         <span className="text-[10px] text-[#6B7280]">{rows.length}</span>
       </div>
 
@@ -33,8 +36,8 @@ export default function MarketWatch({ prices, active, onSelect }) {
 
       <div className="min-h-0 flex-1 overflow-y-auto">
         {rows.map((inst) => {
-          const price = prices[inst.symbol] ?? inst.price;
-          const positive = inst.change >= 0;
+          const price = prices[inst.symbol];
+          const positive = changes[inst.symbol] >= 0;
           const isActive = active === inst.symbol;
           return (
             <button
@@ -46,14 +49,21 @@ export default function MarketWatch({ prices, active, onSelect }) {
               }`}
             >
               <div className="min-w-0">
-                <p className="truncate text-[11.5px] font-semibold text-[#F9FAFB]">{inst.symbol}</p>
+                <p className="flex items-center gap-1.5 truncate text-[11.5px] font-semibold text-[#F9FAFB]">
+                  <span
+                    className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                      quotes[inst.symbol]?.market_open ? "bg-[#10B981]" : quotes[inst.symbol] ? "bg-[#F59E0B]" : "bg-[#4B5563]"
+                    }`}
+                    title={quotes[inst.symbol]?.market_open ? "Marché ouvert" : "Marché fermé"}
+                  />
+                  {inst.symbol}
+                </p>
                 <p className="truncate text-[9.5px] text-[#6B7280]">{inst.name}</p>
               </div>
               <div className="text-right">
                 <p className="tnum text-[11.5px] text-[#F9FAFB]">{formatPrice(price, inst.digits)}</p>
                 <p className={`tnum text-[9.5px] ${positive ? "text-[#10B981]" : "text-[#EF4444]"}`}>
-                  {positive ? "+" : "−"}
-                  {Math.abs(inst.change).toFixed(2)}%
+                  {formatChange(changes[inst.symbol])}
                 </p>
               </div>
             </button>

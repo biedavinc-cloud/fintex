@@ -3,12 +3,12 @@ import { formatMoney } from "@/lib/instruments";
 export default function AccountBar({ equity, balance, freeMargin, marginLevel, floating, loading }) {
   const positive = floating >= 0;
   const cells = [
-    { label: "Equity", value: `$${formatMoney(equity)}`, tone: "default" },
-    { label: "Balance", value: `$${formatMoney(balance)}`, tone: "default" },
-    { label: "Free margin", value: `$${formatMoney(Math.max(freeMargin, 0))}`, tone: "default" },
-    { label: "Margin level", value: marginLevel > 0 ? `${formatMoney(marginLevel, 0)}%` : "—", tone: "default" },
+    { label: "Fonds propres", value: `$${formatMoney(equity)}`, tone: "default" },
+    { label: "Solde", value: `$${formatMoney(balance)}`, tone: "default" },
+    { label: "Marge libre", value: `$${formatMoney(Math.max(freeMargin, 0))}`, tone: "default" },
+    { label: "Niveau de marge", value: marginLevel > 0 ? `${formatMoney(marginLevel, 0)}%` : "—", tone: "default" },
     {
-      label: "Floating P&L",
+      label: "P&L latent",
       value: `${positive ? "+" : "−"}$${formatMoney(Math.abs(floating))}`,
       tone: positive ? "up" : "down",
     },

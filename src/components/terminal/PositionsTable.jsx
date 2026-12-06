@@ -5,26 +5,26 @@ export default function PositionsTable({ positions, prices, onClose, busyId, loa
     <div className="border border-[#1F2937] bg-[#111827]">
       <div className="flex items-center justify-between border-b border-[#1F2937] px-3 py-2.5">
         <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#9CA3AF]">
-          Open positions <span className="text-[#6B7280]">({positions.length})</span>
+          Positions ouvertes <span className="text-[#6B7280]">({positions.length})</span>
         </p>
-        <span className="text-[9.5px] text-[#6B7280]">Live P&amp;L</span>
+        <span className="text-[9.5px] text-[#6B7280]">P&amp;L en direct</span>
       </div>
 
       {loading ? (
-        <div className="px-3 py-8 text-center text-[11px] text-[#6B7280]">Loading positions…</div>
+        <div className="px-3 py-8 text-center text-[11px] text-[#6B7280]">Chargement des positions…</div>
       ) : positions.length === 0 ? (
         <div className="px-3 py-10 text-center">
-          <p className="text-[12px] text-[#9CA3AF]">No open positions</p>
-          <p className="mt-1 text-[10.5px] text-[#6B7280]">Pick an instrument and place your first order.</p>
+          <p className="text-[12px] text-[#9CA3AF]">Aucune position ouverte</p>
+          <p className="mt-1 text-[10.5px] text-[#6B7280]">Choisissez un instrument et passez votre premier ordre.</p>
         </div>
       ) : (
         <>
           <div className="hidden grid-cols-[1.2fr_0.7fr_0.6fr_0.9fr_0.9fr_0.9fr_auto] gap-2 border-b border-[#1F2937] px-3 py-1.5 text-[9px] font-semibold uppercase tracking-[0.12em] text-[#6B7280] md:grid">
-            <span>Symbol</span>
-            <span>Side</span>
+            <span>Symbole</span>
+            <span>Sens</span>
             <span>Lots</span>
-            <span className="text-right">Entry</span>
-            <span className="text-right">Current</span>
+            <span className="text-right">Entrée</span>
+            <span className="text-right">Actuel</span>
             <span className="text-right">P&amp;L</span>
             <span />
           </div>

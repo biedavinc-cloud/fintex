@@ -3,23 +3,23 @@ import { ArrowRight } from "lucide-react";
 
 const STEPS = [
   {
-    title: "Apply",
-    detail: "Name, country, phone. Two minutes, no paperwork.",
+    title: "Inscription",
+    detail: "Nom, pays, téléphone. Deux minutes, sans paperasse.",
     meta: "2 min",
   },
   {
-    title: "Verify",
-    detail: "One ID document. Reviewed by the compliance desk.",
+    title: "Vérification",
+    detail: "Une pièce d'identité, vérifiée par l'équipe conformité.",
     meta: "under 24h",
   },
   {
-    title: "Fund",
-    detail: "USDT, PayUnit, PayPal or bank transfer from $10.",
+    title: "Dépôt",
+    detail: "USDT, PayUnit, PayPal ou virement, dès $10.",
     meta: "from $10",
   },
   {
-    title: "Trade",
-    detail: "Suitability questionnaire, then live order entry.",
+    title: "Trading",
+    detail: "Questionnaire d'adéquation, puis vos premiers ordres en direct.",
     meta: "instant",
   },
 ];
@@ -30,16 +30,16 @@ export default function StepsSection() {
       <div className="mx-auto max-w-[1240px] px-5 lg:px-8">
         <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-brand">How it works</p>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-brand">Comment ça marche</p>
             <h2 className="mt-2.5 font-display text-[30px] font-extrabold leading-tight tracking-[-0.025em] text-ink sm:text-[38px]">
-              From application to first order.
+              De l'inscription au premier ordre.
             </h2>
           </div>
           <Link
             to="/onboarding"
             className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-brand hover:underline"
           >
-            Start now <ArrowRight className="h-3.5 w-3.5" />
+            Commencer <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </div>
 
@@ -66,13 +66,13 @@ export default function StepsSection() {
         </ol>
 
         <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-border pt-5 text-[11.5px] text-ink/50">
-          <span>No minimum account size</span>
+          <span>Pas de taille de compte minimale</span>
           <span className="h-3 w-px bg-border" />
-          <span>Deposits from $10</span>
+          <span>Dépôts dès $10</span>
           <span className="h-3 w-px bg-border" />
-          <span>Withdrawals from $100 once KYC is approved</span>
+          <span>Retraits dès validation du KYC</span>
           <span className="h-3 w-px bg-border" />
-          <span>Segregated client funds</span>
+          <span>Fonds clients ségrégués</span>
         </div>
       </div>
     </section>

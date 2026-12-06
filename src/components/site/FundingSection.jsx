@@ -3,7 +3,7 @@ import { ArrowDownToLine, ArrowUpFromLine, Clock, ShieldCheck } from "lucide-rea
 import { MethodLogo } from "@/components/site/PaymentLogos";
 
 const METHODS = [
-  { id: "usdt", name: "USDT · TRC20", note: "Credited in ~10 minutes" },
+  { id: "usdt", name: "USDT · TRC20", note: "Crédité après vérification" },
   { id: "izichange", name: "iZiChange", note: "Mobile money & cards" },
   { id: "paypal", name: "PayPal", note: "Instant, USD wallet" },
   { id: "cards", name: "Visa / Mastercard", note: "Funded same day" },
@@ -12,8 +12,8 @@ const METHODS = [
 ];
 
 const FACTS = [
-  { icon: ArrowDownToLine, label: "Minimum deposit", value: "$10" },
-  { icon: ArrowUpFromLine, label: "Minimum withdrawal", value: "$10" },
+  { icon: ArrowDownToLine, label: "Dépôt minimum", value: "$10" },
+  { icon: ArrowUpFromLine, label: "Retrait minimum", value: "$10" },
   { icon: Clock, label: "Withdrawal payout", value: "1 business day" },
 ];
 
@@ -25,13 +25,12 @@ export default function FundingSection() {
           <div>
             <p className="eyebrow">Funding · Withdrawals</p>
             <h2 className="mt-3 font-display text-[30px] font-extrabold leading-[1.08] tracking-[-0.03em] text-ink sm:text-[38px]">
-              Move money in.
+              Alimentez votre compte.
               <br />
               Take it back out.
             </h2>
             <p className="mt-4 max-w-[420px] text-[13.5px] leading-relaxed text-ink/55">
-              Crypto, mobile money, PayPal or a bank transfer: pick a method, send the funds, and the desk credits your
-              account once the payment is verified. Withdrawals return to the same method after KYC, with no deposit fee.
+              Crypto, mobile money, PayPal ou virement : choisissez un moyen, envoyez les fonds, le desk crédite votre compte dès que le paiement est vérifié. Les retraits sont traités après validation KYC, sans frais de dépôt.
             </p>
 
             <div className="mt-6 grid gap-2 sm:grid-cols-3">
@@ -49,10 +48,10 @@ export default function FundingSection() {
                 to="/gestion-fonds"
                 className="inline-flex items-center gap-1.5 rounded-full bg-navy px-5 py-2.5 text-[12.5px] font-semibold text-white transition-colors hover:bg-navy/90"
               >
-                Manage funds
+                Gérer mes fonds
               </Link>
               <span className="flex items-center gap-1.5 text-[11.5px] text-ink/45">
-                <ShieldCheck className="h-3.5 w-3.5 text-up" /> Segregated client funds
+                <ShieldCheck className="h-3.5 w-3.5 text-up" /> Fonds clients ségrégués
               </span>
             </div>
           </div>
@@ -75,7 +74,7 @@ export default function FundingSection() {
               ))}
             </div>
             <p className="mt-3 text-[11px] leading-relaxed text-ink/45">
-              All amounts are quoted and credited in USD, the platform's settlement currency.
+              Tous les montants sont libellés et crédités en USD, devise de règlement de la plateforme.
             </p>
           </div>
         </div>

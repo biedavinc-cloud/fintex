@@ -3,14 +3,14 @@ import { useEffect, useState } from "react";
 const SESSIONS = [
   { city: "Sydney", flag: "🇦🇺", tz: "Australia/Sydney", open: 22, close: 7, color: "#6366F1" },
   { city: "Tokyo", flag: "🇯🇵", tz: "Asia/Tokyo", open: 0, close: 9, color: "#0EA5E9" },
-  { city: "London", flag: "🇬🇧", tz: "Europe/London", open: 8, close: 17, color: "#10B981" },
+  { city: "Londres", flag: "🇬🇧", tz: "Europe/London", open: 8, close: 17, color: "#10B981" },
   { city: "New York", flag: "🇺🇸", tz: "America/New_York", open: 13, close: 22, color: "#F59E0B" },
 ];
 
 const OVERLAPS = [
-  { label: "London × New York", window: "13:00 – 17:00 UTC", note: "Deepest liquidity, tightest spreads on majors" },
-  { label: "Tokyo × London", window: "08:00 – 09:00 UTC", note: "Best window for EUR/JPY and GBP/JPY" },
-  { label: "Sydney × Tokyo", window: "00:00 – 07:00 UTC", note: "AUD and NZD pairs most active" },
+  { label: "Londres × New York", window: "13:00 – 17:00 UTC", note: "Liquidité maximale, spreads les plus serrés sur les majeures" },
+  { label: "Tokyo × Londres", window: "08:00 – 09:00 UTC", note: "Meilleur créneau pour EUR/JPY et GBP/JPY" },
+  { label: "Sydney × Tokyo", window: "00:00 – 07:00 UTC", note: "Paires AUD et NZD les plus actives" },
 ];
 
 const utcHour = (date) => date.getUTCHours() + date.getUTCMinutes() / 60;
@@ -25,7 +25,10 @@ function segments(session) {
 
 function stateOf(session, now) {
   const hour = utcHour(now);
-  const open = segments(session).some(([from, to]) => hour >= from && hour < to);
+  // Forex is shut from Friday 22:00 to Sunday 21:00 UTC.
+  const day = now.getUTCDay();
+  const weekend = day === 6 || (day === 0 && hour < 21) || (day === 5 && hour >= 22);
+  const open = !weekend && segments(session).some(([from, to]) => hour >= from && hour < to);
   const target = open ? session.close : session.open;
   let diff = target - hour;
   if (diff <= 0) diff += 24;
@@ -59,15 +62,15 @@ export default function SessionsSection() {
       <div className="mx-auto max-w-[1240px] px-5 lg:px-8">
         <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
           <div>
-            <p className="eyebrow">Live sessions</p>
+            <p className="eyebrow">Sessions en direct</p>
             <h2 className="mt-3 max-w-[560px] font-display text-[30px] font-extrabold leading-tight tracking-[-0.03em] text-ink sm:text-[38px]">
-              Markets open right now.
+              Les marchés ouverts en ce moment.
             </h2>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <span className="flex items-center gap-2 rounded-full border border-ink/10 bg-card px-3 py-1.5 text-[11.5px] font-semibold text-ink/60">
               <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-up" />
-              {openCount} session{openCount === 1 ? "" : "s"} live
+              {openCount} session{openCount === 1 ? "" : "s"} en cours
             </span>
             <span className="tnum rounded-full bg-navy px-3 py-1.5 text-[11.5px] font-semibold text-white">
               {clock} UTC
@@ -78,7 +81,7 @@ export default function SessionsSection() {
         {/* 24-hour timeline */}
         <div className="mt-8 rounded-2xl border border-ink/10 bg-[#0B1424] p-4 sm:p-5">
           <div className="flex items-center justify-between text-[10px] uppercase tracking-[0.14em] text-white/35">
-            <span>24h trading cycle</span>
+            <span>Cycle de 24 h</span>
             <span>UTC</span>
           </div>
 
@@ -148,7 +151,7 @@ export default function SessionsSection() {
                     }`}
                   >
                     <span className={`h-1.5 w-1.5 rounded-full ${open ? "bg-up" : "bg-ink/25"}`} />
-                    {open ? "Open" : "Closed"}
+                    {open ? "Ouvert" : "Fermé"}
                   </span>
                 </div>
 
@@ -170,7 +173,7 @@ export default function SessionsSection() {
                 </div>
 
                 <p className="tnum mt-2 text-[10.5px] font-medium text-ink/55">
-                  {state ? `${open ? "Closes in" : "Opens in"} ${state.remaining}` : "—"}
+                  {state ? `${open ? "Ferme dans" : "Ouvre dans"} ${state.remaining}` : "—"}
                 </p>
               </div>
             );

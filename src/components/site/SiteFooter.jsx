@@ -3,19 +3,19 @@ import FintexLogo from "@/components/brand/FintexLogo";
 
 const COLUMNS = [
   {
-    title: "Markets",
+    title: "Marchés",
     links: [
       { label: "Forex", to: "/markets" },
       { label: "Indices", to: "/markets" },
-      { label: "Metals", to: "/markets" },
-      { label: "Energies", to: "/markets" },
-      { label: "Crypto CFDs", to: "/markets" },
+      { label: "Métaux", to: "/markets" },
+      { label: "Énergies", to: "/markets" },
+      { label: "CFD crypto", to: "/markets" },
     ],
   },
   {
-    title: "Platform",
+    title: "Plateforme",
     links: [
-      { label: "Trading terminal", to: "/terminal" },
+      { label: "Terminal de trading", to: "/terminal" },
       { label: "Tableau de bord", to: "/tableau-bord" },
       { label: "Comptes", to: "/accounts" },
       { label: "Portefeuille", to: "/portfolio" },
@@ -40,8 +40,7 @@ export default function SiteFooter() {
           <div>
             <FintexLogo dark size={38} />
             <p className="mt-4 max-w-[280px] text-[13px] leading-relaxed text-white/55">
-              Cyprus-headquartered, multi-asset broker authorised and regulated by the UAE Capital Market Authority (CMA licence 20200000258).
-              Category 1 licence 20200000258.
+              Courtier multi-actifs basé à Chypre, agréé et régulé par l'Autorité des marchés de capitaux des Émirats arabes unis (CMA), licence de catégorie 1 n° 20200000258.
             </p>
           </div>
           {COLUMNS.map((column) => (
@@ -59,7 +58,7 @@ export default function SiteFooter() {
             </div>
           ))}
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-white/40">Client desk</p>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-white/40">Desk clients</p>
             <ul className="mt-4 space-y-2.5 text-[13.5px] text-white/70">
               <li>800 MYFintex · 800 692 629</li>
               <li>support@fintexcapital.ae</li>
@@ -71,19 +70,15 @@ export default function SiteFooter() {
 
         <div className="mt-8 space-y-4 text-[11.5px] leading-relaxed text-white/40">
           <p>
-            <span className="font-semibold text-white/60">Risk warning:</span> Trading CFDs and leveraged products carries
-            a high level of risk and may not be suitable for all investors. You could lose more than your initial
-            investment. Past performance is not an indication of future results. Ensure you understand the risks involved.
+            <span className="font-semibold text-white/60">Risk warning:</span> Avertissement sur les risques : les CFD et produits à effet de levier comportent un risque élevé et ne conviennent pas à tous les investisseurs. Vous pouvez perdre davantage que votre mise initiale. Les performances passées ne préjugent pas des résultats futurs. Assurez-vous de bien comprendre les risques encourus.
           </p>
           <p>
-            Fintex Capital Financial Markets LLC is authorised and regulated by the UAE Securities and Commodities
-            Authority as a Category 1 broker, licence no. 20200000258. Client funds are held in segregated accounts with
-            Tier-1 UAE banks. This platform is a demonstration environment: prices, fills and balances are simulated.
+            Fintex Capital Financial Markets LLC est agréée et régulée aux Émirats arabes unis en tant que courtier de catégorie 1, licence n° 20200000258. Les fonds des clients sont conservés sur des comptes ségrégués auprès de banques de premier rang. Cotations : Binance (crypto) et Twelve Data (Forex, métaux, indices, énergies).
           </p>
         </div>
 
         <div className="mt-8 flex flex-col gap-2 border-t border-white/10 pt-6 text-[11.5px] text-white/35 sm:flex-row sm:items-center sm:justify-between">
-          <p>© 2026 Fintex Capital Financial Markets LLC. All rights reserved.</p>
+          <p>© 2026 Fintex Capital Financial Markets LLC. Tous droits réservés.</p>
           <p>CMA Cat. 1 · Licence 20200000258 · Paid-up capital AED 30M</p>
         </div>
       </div>

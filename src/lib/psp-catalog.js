@@ -14,6 +14,10 @@
 //   TRON-PRO-API-KEY header; TRC-20 history via GET /v1/accounts/{address}/transactions/trc20 (USDT contract
 //   TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t).
 //
+// Twelve Data (market data, not a PSP) — https://twelvedata.com/docs : REST /quote and /time_series with the
+//   `apikey` parameter, 1 credit per symbol. The free Basic plan (8 credits/min) is for evaluation only and is
+//   not licensed for commercial use; the refresh period must fit the plan's credits per minute.
+//
 // `secret: true` values are never shown again once saved (only their last 4 characters); other values are
 // configuration and are displayed in full.
 
@@ -93,5 +97,34 @@ export const PSP_VAULTS = [
     ],
   },
 ];
+
+// Live market feed for FX, metals, indices and energies (crypto comes from Binance public data, no key).
+PSP_VAULTS.push({
+  id: "twelvedata",
+  label: "Twelve Data (cotations FX, métaux, indices, énergies)",
+  docs: "https://twelvedata.com/docs",
+  covers: [],
+  fields: [
+    { key: "api_key", label: "API key", secret: true, required: true, max: 100 },
+    {
+      key: "refresh_seconds",
+      label: "Rafraîchissement (secondes)",
+      type: "select",
+      options: ["5", "10", "15", "20", "30", "60"],
+      secret: false,
+      required: false,
+      hint: "16 instruments par rafraîchissement : 20 s ≈ 48 crédits/min (plan Grow 55), 5 s ≈ 192 crédits/min (plan Pro).",
+    },
+    {
+      key: "symbol_map",
+      label: "Correspondance des symboles (JSON, optionnel)",
+      secret: false,
+      required: false,
+      max: 1000,
+      placeholder: '{"DE40.c": "DAX", "XNGUSD": "NG/USD"}',
+      hint: "Remplace le ticker Twelve Data d'un instrument du desk.",
+    },
+  ],
+});
 
 export const getVault = (id) => PSP_VAULTS.find((vault) => vault.id === id);

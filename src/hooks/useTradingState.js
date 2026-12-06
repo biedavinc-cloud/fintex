@@ -86,9 +86,10 @@ export function usePendingOrders(orders, prices, onTriggered) {
       triggerPendingOrder({ data: { orderId: order.id, price: order.trigger_price } })
         .then((result) => {
           if (!result?.skipped) onTriggered?.(order);
+          // Skipped (market closed, already executed): let the server engine retry instead of every tick.
+          setTimeout(() => busy.current.delete(order.id), result?.skipped ? 30_000 : 0);
         })
-        .catch(() => {})
-        .finally(() => busy.current.delete(order.id));
+        .catch(() => setTimeout(() => busy.current.delete(order.id), 30_000));
     });
   }, [orders, prices, onTriggered]);
 }

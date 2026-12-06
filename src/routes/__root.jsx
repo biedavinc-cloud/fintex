@@ -1,6 +1,7 @@
 import { HeadContent, Outlet, Scripts, createRootRoute } from "@tanstack/react-router";
 import { DefaultCatchBoundary } from "@/components/DefaultCatchBoundary";
 import { NotFound } from "@/components/NotFound";
+import { PwaManager } from "@/components/pwa/PwaManager";
 import { Toaster } from "@/components/ui/sonner";
 import { AuthProvider } from "@/lib/AuthContext";
 import { ThemeProvider } from "@/lib/ThemeContext";
@@ -11,16 +12,30 @@ export const Route = createRootRoute({
   head: () => ({
     meta: [
       { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Fintex Capital · CMA Cat. 1 UAE broker" },
+      { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
+      { title: "Fintex Capital · Trading CFD multi-actifs" },
       {
         name: "description",
         content:
-          "Cyprus-headquartered multi-asset broker, CMA Category 1 regulated in Dubai. Trade Forex, indices, metals, energies and crypto CFDs from one login.",
+          "Fintex Capital : tradez Forex, indices, métaux, énergies et crypto CFD en direct depuis un seul compte, sur le web et sur mobile.",
       },
+      { name: "theme-color", content: "#060D18" },
+      { name: "color-scheme", content: "dark light" },
+      { name: "application-name", content: "Fintex" },
+      { name: "apple-mobile-web-app-capable", content: "yes" },
+      { name: "mobile-web-app-capable", content: "yes" },
+      { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
+      { name: "apple-mobile-web-app-title", content: "Fintex" },
+      { name: "format-detection", content: "telephone=no" },
+      { property: "og:site_name", content: "Fintex Capital" },
+      { property: "og:type", content: "website" },
+      { property: "og:image", content: "/icons/icon-512.png" },
     ],
     links: [
       { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
+      { rel: "icon", href: "/icons/icon-96.png", type: "image/png", sizes: "96x96" },
+      { rel: "apple-touch-icon", href: "/apple-touch-icon.png", sizes: "180x180" },
+      { rel: "manifest", href: "/manifest.webmanifest" },
       { rel: "stylesheet", href: appCss },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
@@ -42,6 +57,7 @@ function RootComponent() {
       <AuthProvider>
         <Outlet />
         <Toaster />
+        <PwaManager />
       </AuthProvider>
     </ThemeProvider>
   );

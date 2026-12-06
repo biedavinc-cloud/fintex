@@ -84,3 +84,35 @@ create table if not exists audit_log (
   created_at  timestamptz not null default now()
 );
 create index if not exists audit_log_created_idx on audit_log (created_at desc);
+
+-- Flux de marché : dernière cotation par instrument (Binance pour la crypto, Twelve Data pour le reste).
+create table if not exists market_quotes (
+  symbol       text primary key,
+  mid          numeric not null,
+  bid          numeric,
+  ask          numeric,
+  change_pct   numeric,
+  market_open  boolean not null default true,
+  quote_time   timestamptz not null,
+  source       text not null,
+  fetched_at   timestamptz not null default now()
+);
+
+-- Verrou léger « un seul rafraîchissement à la fois » par source.
+create table if not exists market_feed_state (
+  source        text primary key,
+  last_attempt  timestamptz not null default now(),
+  last_error    text
+);
+
+create table if not exists market_candles (
+  symbol      text not null,
+  timeframe   text not null,
+  candles     jsonb not null,
+  fetched_at  timestamptz not null default now(),
+  primary key (symbol, timeframe)
+);
+
+-- Un seul profil et un seul compte de trading par client (évite les doublons en cas de requêtes simultanées).
+create unique index if not exists records_one_profile_uidx on records (created_by_id) where entity = 'ClientProfile';
+create unique index if not exists records_one_account_uidx on records (created_by_id) where entity = 'TradingAccount';

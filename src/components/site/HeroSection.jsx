@@ -16,15 +16,17 @@ const item = {
 };
 
 const STATS = [
-  { label: "Spreads from", value: "0.0 pips" },
-  { label: "Leverage", value: "1:400" },
-  { label: "Min deposit", value: "$10" },
+  { label: "Spreads dès", value: "0.8 pip" },
+  { label: "Effet de levier", value: "1:400" },
+  { label: "Dépôt minimum", value: "$10" },
 ];
 
 export default function HeroSection() {
-  const prices = useLivePrices(["XAU/USD", "EUR/USD"]);
-  const gold = getInstrument("XAU/USD");
-  const quote = bidAsk("XAU/USD", prices["XAU/USD"] ?? gold.price, "prime");
+  const prices = useLivePrices(["XAU/USD", "BTC/USD"]);
+  // The mockup shows gold when its market is quoted, otherwise Bitcoin (quoted around the clock).
+  const heroSymbol = prices["XAU/USD"] ? "XAU/USD" : "BTC/USD";
+  const heroInstrument = getInstrument(heroSymbol);
+  const quote = bidAsk(heroSymbol, prices[heroSymbol], "prime");
 
   return (
     <section className="relative overflow-hidden bg-[#060D18]">
@@ -54,34 +56,34 @@ export default function HeroSection() {
               animate={{ opacity: [1, 0.25, 1], scale: [1, 1.5, 1] }}
               transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}
             />
-            Live CFD pricing
+            Cotations CFD en direct
           </motion.span>
 
           <motion.h1
             variants={item}
             className="mt-4 font-display text-[36px] font-bold leading-[1.04] tracking-[-0.03em] text-white sm:text-[46px] lg:text-[50px]"
           >
-            Read the Price Action
+            Lisez le marché, tradez l'instant
           </motion.h1>
 
           <motion.p variants={item} className="mt-5 max-w-[430px] text-[13.5px] leading-[1.75] text-[#A7B3C6] sm:text-[14.5px]">
-            Use interactive charts, indicators, and drawing tools to perform EUR/USD technical analysis and assess
-            changing market conditions.
+            Forex, indices, métaux, énergies et crypto sur un seul compte : graphiques interactifs, cotations en
+            direct et exécution au prix du marché.
           </motion.p>
 
           <motion.p variants={item} className="mt-6 font-display text-[16px] font-semibold tracking-[-0.01em] text-[#E5484D] sm:text-[18px]">
-            Charts <span className="px-1 text-white/15">|</span> Indicators <span className="px-1 text-white/15">|</span>{" "}
-            Price Levels
+            Graphiques <span className="px-1 text-white/15">|</span> Indicateurs <span className="px-1 text-white/15">|</span>{" "}
+            Niveaux de prix
           </motion.p>
 
           <motion.div variants={item} className="mt-7 flex flex-wrap items-center gap-3">
             <motion.div whileHover={{ y: -2 }} whileTap={{ y: 0 }} transition={{ type: "spring", stiffness: 380, damping: 22 }}>
               <Link
                 to="/terminal"
-                search={{ symbol: "EUR/USD" }}
+                search={{ symbol: heroSymbol }}
                 className="group inline-flex items-center gap-1.5 rounded-[3px] bg-cta px-6 py-3 text-[12.5px] font-bold text-cta-foreground shadow-[0_16px_40px_-18px_rgba(193,18,31,0.9)] transition-colors hover:bg-cta/90"
               >
-                Analyse EUR/USD
+                Trader {heroSymbol}
                 <ArrowUpRight className="h-3.5 w-3.5 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
               </Link>
             </motion.div>
@@ -90,7 +92,7 @@ export default function HeroSection() {
                 to="/register"
                 className="inline-flex items-center rounded-[3px] border border-white/15 px-5 py-3 text-[12.5px] font-semibold text-white/80 transition-colors hover:border-white/30 hover:text-white"
               >
-                Open an account
+                Ouvrir un compte
               </Link>
             </motion.div>
           </motion.div>
@@ -115,7 +117,7 @@ export default function HeroSection() {
             animate={{ y: [0, -11, 0] }}
             transition={{ duration: 8, repeat: Infinity, ease: "easeInOut" }}
           >
-            <HeroMockup bid={quote.bid} ask={quote.ask} digits={gold.digits} />
+            <HeroMockup bid={quote.bid} ask={quote.ask} digits={heroInstrument.digits} symbol={heroSymbol} />
           </motion.div>
         </motion.div>
       </div>

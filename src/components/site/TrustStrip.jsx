@@ -1,10 +1,10 @@
 const MARQUEE = [
-  "CMA Category 1 Licence",
-  "Licence No. 20200000258",
-  "Paid-up Capital AED 30M",
-  "Segregated Client Funds",
-  "Cyprus-based · UAE-licensed",
-  "Leverage up to 1:400",
+  "Licence CMA catégorie 1",
+  "Licence n° 20200000258",
+  "Capital libéré AED 30M",
+  "Fonds clients ségrégués",
+  "Basé à Chypre · agréé aux Émirats",
+  "Levier jusqu'à 1:400",
 ];
 
 export default function TrustStrip() {

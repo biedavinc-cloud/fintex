@@ -14,10 +14,10 @@ export default function CtaBand() {
               CMA Cat. 1 · Licence 20200000258
             </p>
             <h2 className="mt-4 font-display text-[30px] font-extrabold leading-tight tracking-[-0.025em] sm:text-[42px]">
-              Markets don't wait. Neither should you.
+              Les marchés n'attendent pas. Vous non plus.
             </h2>
             <p className="mt-4 max-w-[460px] text-[13.5px] leading-relaxed text-white/55">
-              Open your account, get verified and start trading — Cyprus-based, UAE-licensed, one login.
+              Ouvrez votre compte, faites vérifier votre identité et passez votre premier ordre — un seul accès, sur web et mobile.
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
               <Button
@@ -25,7 +25,7 @@ export default function CtaBand() {
                 className="h-11 rounded-full bg-card px-6 text-[13px] font-semibold text-ink hover:bg-card/90"
               >
                 <Link to="/terminal">
-                  Open Live Account
+                  Ouvrir un compte réel
                   <ArrowUpRight className="ml-1.5 h-4 w-4" />
                 </Link>
               </Button>
@@ -34,7 +34,7 @@ export default function CtaBand() {
                 variant="outline"
                 className="h-11 rounded-full border-white/25 bg-transparent px-6 text-[13px] font-semibold text-white hover:bg-card/10 hover:text-white"
               >
-                <Link to="/accounts">Compare accounts</Link>
+                <Link to="/accounts">Comparer les comptes</Link>
               </Button>
             </div>
           </div>

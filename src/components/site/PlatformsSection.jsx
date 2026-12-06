@@ -8,7 +8,7 @@ import { getInstrument } from "@/lib/instruments";
 
 const SURFACES = [
   { icon: Monitor, name: "MetaTrader 5", tag: "Desktop", detail: "80+ indicators · Expert Advisors" },
-  { icon: Globe, name: "Web Trader", tag: "No install", detail: "Full order types in the browser" },
+  { icon: Globe, name: "Web Trader", tag: "Sans installation", detail: "Tous les types d'ordres dans le navigateur" },
   { icon: Smartphone, name: "Fintex App", tag: "iOS · Android", detail: "Biometric login · Arabic-first" },
 ];
 
@@ -24,9 +24,9 @@ export default function PlatformsSection() {
       <div className="mx-auto max-w-[1240px] px-5 lg:px-8">
         <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-white/40">Trade anywhere</p>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-white/40">Tradez partout</p>
             <h2 className="mt-2.5 max-w-[520px] font-display text-[30px] font-extrabold leading-tight tracking-[-0.025em] sm:text-[38px]">
-              The same chart, on every screen.
+              Le même graphique, sur tous vos écrans.
             </h2>
           </div>
           <p className="max-w-[400px] text-[13px] leading-relaxed text-white/50">
@@ -56,8 +56,8 @@ export default function PlatformsSection() {
 
             <div className="mt-1 grid grid-cols-2 gap-2">
               {[
-                ["0.8 pips", "Spread from"],
-                ["1:400", "Max leverage"],
+                ["0.8 pip", "Spread dès"],
+                ["1:400", "Levier max"],
                 ["40 ms", "Median execution"],
                 ["$0", "Commission Prime"],
               ].map(([value, label]) => (
@@ -70,7 +70,7 @@ export default function PlatformsSection() {
 
             <Button asChild className="mt-1 h-10 w-full rounded-lg bg-card text-[12.5px] font-semibold text-ink hover:bg-card/90">
               <Link to="/terminal">
-                Launch the terminal
+                Ouvrir le terminal
                 <ArrowUpRight className="ml-1.5 h-3.5 w-3.5" />
               </Link>
             </Button>
@@ -80,7 +80,7 @@ export default function PlatformsSection() {
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
               <span className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-white/45">
                 <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
-                Live chart · bid/ask
+                Graphique en direct · bid/ask
               </span>
               <div className="flex gap-1">
                 {SYMBOLS.map((item) => (
@@ -97,7 +97,7 @@ export default function PlatformsSection() {
                 ))}
               </div>
             </div>
-            <PriceChart instrument={instrument} price={prices[symbol] ?? instrument.price} />
+            <PriceChart instrument={instrument} price={prices[symbol]} />
           </div>
         </div>
       </div>

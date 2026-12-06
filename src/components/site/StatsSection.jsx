@@ -1,8 +1,8 @@
 const STATS = [
-  { value: "AED 30M", label: "Paid-up capital" },
-  { value: "Cat. 1", label: "CMA licence tier" },
-  { value: "1:400", label: "Max leverage" },
-  { value: "1000+", label: "Tradable instruments" },
+  { value: "AED 30M", label: "Capital libéré" },
+  { value: "Cat. 1", label: "Licence CMA" },
+  { value: "1:400", label: "Levier maximum" },
+  { value: "20", label: "Instruments négociables" },
 ];
 
 export default function StatsSection() {
@@ -11,13 +11,13 @@ export default function StatsSection() {
       <div className="mx-auto max-w-[1240px] px-5 lg:px-8">
         <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
           <div>
-            <p className="eyebrow">By the numbers</p>
+            <p className="eyebrow">En chiffres</p>
             <h2 className="mt-3 font-display text-[28px] font-extrabold tracking-[-0.025em] text-ink sm:text-[34px]">
-              Built on substance.
+              Des faits, pas des slogans.
             </h2>
           </div>
           <p className="max-w-[380px] text-[13px] leading-relaxed text-ink/50">
-            No slogans. Verifiable facts you can audit — regulator, capital, custody, scope.
+            Des éléments vérifiables : régulateur, capital, conservation des fonds, périmètre.
           </p>
         </div>
 

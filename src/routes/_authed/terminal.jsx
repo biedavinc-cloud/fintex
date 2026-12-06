@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { INSTRUMENTS, bidAsk, formatMoney, getInstrument, positionPnl, requiredMargin } from "@/lib/instruments";
-import { useLivePrices } from "@/hooks/useLivePrices";
+import { INSTRUMENTS, bidAsk, formatMoney, formatPrice, getInstrument, positionPnl, requiredMargin } from "@/lib/instruments";
+import { useLivePrices, useMarketQuotes } from "@/hooks/useLivePrices";
 import { useOnboarding } from "@/hooks/useOnboarding";
 import { usePendingOrders, useRiskEngine, useTradingState } from "@/hooks/useTradingState";
 import { closePosition, openPosition } from "@/lib/server-fns";
@@ -32,6 +32,8 @@ function TerminalPage() {
   const { symbol: requested } = Route.useSearch();
   const [symbol, setSymbol] = useState(requested && getInstrument(requested) ? requested : "XAU/USD");
   const prices = useLivePrices(ALL_SYMBOLS);
+  const openMarketPrices = useLivePrices(ALL_SYMBOLS, { liveOnly: true });
+  const { feed } = useMarketQuotes();
   const { account, open, pending, loading, reload } = useTradingState();
   const { state: onboarding } = useOnboarding();
   const navigate = useNavigate();
@@ -42,7 +44,8 @@ function TerminalPage() {
   const engineBusy = useRef(new Set());
 
   const instrument = getInstrument(symbol) ?? INSTRUMENTS[0];
-  const price = prices[symbol] ?? instrument.price;
+  const price = prices[symbol];
+  const mobileQuote = price ? bidAsk(symbol, price, String(account?.tier ?? "prime").toLowerCase()) : null;
   const tierKey = (account?.tier ?? "Prime").toLowerCase();
   const floating = open.reduce(
     (sum, position) => sum + positionPnl(position, prices[position.symbol] ?? position.entry_price),
@@ -141,7 +144,7 @@ function TerminalPage() {
     [reload]
   );
 
-  usePendingOrders(pending, prices, onTriggered);
+  usePendingOrders(pending, openMarketPrices, onTriggered);
 
   const riskHit = useCallback(
     (position, reason, exitPrice) => {
@@ -152,19 +155,25 @@ function TerminalPage() {
           toast.warning(
             `${reason === "stop_loss" ? "Stop-loss" : "Take-profit"} atteint sur ${position.symbol} · position clôturée`
           );
+          engineBusy.current.delete(position.id);
           return reload();
         })
-        .catch(() => {})
-        .finally(() => engineBusy.current.delete(position.id));
+        // Market closed or already settled by the server engine: retry later, not on every tick.
+        .catch(() => setTimeout(() => engineBusy.current.delete(position.id), 30_000));
     },
     [reload]
   );
 
-  useRiskEngine(open, prices, riskHit);
+  useRiskEngine(open, openMarketPrices, riskHit);
 
   useEffect(() => {
     if (requested && getInstrument(requested)) setSymbol(requested);
   }, [requested]);
+
+  // Until the multi-asset feed is configured only crypto is quoted: open on Bitcoin rather than an empty chart.
+  useEffect(() => {
+    if (!requested && feed && !feed.multiAsset) setSymbol((current) => (current === "XAU/USD" ? "BTC/USD" : current));
+  }, [feed, requested]);
 
   useEffect(() => {
     if (onboarding && onboarding.nextStep !== "complete") {
@@ -262,7 +271,10 @@ function TerminalPage() {
         <PendingOrdersPanel orders={pending} prices={prices} onCancel={handleCancelPending} busyId={busyId} />
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-2 gap-px border-t border-[#1F2937] bg-[#1F2937] lg:hidden">
+      <div
+        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-2 gap-px border-t border-[#1F2937] bg-[#1F2937] pb-[env(safe-area-inset-bottom)] lg:hidden"
+        style={{ backgroundColor: "#1F2937" }}
+      >
         <button
           type="button"
           onClick={() => {
@@ -271,7 +283,7 @@ function TerminalPage() {
           }}
           className="bg-[#10B981] py-3.5 text-[12px] font-bold uppercase tracking-[0.16em] text-[#06241A]"
         >
-          Acheter · {formatMoney(price, instrument.digits)}
+          Acheter · {mobileQuote ? formatPrice(mobileQuote.ask, instrument.digits) : "—"}
         </button>
         <button
           type="button"
@@ -281,10 +293,10 @@ function TerminalPage() {
           }}
           className="bg-[#EF4444] py-3.5 text-[12px] font-bold uppercase tracking-[0.16em] text-[#2A0808]"
         >
-          Vendre · {formatMoney(price, instrument.digits)}
+          Vendre · {mobileQuote ? formatPrice(mobileQuote.bid, instrument.digits) : "—"}
         </button>
       </div>
-      <div className="h-16 lg:hidden" />
+      <div className="h-[calc(4rem+env(safe-area-inset-bottom))] lg:hidden" />
 
       <Drawer open={sheetOpen} onOpenChange={setSheetOpen}>
         <DrawerContent className="max-h-[88vh] border-[#1F2937] bg-[#090D16] text-[#F9FAFB]">

@@ -1,13 +1,14 @@
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
-import { useLivePrices } from "@/hooks/useLivePrices";
-import { formatPrice, getInstrument } from "@/lib/instruments";
+import { useLiveChanges, useLivePrices } from "@/hooks/useLivePrices";
+import { formatPrice, getInstrument, formatChange } from "@/lib/instruments";
 
 const ROWS = ["EUR/USD", "GBP/USD", "USD/JPY", "XAU/USD", "US500.c", "USOIL.c", "BTC/USD"];
 
 export default function LiveMarketsStrip() {
   const prices = useLivePrices(ROWS);
+  const changes = useLiveChanges();
   const [clock, setClock] = useState("--:--:--");
 
   useEffect(() => {
@@ -29,15 +30,14 @@ export default function LiveMarketsStrip() {
         <div className="flex flex-1 items-center gap-0 overflow-x-auto">
           {ROWS.map((symbol) => {
             const inst = getInstrument(symbol);
-            const price = prices[symbol] ?? inst.price;
-            const positive = inst.change >= 0;
+            const price = prices[symbol];
+            const positive = changes[inst.symbol] >= 0;
             return (
               <div key={symbol} className="flex shrink-0 items-center gap-2 border-l border-border px-3 first:border-0">
                 <span className="text-[10.5px] font-semibold text-ink/60">{symbol}</span>
                 <span className="tnum text-[11.5px] text-ink">{formatPrice(price, inst.digits)}</span>
                 <span className={`tnum text-[10px] font-semibold ${positive ? "text-up" : "text-down"}`}>
-                  {positive ? "+" : "−"}
-                  {Math.abs(inst.change).toFixed(2)}%
+                  {formatChange(changes[inst.symbol])}
                 </span>
               </div>
             );
@@ -48,7 +48,7 @@ export default function LiveMarketsStrip() {
           to="/markets"
           className="hidden shrink-0 items-center gap-1 text-[10.5px] font-semibold uppercase tracking-[0.1em] text-brand hover:underline md:flex"
         >
-          All markets <ArrowRight className="h-3 w-3" />
+          Tous les marchés <ArrowRight className="h-3 w-3" />
         </Link>
       </div>
     </section>

@@ -17,6 +17,7 @@ const EMPTY = {
   usdt_network: "TRC20",
   payunit_merchant: "",
   paypal_email: "",
+  paypal_checkout_link: "",
   support_email: "",
   deposit_note: "",
   withdrawal_note: "",
@@ -129,6 +130,13 @@ function SettingsPage() {
           <div className="mt-2 space-y-2">
             <TextField label="Identifiant marchand PayUnit" value={form.payunit_merchant} onChange={set("payunit_merchant")} placeholder="PU-…" />
             <TextField label="Compte PayPal de réception" value={form.paypal_email} onChange={set("paypal_email")} placeholder="payments@fintexcapital.ae" />
+            <TextField
+              label="Lien PayPal Checkout (carte bancaire)"
+              value={form.paypal_checkout_link}
+              onChange={set("paypal_checkout_link")}
+              placeholder="https://www.paypal.com/ncp/payment/…"
+              hint="Lien de paiement hébergé par votre compte PayPal ; les cartes y sont acceptées."
+            />
           </div>
         </section>
 

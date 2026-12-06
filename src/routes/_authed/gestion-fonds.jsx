@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { Copy } from "lucide-react";
+import { Copy, ExternalLink } from "lucide-react";
 import {
   cancelMyOrder,
   createDepositOrder,
@@ -232,7 +232,7 @@ function FundsPage() {
       )}
 
       <div className="mt-3 grid gap-3 lg:grid-cols-2">
-        <Panel title="Déposer des fonds" subtitle="USDT, PayUnit, PayPal ou virement">
+        <Panel title="Déposer des fonds" subtitle="Carte bancaire, USDT, PayUnit, PayPal ou virement">
           <div className="space-y-3">
             <div className="grid grid-cols-2 gap-1.5">
               {PROVIDERS.map((item) => (
@@ -334,6 +334,21 @@ function FundsPage() {
           <pre className="whitespace-pre-wrap px-4 py-3 font-body text-[10.5px] leading-relaxed text-[#9CA3AF]">
             {created.instructions}
           </pre>
+          {created.provider === "paypal_checkout" && limits.paypal_checkout_link && (
+            <div className="border-t border-[#1F2937] px-4 py-3">
+              <a
+                href={limits.paypal_checkout_link}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1.5 bg-[#C1121F] px-4 py-2 text-[11px] font-bold uppercase tracking-[0.12em] text-white transition-opacity hover:opacity-90"
+              >
+                Payer par carte <ExternalLink className="h-3 w-3" />
+              </a>
+              <p className="mt-1.5 text-[10px] leading-relaxed text-[#6B7280]">
+                Paiement sécurisé par PayPal Checkout. Déclarez ensuite la référence PayPal pour validation du desk.
+              </p>
+            </div>
+          )}
           <div className="flex flex-wrap items-end gap-2 border-t border-[#1F2937] px-4 py-3">
             <div className="min-w-[220px] flex-1">
               <TextField

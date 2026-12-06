@@ -5,6 +5,12 @@ export const MIN_WITHDRAWAL = 10;
 
 export const PROVIDERS = [
   {
+    id: "paypal_checkout",
+    label: "Carte bancaire",
+    tag: "PayPal Checkout · Visa, Mastercard",
+    note: "Paiement sécurisé par carte sur le lien PayPal Checkout du desk, puis déclaration de la référence.",
+  },
+  {
     id: "izichange_usdt",
     label: "USDT (crypto)",
     tag: "iZiChange · TRC20",
@@ -38,12 +44,17 @@ export const PROVIDERS = [
 
 export const providerLabel = (id) => PROVIDERS.find((provider) => provider.id === id)?.label ?? id;
 
+// Hosted checkout providers are not offered for payouts.
 export const WITHDRAWAL_PROVIDERS = ["izichange_usdt", "usdt_trc20", "payunit", "paypal", "bank_transfer"];
 
 export function buildInstructions(provider, amount, reference, settings = {}) {
   const amountText = `${Number(amount).toLocaleString("en-US")} USD`;
   const lines = [];
-  if (provider === "izichange_usdt" || provider === "usdt_trc20") {
+  if (provider === "paypal_checkout") {
+    lines.push(`Montant à régler : ${amountText} par carte via PayPal Checkout.`);
+    lines.push(`Lien de paiement : ${settings.paypal_checkout_link || "communiqué par le desk à réception de la demande"}.`);
+    lines.push("Après paiement, déclarez la référence PayPal pour validation et crédit sur votre compte réel.");
+  } else if (provider === "izichange_usdt" || provider === "usdt_trc20") {
     lines.push(`Montant à envoyer : ${amountText} en USDT (réseau ${settings.usdt_network || "TRC20"}).`);
     lines.push(`Adresse de dépôt : ${settings.usdt_address || "à configurer par le desk"}.`);
     lines.push("Montant crédité en USD sur votre compte réel après vérification du desk.");

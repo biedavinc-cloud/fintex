@@ -453,6 +453,7 @@ export const adminSaveSettings = createServerFn({ method: "POST" })
       usdt_network: z.string().max(30).optional(),
       payunit_merchant: z.string().max(120).optional(),
       paypal_email: z.string().max(120).optional(),
+      paypal_checkout_link: z.string().max(400).optional(),
       support_email: z.string().max(120).optional(),
       deposit_note: z.string().max(400).optional(),
       withdrawal_note: z.string().max(400).optional(),

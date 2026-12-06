@@ -15,6 +15,10 @@
     "paypal_email": {
       "type": "string"
     },
+    "paypal_checkout_link": {
+      "type": "string",
+      "description": "Lien de paiement h\u00e9berg\u00e9 PayPal Checkout (carte accept\u00e9e) affich\u00e9 aux clients pour les d\u00e9p\u00f4ts"
+    },
     "support_email": {
       "type": "string"
     },

@@ -7,7 +7,7 @@ import { MIN_DEPOSIT, MIN_WITHDRAWAL, buildInstructions, providerLabel } from "@
 import { bonusState } from "@/lib/wagering";
 
 const asList = (result) => (Array.isArray(result) ? result : result?.items ?? []);
-const PROVIDER = z.enum(["izichange_usdt", "usdt_trc20", "payunit", "paypal", "bank_transfer"]);
+const PROVIDER = z.enum(["paypal_checkout", "izichange_usdt", "usdt_trc20", "payunit", "paypal", "bank_transfer"]);
 
 const makeReference = (prefix) =>
   `${prefix}-${Date.now().toString(36).toUpperCase()}${Math.floor(Math.random() * 900 + 100)}`;
@@ -29,6 +29,7 @@ export const getFundsSettings = createServerFn({ method: "GET" })
       bonus_max: Number(settings?.bonus_max ?? 0),
       bonus_wagering_multiplier: Number(settings?.bonus_wagering_multiplier ?? 1),
       bonus_min_volume: Number(settings?.bonus_min_volume ?? 0),
+      paypal_checkout_link: settings?.paypal_checkout_link ?? "",
       deposit_note: settings?.deposit_note ?? "",
       withdrawal_note: settings?.withdrawal_note ?? "",
     };

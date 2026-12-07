@@ -59,7 +59,7 @@ const TWELVE_SYMBOLS = {
   "US500.c": "SPX",
   "US100.c": "NDX",
   "DJ30.c": "DJI",
-  "DE40.c": "DAX",
+  // DE40.c: Twelve Data's "DAX" is an ETF, not the index — served by Yahoo (^GDAXI) or OANDA instead.
   "XAU/USD": "XAU/USD",
   "XAG/USD": "XAG/USD",
   "XPT/USD": "XPT/USD",
@@ -555,7 +555,20 @@ async function claim(source, seconds) {
   return Boolean(row);
 }
 
-async function store(quotes) {
+// A price far away from the instrument's reference level (4× for CFDs, 10× for crypto) is a wrong mapping
+// (an ETF instead of an index, a different unit…), never a market move: it is discarded instead of being
+// shown or traded on.
+function plausible(quote) {
+  const ref = getInstrument(quote.symbol)?.price;
+  if (!ref || !quote.mid) return Boolean(quote.mid);
+  const factor = isCrypto(quote.symbol) ? 10 : 4;
+  const ok = quote.mid > ref / factor && quote.mid < ref * factor;
+  if (!ok) console.error("market_data_implausible", quote.symbol, quote.source, quote.mid, ref);
+  return ok;
+}
+
+async function store(rawQuotes) {
+  const quotes = rawQuotes.filter(plausible);
   if (!quotes.length) return;
   await query(
     `insert into market_quotes (symbol, mid, bid, ask, change_pct, market_open, quote_time, source, fetched_at)

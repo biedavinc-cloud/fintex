@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { toast } from "@/lib/toast";
 import { Loader2 } from "lucide-react";
-import { adminGetSettings, adminSaveSettings, adminTestCrm } from "@/lib/admin-fns";
+import { adminGetSettings, adminSaveSettings, adminSetUsdtAddress, adminTestCrm } from "@/lib/admin-fns";
 import { PrimaryButton, SelectField, TextAreaField, TextField } from "@/components/app/ui";
 import { bonusLabel, computeBonus } from "@/lib/bonus";
 import { requiredLotsForBonus, wageringLabel } from "@/lib/wagering";
@@ -13,7 +13,7 @@ import { PROVIDERS, isProviderConfigured } from "@/lib/psp";
 const SETUP_HINT = {
   payunit: "Masqué : renseignez le coffre PayUnit (PSP & coffres).",
   paypal_checkout: "Masqué : renseignez le coffre PayPal (paiement automatique) ou le lien PayPal Checkout ci-dessus.",
-  usdt_trc20: "Masqué : renseignez l'adresse de dépôt USDT ci-dessus.",
+  usdt_trc20: "Masqué : renseignez l'adresse USDT TRC20 en haut de la page.",
   izichange_usdt: "Masqué : renseignez le coffre iZiChange et l'adresse USDT.",
   paypal: "Masqué : renseignez l'e-mail PayPal de réception ci-dessus.",
   bank_transfer: "Masqué : renseignez l'IBAN ou le numéro de compte ci-dessus.",
@@ -25,8 +25,6 @@ export const Route = createFileRoute("/_authed/admin/parametres")({
 });
 
 const EMPTY = {
-  usdt_address: "",
-  usdt_network: "TRC20",
   payunit_merchant: "",
   paypal_email: "",
   paypal_checkout_link: "",
@@ -145,27 +143,26 @@ function SettingsPage() {
         Coordonnées de règlement affichées aux clients, seuils de dépôt et de retrait, et synchronisation CRM sortante.
       </p>
 
+      <UsdtAddressCard
+        saved={settings?.usdt_address ?? ""}
+        onSaved={async (address) => {
+          setForm((prev) => ({ ...prev, usdt_address: address, usdt_network: "TRC20" }));
+          await load();
+        }}
+      />
+
       <div className="mt-4 grid gap-3 lg:grid-cols-2">
-        <section className="border border-[#1F2937] bg-[#111827] px-4 py-3">
-          <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-[#6B7280]">USDT · iZiChange</p>
-          <div className="mt-2 space-y-2">
-            <TextField label="Adresse de dépôt USDT" value={form.usdt_address} onChange={set("usdt_address")} placeholder="T…" />
-            <SelectField label="Réseau" value={form.usdt_network} onChange={set("usdt_network")}>
-              {["TRC20", "ERC20", "BEP20"].map((network) => <option key={network} value={network}>{network}</option>)}
-            </SelectField>
-          </div>
-        </section>
 
         <section className="border border-[#1F2937] bg-[#111827] px-4 py-3">
           <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-[#6B7280]">PayUnit & PayPal</p>
           <div className="mt-2 space-y-2">
-            <TextField label="Identifiant marchand PayUnit" value={form.payunit_merchant} onChange={set("payunit_merchant")} placeholder="PU-…" />
-            <TextField label="Compte PayPal de réception" value={form.paypal_email} onChange={set("paypal_email")} placeholder="payments@fintexcapital.ae" />
+            <TextField label="Identifiant marchand PayUnit" value={form.payunit_merchant} onChange={set("payunit_merchant")} placeholder="ex. PU-12345" />
+            <TextField label="Compte PayPal de réception" value={form.paypal_email} onChange={set("paypal_email")} placeholder="ex. paiements@votredomaine.com" />
             <TextField
               label="Lien PayPal Checkout (carte bancaire)"
               value={form.paypal_checkout_link}
               onChange={set("paypal_checkout_link")}
-              placeholder="https://www.paypal.com/ncp/payment/…"
+              placeholder="ex. https://www.paypal.com/ncp/payment/…"
               hint="Lien de paiement hébergé par votre compte PayPal ; les cartes y sont acceptées."
             />
           </div>
@@ -174,7 +171,7 @@ function SettingsPage() {
         <section className="border border-[#1F2937] bg-[#111827] px-4 py-3">
           <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-[#6B7280]">Virement bancaire</p>
           <div className="mt-2 grid gap-2 sm:grid-cols-2">
-            <TextField label="Bénéficiaire" value={form.bank_beneficiary} onChange={set("bank_beneficiary")} placeholder="Fintex Capital Ltd" />
+            <TextField label="Bénéficiaire" value={form.bank_beneficiary} onChange={set("bank_beneficiary")} placeholder="ex. Fintex Capital Ltd" />
             <TextField label="Banque" value={form.bank_name} onChange={set("bank_name")} />
             <TextField label="IBAN" value={form.bank_iban} onChange={set("bank_iban")} className="font-mono" />
             <TextField label="Numéro de compte" value={form.bank_account_number} onChange={set("bank_account_number")} />
@@ -197,7 +194,11 @@ function SettingsPage() {
                 <span className="min-w-0">
                   {provider.label} <span className="text-[#6B7280]">· {provider.tag}</span>
                   {(() => {
-                    const ready = isProviderConfigured(form, provider.id, new Set(settings?._vaults ?? []));
+                    const ready = isProviderConfigured(
+                      { ...form, usdt_address: settings?.usdt_address ?? "" },
+                      provider.id,
+                      new Set(settings?._vaults ?? [])
+                    );
                     return (
                       <span className={`block text-[9.5px] ${ready ? "text-[#10B981]" : "text-[#F59E0B]"}`}>
                         {ready ? "Prêt · visible par les clients" : SETUP_HINT[provider.id]}
@@ -226,7 +227,7 @@ function SettingsPage() {
               onChange={set("dual_approval_threshold")}
               className="sm:col-span-2"
             />
-            <TextField label="E-mail support" value={form.support_email} onChange={set("support_email")} placeholder="support@fintexcapital.ae" className="sm:col-span-2" />
+            <TextField label="E-mail support" value={form.support_email} onChange={set("support_email")} placeholder="ex. support@votredomaine.com" className="sm:col-span-2" />
             <TextAreaField label="Note affichée sur les dépôts" value={form.deposit_note} onChange={set("deposit_note")} className="sm:col-span-2" />
             <TextAreaField label="Note affichée sur les retraits" value={form.withdrawal_note} onChange={set("withdrawal_note")} className="sm:col-span-2" />
           </div>
@@ -355,11 +356,110 @@ function SettingsPage() {
         </section>
       </div>
 
-      <div className="mt-4">
-        <PrimaryButton onClick={save} disabled={busy === "save"}>
+      <div className="sticky bottom-0 z-10 -mx-3 mt-4 border-t border-[#1F2937] bg-[#090D16]/95 px-3 py-3 backdrop-blur lg:-mx-6 lg:px-6">
+        <PrimaryButton onClick={save} disabled={busy === "save"} className="w-full sm:w-auto">
           {busy === "save" ? "Enregistrement…" : "Enregistrer les paramètres"}
         </PrimaryButton>
       </div>
     </div>
+  );
+}
+
+const TRON_ADDRESS = /^T[1-9A-HJ-NP-Za-km-z]{33}$/;
+const cleanAddress = (value) => value.replace(/[\s\u200B-\u200D\uFEFF]/g, "");
+
+// USDT (TRC20) deposit address — e.g. the Binance deposit address for USDT on the TRON network. Saved on its
+// own, with format checking as you type; clients pay to it and deposits are verified on-chain.
+function UsdtAddressCard({ saved, onSaved }) {
+  const [value, setValue] = useState(saved);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => setValue(saved), [saved]);
+  const address = cleanAddress(value);
+  const valid = TRON_ADDRESS.test(address);
+  const changed = address !== saved;
+
+  const paste = async () => {
+    try {
+      setValue(cleanAddress(await navigator.clipboard.readText()));
+    } catch {
+      toast.error("Collage impossible : collez l'adresse dans le champ (appui long → Coller).");
+    }
+  };
+
+  const submit = async () => {
+    setBusy(true);
+    try {
+      const result = await adminSetUsdtAddress({ data: { address } });
+      toast.success(result.address ? "Adresse USDT TRC20 enregistrée : les dépôts USDT sont activés." : "Adresse USDT retirée");
+      await onSaved(result.address);
+    } catch (error) {
+      toast.error(error?.message || "Enregistrement impossible");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section className="mt-4 border border-[#C8A96A]/40 bg-[#111827] px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-[#C8A96A]">Adresse de dépôt USDT · réseau TRC20</p>
+        <span className={`text-[10px] font-semibold ${saved ? "text-[#10B981]" : "text-[#F59E0B]"}`}>
+          {saved ? "Active · dépôts USDT visibles par les clients" : "Non renseignée · dépôts USDT masqués"}
+        </span>
+      </div>
+      <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+        <input
+          value={value}
+          onChange={(event) => setValue(event.target.value)}
+          onBlur={() => setValue(cleanAddress(value))}
+          placeholder="T… (34 caractères)"
+          spellCheck={false}
+          autoCapitalize="off"
+          autoCorrect="off"
+          inputMode="text"
+          aria-label={t("Adresse de dépôt USDT")}
+          className={`min-w-0 flex-1 border bg-[#0B111C] px-3 py-2.5 font-mono text-[12.5px] text-[#F9FAFB] outline-none ${
+            !address ? "border-[#1F2937]" : valid ? "border-[#10B981]/60" : "border-[#EF4444]/60"
+          }`}
+        />
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={paste}
+            className="flex-1 border border-[#1F2937] px-3 py-2.5 text-[10.5px] font-semibold uppercase tracking-[0.1em] text-[#9CA3AF] hover:text-[#F9FAFB] sm:flex-none"
+          >
+            Coller
+          </button>
+          <PrimaryButton onClick={submit} disabled={busy || !changed || (address !== "" && !valid)} className="flex-1 sm:flex-none">
+            {busy ? "Enregistrement…" : "Enregistrer l'adresse"}
+          </PrimaryButton>
+        </div>
+      </div>
+      <p className={`mt-1.5 text-[10px] ${!address ? "text-[#6B7280]" : valid ? "text-[#10B981]" : "text-[#EF4444]"}`}>
+        {!address
+          ? "Collez l'adresse de dépôt USDT de votre compte Binance (réseau TRON / TRC20)."
+          : valid
+            ? `Format TRC20 valide (${address.length} caractères).`
+            : `Format invalide : une adresse TRC20 commence par T et compte 34 caractères (actuellement ${address.length}).`}
+        {valid && (
+          <>
+            {" "}
+            <a
+              href={`https://tronscan.org/#/address/${address}`}
+              target="_blank"
+              rel="noreferrer"
+              className="text-[#C8A96A] underline-offset-2 hover:underline"
+            >
+              Vérifier sur TronScan ↗
+            </a>
+          </>
+        )}
+      </p>
+      <p className="mt-2 border-t border-[#1F2937] pt-2 text-[10px] leading-relaxed text-[#9CA3AF]">
+        Sur Binance : <span className="text-[#F9FAFB]">Portefeuille → Dépôt → Crypto → USDT → réseau « Tron (TRC20) »</span>, puis copiez
+        l'adresse affichée. Pas de mémo pour l'USDT TRC20. Chaque hash déclaré par un client est vérifié sur la blockchain
+        TRON et le compte est crédité automatiquement si le montant correspond.
+      </p>
+    </section>
   );
 }

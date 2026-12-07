@@ -145,7 +145,7 @@ PSP_VAULTS.push({
       secret: false,
       required: false,
       max: 1000,
-      placeholder: '{"DE40.c": "DAX", "XNGUSD": "NG/USD"}',
+      placeholder: '{"XNGUSD": "NG/USD"}',
       hint: "Remplace le ticker Twelve Data d'un instrument du desk.",
     },
   ],

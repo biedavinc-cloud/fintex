@@ -625,6 +625,32 @@ export const adminGetSettings = createServerFn({ method: "GET" })
     return { ...(settings ?? {}), _vaults: [...vaults] };
   });
 
+// TRON (TRC20) addresses: base58check, 34 characters, starting with "T".
+const TRON_ADDRESS = /^T[1-9A-HJ-NP-Za-km-z]{33}$/;
+
+// Saves only the USDT deposit address (TRC20), independently of the rest of the settings form.
+export const adminSetUsdtAddress = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.object({ address: z.string().max(200) }))
+  .handler(async ({ data, context }) => {
+    assertAdmin(context, FINANCE);
+    // Copy-paste from an exchange often brings spaces, line breaks or invisible characters.
+    const address = data.address.replace(/[\s\u200B-\u200D\uFEFF]/g, "");
+    if (address && !TRON_ADDRESS.test(address)) {
+      throw new Error(
+        "Adresse TRC20 invalide : elle doit commencer par T et compter 34 caractères. Sur Binance, choisissez bien le réseau TRON (TRC20)."
+      );
+    }
+    const db = context.getDb();
+    const service = db.asServiceRole;
+    const existing = await getPlatformSettings(db);
+    const patch = { usdt_address: address, usdt_network: "TRC20" };
+    await audit(context.user, "settings.usdt_address", existing?.id ?? null, { address });
+    if (existing) await service.entities.PlatformSetting.update(existing.id, patch);
+    else await service.entities.PlatformSetting.create(patch);
+    return { address };
+  });
+
 export const adminSaveSettings = createServerFn({ method: "POST" })
   .middleware([requireUser])
   .validator(
@@ -643,7 +669,12 @@ export const adminSaveSettings = createServerFn({ method: "POST" })
       bank_iban: z.string().max(60).optional(),
       bank_account_number: z.string().max(60).optional(),
       bank_swift: z.string().max(20).optional(),
-      disabled_providers: z.array(z.enum(["paypal_checkout", "izichange_usdt", "usdt_trc20", "payunit", "paypal", "bank_transfer"])).max(10).optional(),
+      // Unknown ids (from an older version of the settings) are dropped instead of blocking the save.
+      disabled_providers: z
+        .array(z.string().max(40))
+        .max(20)
+        .transform((ids) => ids.filter((id) => ["paypal_checkout", "izichange_usdt", "usdt_trc20", "payunit", "paypal", "bank_transfer"].includes(id)))
+        .optional(),
       support_email: z.string().max(120).optional(),
       deposit_note: z.string().max(400).optional(),
       withdrawal_note: z.string().max(400).optional(),
@@ -673,6 +704,12 @@ export const adminSaveSettings = createServerFn({ method: "POST" })
     assertAdmin(context, DESK);
     const service = context.getDb().asServiceRole;
     const existing = await getPlatformSettings(context.getDb());
+    if (typeof data.usdt_address === "string") {
+      data.usdt_address = data.usdt_address.replace(/[\s\u200B-\u200D\uFEFF]/g, "");
+      if (data.usdt_address && (data.usdt_network ?? "TRC20") === "TRC20" && !TRON_ADDRESS.test(data.usdt_address)) {
+        throw new Error("Adresse TRC20 invalide : elle doit commencer par T et compter 34 caractères.");
+      }
+    }
     await audit(context.user, "settings.update", existing?.id ?? null, { keys: Object.keys(data) });
     if (existing) return service.entities.PlatformSetting.update(existing.id, data);
     return service.entities.PlatformSetting.create(data);

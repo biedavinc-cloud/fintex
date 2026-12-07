@@ -6,7 +6,7 @@ import { exitFromQuote, pendingReached, riskTrigger } from "@/lib/market";
 import { getStoredQuotes, refreshMarketData } from "@/lib/market-data.server";
 import { executePendingOrder } from "@/lib/pending.server";
 import { settlePosition } from "@/lib/trading.server";
-import { confirmPayunitOrder } from "@/lib/deposits.server";
+import { confirmPayunitOrder, confirmPaypalOrder } from "@/lib/deposits.server";
 
 const asList = (result) => (Array.isArray(result) ? result : result?.items ?? []);
 
@@ -71,6 +71,18 @@ export async function runRiskSweep() {
       await confirmPayunitOrder(service, order);
     } catch (error) {
       console.error("payunit_sweep", order.reference, error?.message ?? error);
+    }
+  }
+
+  // PayPal orders approved but not captured (client closed the page before returning): capture them.
+  const paypal = asList(await service.entities.PaymentOrder.filter({ provider: "paypal_checkout", status: "pending" }, { limit: 50 }));
+  for (const order of paypal) {
+    const age = Date.now() - Date.parse(order.created_date);
+    if (!order.paypal_order_id || age < 120_000 || age > 3 * 3_600_000) continue;
+    try {
+      await confirmPaypalOrder(service, order);
+    } catch (error) {
+      console.error("paypal_sweep", order.reference, error?.message ?? error);
     }
   }
 

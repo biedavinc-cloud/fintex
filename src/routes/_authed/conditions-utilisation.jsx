@@ -56,7 +56,7 @@ const SECTIONS = [
     id: "fonds",
     title: t("6. Dépôts, retraits et conservation"),
     body: [
-      "Le dépôt minimum est de 10 USD, le retrait minimum de 100 USD. Les dépôts sont crédités après vérification de la réception des fonds par le desk.",
+      "Le dépôt minimum est de 10 USD, le retrait minimum de 10 USD (seuils ajustables par le desk et affichés dans Dépôts & retraits). Les dépôts sont crédités après confirmation du paiement : automatiquement pour PayUnit, PayPal et USDT, après vérification du desk pour le virement.",
       "Les retraits ne sont possibles qu'après validation du dossier KYC et vers un moyen de paiement dont vous êtes titulaire.",
       "Les fonds des clients sont conservés sur des comptes ségrégués auprès d'établissements bancaires de premier rang, distincts des fonds propres de la société.",
     ],

@@ -1,50 +1,23 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRight, Check } from "lucide-react";
+import { LEVERAGE_LABEL, TIERS as TIER_DEFS, eurusdSpread } from "@/lib/tiers";
 
-const TIERS = [
-  {
-    name: "Prime",
-    price: "$0",
-    suffix: "sans abonnement",
-    audience: "Premier compte",
-    spread: "1.2 pip",
-    commission: "$0",
-    leverage: "1:400",
-    min: "$10",
-    highlight: false,
-    perks: ["5 classes d'actifs", "Exécution au marché", "Support par e-mail"],
-  },
-  {
-    name: "Pro",
-    price: "$0",
-    suffix: "sans abonnement",
-    audience: "Traders actifs",
-    spread: "1.0 pip",
-    commission: "$0",
-    leverage: "1:400",
-    min: "$500",
-    highlight: true,
-    perks: ["Spreads réduits", "Traitement prioritaire", "Desk dédié"],
-  },
-  {
-    name: "Elite",
-    price: "$0",
-    suffix: "sans abonnement",
-    audience: "Gros volumes",
-    spread: "0.8 pip",
-    commission: "$0",
-    leverage: "1:400",
-    min: "$5,000",
-    highlight: false,
-    perks: ["Spreads les plus serrés", "Retraits prioritaires", "Gestionnaire de compte"],
-  },
-];
+// Built from the shared tier definitions so the landing page always matches what accounts really get.
+const TIERS = TIER_DEFS.map((tier) => ({
+  ...tier,
+  price: "$0",
+  suffix: "sans abonnement",
+  spread: `${eurusdSpread(tier.key).toFixed(1)} pip`,
+  commission: "$0",
+  leverage: LEVERAGE_LABEL,
+  min: `$${tier.minDeposit.toLocaleString("en-US")}`,
+}));
 
 const ROWS = [
   ["Spread EUR/USD dès", "spread"],
   ["Commission", "commission"],
   ["Levier maximum", "leverage"],
-  ["Dépôt conseillé", "min"],
+  ["Dépôt minimum", "min"],
 ];
 
 export default function AccountTiers() {
@@ -59,7 +32,8 @@ export default function AccountTiers() {
             </h2>
           </div>
           <p className="max-w-[360px] text-[13px] leading-relaxed text-ink/55">
-            Le desk fait évoluer votre niveau selon votre activité, sans nouveau dossier ni nouveau numéro de compte.
+            Choisissez votre niveau lors de votre dépôt : il s'active dès que le dépôt minimum est crédité. Le desk peut
+            aussi faire évoluer votre niveau, sans nouveau dossier ni nouveau numéro de compte.
           </p>
         </div>
 
@@ -125,7 +99,8 @@ export default function AccountTiers() {
             {TIERS.map((tier) => (
               <div key={tier.name} className={`border-l border-border p-3 ${tier.highlight ? "bg-brand/[0.07]" : ""}`}>
                 <Link
-                  to="/onboarding"
+                  to="/register"
+                  search={{ tier: tier.key }}
                   className={`inline-flex w-full items-center justify-center gap-1 rounded-full px-3 py-2 text-[10.5px] font-bold uppercase tracking-[0.1em] ${
                     tier.highlight
                       ? "bg-brand text-white hover:bg-brand/90"

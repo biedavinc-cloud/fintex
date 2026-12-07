@@ -1,4 +1,5 @@
 import { t } from "@/i18n/core";
+import { LEVERAGE_LABEL, TIERS, eurusdSpread } from "@/lib/tiers";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useTradingState } from "@/hooks/useTradingState";
 import { useOnboarding } from "@/hooks/useOnboarding";
@@ -22,11 +23,12 @@ const KYC = {
   rejected: { tone: "down", label: "Refusé" },
 };
 
-const TIER_BENEFITS = {
-  Prime: ["Spread dès 1,2 pip", "Aucune commission", "Levier 1:200"],
-  Pro: ["Spread dès 1,0 pip", "Commission 3,50 $/lot", "Levier 1:400"],
-  Elite: ["Spread dès 0,8 pip", "Commission 2,50 $/lot", "Levier 1:400 · VPS offert"],
-};
+const TIER_BENEFITS = Object.fromEntries(
+  TIERS.map((tier) => [
+    tier.name,
+    [`Spread dès ${eurusdSpread(tier.key).toFixed(1).replace(".", ",")} pip`, "Aucune commission", `Levier ${LEVERAGE_LABEL}`, ...tier.perks.slice(0, 1)],
+  ])
+);
 
 function AccountManagementPage() {
   const { account, open, closed, loading } = useTradingState();
@@ -135,11 +137,11 @@ function AccountManagementPage() {
           </div>
           <div className="border-t border-[#1F2937] px-4 py-2.5">
             <p className="text-[10px] text-[#6B7280]">
-              Pour changer de palier, contactez votre chargé de compte depuis{" "}
-              <Link to="/contact-support" className="text-[#10B981] hover:underline">
-                le support
-              </Link>
-              . Le changement est immédiat et conserve votre numéro de compte.
+              Pour passer au niveau supérieur, choisissez-le lors d'un{" "}
+              <Link to="/gestion-fonds" className="text-[#10B981] hover:underline">
+                dépôt
+              </Link>{" "}
+              (il s'active dès que le dépôt minimum est crédité) ou contactez le desk. Le changement conserve votre numéro de compte.
             </p>
           </div>
         </Panel>

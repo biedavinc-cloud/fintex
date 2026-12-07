@@ -37,6 +37,18 @@ export async function vaultStatus() {
   }));
 }
 
+// Vaults whose required fields are all stored (no decryption needed).
+export async function configuredVaults() {
+  const rows = await query("select provider, field from vault_secrets");
+  const byProvider = new Map();
+  for (const row of rows) byProvider.set(row.provider, new Set([...(byProvider.get(row.provider) ?? []), row.field]));
+  return new Set(
+    [...byProvider.entries()]
+      .filter(([provider, fields]) => (getVault(provider)?.fields ?? []).filter((f) => f.required).every((f) => fields.has(f.key)))
+      .map(([provider]) => provider)
+  );
+}
+
 export async function saveVaultFields(providerId, values, actorEmail) {
   const vault = getVault(providerId);
   if (!vault) throw new Error("PSP inconnu");

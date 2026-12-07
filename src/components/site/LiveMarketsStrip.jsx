@@ -4,12 +4,16 @@ import { ArrowRight } from "lucide-react";
 import { useLiveChanges, useLivePrices } from "@/hooks/useLivePrices";
 import { formatPrice, getInstrument, formatChange } from "@/lib/instruments";
 
-const ROWS = ["EUR/USD", "GBP/USD", "USD/JPY", "XAU/USD", "US500.c", "USOIL.c", "BTC/USD"];
+const ROWS = ["EUR/USD", "GBP/USD", "AUD/USD", "XAU/USD", "US500.c", "USOIL.c", "BTC/USD", "ETH/USD"];
 
 export default function LiveMarketsStrip() {
-  const prices = useLivePrices(ROWS);
+  const prices = useLivePrices(ROWS, { freshOnly: true });
   const changes = useLiveChanges();
   const [clock, setClock] = useState("--:--:--");
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  // Once prices are in, only instruments with a live quote are listed.
+  const visible = mounted && ROWS.some((symbol) => prices[symbol] != null) ? ROWS.filter((symbol) => prices[symbol] != null) : ROWS;
 
   useEffect(() => {
     const tick = () => setClock(new Date().toLocaleTimeString("en-GB", { timeZone: "Asia/Dubai", hour12: false }));
@@ -28,7 +32,7 @@ export default function LiveMarketsStrip() {
         </div>
 
         <div className="flex flex-1 items-center gap-0 overflow-x-auto">
-          {ROWS.map((symbol) => {
+          {visible.map((symbol) => {
             const inst = getInstrument(symbol);
             const price = prices[symbol];
             const positive = changes[inst.symbol] >= 0;

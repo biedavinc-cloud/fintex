@@ -22,9 +22,10 @@ const STATS = [
 ];
 
 export default function HeroSection() {
-  const prices = useLivePrices(["XAU/USD", "BTC/USD"]);
+  const prices = useLivePrices(["XAU/USD", "EUR/USD", "BTC/USD"], { freshOnly: true });
   // The mockup shows gold when its market is quoted, otherwise Bitcoin (quoted around the clock).
-  const heroSymbol = prices["XAU/USD"] ? "XAU/USD" : "BTC/USD";
+  // The hero trades a market that is live right now: gold when its feed is live, else EUR/USD, else Bitcoin.
+  const heroSymbol = prices["XAU/USD"] ? "XAU/USD" : prices["EUR/USD"] ? "EUR/USD" : "BTC/USD";
   const heroInstrument = getInstrument(heroSymbol);
   const quote = bidAsk(heroSymbol, prices[heroSymbol], "prime");
 

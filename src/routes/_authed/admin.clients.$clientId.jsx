@@ -3,7 +3,8 @@ import { useCallback, useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft, Loader2 } from "lucide-react";
 import { toast } from "@/lib/toast";
-import { adminCreditAccount, adminGetClient } from "@/lib/admin-fns";
+import { adminCreditAccount, adminGetClient, adminSetTier } from "@/lib/admin-fns";
+import { TIERS, tierOf } from "@/lib/tiers";
 import { formatMoney } from "@/lib/instruments";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { Badge, DangerButton, GhostButton, PrimaryButton, SelectField, TextField } from "@/components/app/ui";
@@ -100,7 +101,7 @@ function ClientDetail() {
             <Badge tone={profile?.questionnaire_completed ? "up" : "neutral"}>
               {profile?.questionnaire_completed ? "Questionnaire validé" : "Questionnaire incomplet"}
             </Badge>
-            <Badge tone="info">{account?.tier ?? "Prime"}</Badge>
+            <TierSelect userId={clientId} tier={account?.tier ?? "Prime"} onChanged={load} />
             <Badge tone={account?.account_type === "demo" ? "warn" : "up"}>
               {account?.account_type === "demo" ? "Compte démo" : "Compte réel"}
             </Badge>
@@ -230,5 +231,40 @@ function ClientDetail() {
         </section>
       </div>
     </div>
+  );
+}
+// Account type assigned by the desk (Prime / Pro / Elite): the client's next orders use that tier's spreads.
+function TierSelect({ userId, tier, onChanged }) {
+  const [busy, setBusy] = useState(false);
+  const change = async (event) => {
+    const next = event.target.value;
+    setBusy(true);
+    try {
+      await adminSetTier({ data: { userId, tier: next } });
+      toast.success(`Compte ${tierOf(next).name} attribué`);
+      await onChanged();
+    } catch (error) {
+      toast.error(error?.message || "Modification impossible");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <label className="inline-flex items-center gap-1.5 border border-[#3B82F6]/40 bg-[#3B82F6]/10 px-1.5 py-0.5 text-[9.5px] font-bold uppercase tracking-[0.12em] text-[#93C5FD]">
+      {t("Type de compte")}
+      <select
+        value={tierOf(tier).key}
+        disabled={busy}
+        onChange={change}
+        className="bg-transparent text-[10px] font-bold uppercase text-[#F9FAFB] outline-none"
+        aria-label={t("Type de compte")}
+      >
+        {TIERS.map((item) => (
+          <option key={item.key} value={item.key} className="bg-[#0B111C]">
+            {item.name}
+          </option>
+        ))}
+      </select>
+    </label>
   );
 }

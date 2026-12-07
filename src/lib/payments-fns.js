@@ -3,14 +3,26 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
 import { getProfile, loadAccount, round2 } from "@/lib/clients.server";
 import { dispatchCrmEvent, getPlatformSettings } from "@/lib/crm.server";
-import { MIN_DEPOSIT, MIN_WITHDRAWAL, WITHDRAWAL_PROVIDERS, buildInstructions, isProviderEnabled, providerLabel } from "@/lib/psp";
+import {
+  MIN_DEPOSIT,
+  MIN_WITHDRAWAL,
+  PROVIDERS,
+  WITHDRAWAL_PROVIDERS,
+  buildInstructions,
+  isProviderAvailable,
+  isProviderEnabled,
+  providerLabel,
+} from "@/lib/psp";
+import { configuredVaults } from "@/lib/vault.server";
 import { bonusState } from "@/lib/wagering";
 import { requiredMargin } from "@/lib/instruments";
 import { clientOrderView } from "@/lib/orders";
+import { tierOf, tierRank } from "@/lib/tiers";
 import { getRequest } from "@tanstack/react-start/server";
 import { appUrl } from "@/lib/email.server";
-import { confirmPayunitOrder } from "@/lib/deposits.server";
+import { autoConfirmUsdt, confirmPayunitOrder, confirmPaypalOrder } from "@/lib/deposits.server";
 import { payunitInitialize, usdToXafRate } from "@/lib/payunit.server";
+import { paypalCreateOrder } from "@/lib/paypal.server";
 
 const asList = (result) => (Array.isArray(result) ? result : result?.items ?? []);
 const PROVIDER = z.enum(["paypal_checkout", "izichange_usdt", "usdt_trc20", "payunit", "paypal", "bank_transfer"]);
@@ -23,6 +35,7 @@ export const getFundsSettings = createServerFn({ method: "GET" })
   .middleware([requireUser])
   .handler(async ({ context }) => {
     const settings = await getPlatformSettings(context.getDb());
+    const vaults = await configuredVaults().catch(() => new Set());
     return {
       min_deposit: Number(settings?.min_deposit ?? MIN_DEPOSIT),
       min_withdrawal: Number(settings?.min_withdrawal ?? MIN_WITHDRAWAL),
@@ -39,6 +52,8 @@ export const getFundsSettings = createServerFn({ method: "GET" })
       deposit_note: settings?.deposit_note ?? "",
       withdrawal_note: settings?.withdrawal_note ?? "",
       disabled_providers: Array.isArray(settings?.disabled_providers) ? settings.disabled_providers : [],
+      deposit_providers: PROVIDERS.filter((p) => isProviderAvailable(settings, p.id, vaults)).map((p) => p.id),
+      paypal_api: vaults.has("paypal"),
     };
   });
 
@@ -54,13 +69,24 @@ export const listMyOrders = createServerFn({ method: "GET" })
 
 export const createDepositOrder = createServerFn({ method: "POST" })
   .middleware([requireUser])
-  .validator(z.object({ amount: z.number().min(1).max(250000), provider: PROVIDER }))
+  .validator(
+    z.object({ amount: z.number().min(1).max(250000), provider: PROVIDER, tier: z.enum(["prime", "pro", "elite"]).optional() })
+  )
   .handler(async ({ data, context }) => {
     const db = context.getDb();
     const settings = await getPlatformSettings(db);
     const minDeposit = Number(settings?.min_deposit ?? MIN_DEPOSIT);
     if (data.amount < minDeposit) throw new Error(`Le dépôt minimum est de ${minDeposit} USD.`);
-    if (!isProviderEnabled(settings, data.provider)) throw new Error("Ce moyen de paiement est momentanément indisponible.");
+    if (!isProviderAvailable(settings, data.provider, await configuredVaults())) {
+      throw new Error("Ce moyen de paiement est momentanément indisponible.");
+    }
+    // Account type chosen with the deposit: an upgrade needs at least that tier's minimum deposit.
+    const current = await loadAccount(db.asServiceRole, context.user.id);
+    const wanted = data.tier ? tierOf(data.tier) : null;
+    const upgrade = wanted && tierRank(wanted.key) > tierRank(current.tier) ? wanted : null;
+    if (upgrade && data.amount < upgrade.minDeposit) {
+      throw new Error(`Le compte ${upgrade.name} demande un dépôt minimum de ${upgrade.minDeposit} USD.`);
+    }
     const profile = await getProfile(db, context.user.id, { create: true });
     if (!profile || profile.kyc_status === "not_started") {
       throw new Error("Complétez votre vérification d'identité avant d'effectuer un dépôt.");
@@ -73,6 +99,7 @@ export const createDepositOrder = createServerFn({ method: "POST" })
       currency: "USD",
       status: "pending",
       reference,
+      requested_tier: upgrade?.key ?? null,
       instructions: buildInstructions(data.provider, data.amount, reference, settings ?? {}),
       client_name: profile.full_name,
       client_email: context.user.email,
@@ -91,6 +118,7 @@ export const createDepositOrder = createServerFn({ method: "POST" })
       payment: { reference, amount: data.amount, provider: data.provider },
     });
     if (data.provider === "payunit") return startPayunitCheckout(db, order);
+    if (data.provider === "paypal_checkout" && (await configuredVaults()).has("paypal")) return startPaypalCheckout(db, order);
     return clientOrderView(order);
   });
 
@@ -126,7 +154,35 @@ async function startPayunitCheckout(db, order) {
   }
 }
 
-// Called by the client when PayUnit sends them back: re-reads the payment status from PayUnit.
+// PayPal Checkout (Orders API): the client approves on PayPal (account or card), the capture on return
+// (or by the cron sweep) credits the deposit.
+async function startPaypalCheckout(db, order) {
+  const service = db.asServiceRole;
+  try {
+    const request = getRequest();
+    const back = appUrl(request, `/gestion-fonds?paypal=${encodeURIComponent(order.id)}`);
+    const { id, url } = await paypalCreateOrder({
+      reference: order.reference,
+      orderId: order.id,
+      amount: order.amount,
+      returnUrl: back,
+      cancelUrl: `${back}&cancel=1`,
+    });
+    const updated = await service.entities.PaymentOrder.update(order.id, {
+      paypal_order_id: id,
+      checkout_url: url,
+      instructions: `Montant à régler : ${order.amount} USD sur la page sécurisée PayPal (compte PayPal ou carte bancaire). Votre compte est crédité automatiquement dès la confirmation du paiement.`,
+    });
+    return clientOrderView(updated);
+  } catch (error) {
+    await service.entities.PaymentOrder.update(order.id, { status: "cancelled", admin_note: "Paiement PayPal non initialisé" }).catch(() => null);
+    const tx = asList(await service.entities.Transaction.filter({ reference: order.reference, created_by_id: order.created_by_id }));
+    if (tx[0]) await service.entities.Transaction.update(tx[0].id, { status: "failed", note: "Paiement PayPal non initialisé" }).catch(() => null);
+    throw error;
+  }
+}
+
+// Called by the client when the PSP sends them back: re-reads the payment from PayUnit or captures it on PayPal.
 export const checkMyPayunitOrder = createServerFn({ method: "POST" })
   .middleware([requireUser])
   .validator(z.object({ orderId: z.string().min(1).max(64) }))
@@ -134,7 +190,8 @@ export const checkMyPayunitOrder = createServerFn({ method: "POST" })
     const db = context.getDb();
     const order = await db.asServiceRole.entities.PaymentOrder.get(data.orderId);
     if (order.created_by_id !== context.user.id) throw new Error("Opération introuvable.");
-    const status = await confirmPayunitOrder(db, order);
+    const status =
+      order.provider === "paypal_checkout" ? await confirmPaypalOrder(db, order) : await confirmPayunitOrder(db, order);
     return { status, reference: order.reference, amount: order.amount };
   });
 
@@ -227,11 +284,17 @@ export const markOrderPaid = createServerFn({ method: "POST" })
       (other) => other.id !== order.id && ["awaiting_review", "completed"].includes(other.status)
     );
     if (reused.length) throw new Error("Cette référence de paiement a déjà été déclarée pour un autre dépôt.");
-    return service.entities.PaymentOrder.update(
+    const updated = await service.entities.PaymentOrder.update(
       order.id,
       { status: "awaiting_review", external_ref: ref, declared_at: new Date().toISOString() },
       { where: { status: "pending" } }
     );
+    // USDT: verified on the TRON blockchain right away and credited when the exact amount arrived.
+    if (["usdt_trc20", "izichange_usdt"].includes(order.provider)) {
+      const status = await autoConfirmUsdt(context.getDb(), updated);
+      return clientOrderView({ ...updated, status });
+    }
+    return clientOrderView(updated);
   });
 
 export const cancelMyOrder = createServerFn({ method: "POST" })

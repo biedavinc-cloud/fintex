@@ -11,7 +11,7 @@ const FAQS = [
   },
   {
     q: "Quel est le dépôt minimum pour commencer ?",
-    a: "Le dépôt minimum est de $10, crédité en USD. Les niveaux Pro et Elite sont attribués par le desk selon votre activité (dépôts conseillés : $500 et $5 000).",
+    a: "Le dépôt minimum est de $10, crédité en USD. Vous choisissez votre type de compte lors du dépôt : Pro à partir de $500, Elite à partir de $5 000. Le niveau s'active dès que le dépôt est crédité.",
   },
   {
     q: "Comment mes ordres sont-ils exécutés ?",

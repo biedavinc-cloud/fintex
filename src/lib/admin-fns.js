@@ -7,9 +7,9 @@ import { notifyUser } from "@/lib/notify.server";
 import { getInstrument, requiredMargin } from "@/lib/instruments";
 import { settlePosition } from "@/lib/trading.server";
 import { audit, query } from "@/lib/db.server";
-import { creditDeposit, formatUsd, updateOrderTransaction } from "@/lib/deposits.server";
+import { checkTronDeposit, creditDeposit, formatUsd, updateOrderTransaction } from "@/lib/deposits.server";
+import { tierOf } from "@/lib/tiers";
 import { providerLabel } from "@/lib/psp";
-import { getPspCredentials } from "@/lib/vault.server";
 
 
 const asList = (result) => (Array.isArray(result) ? result : result?.items ?? []);
@@ -514,53 +514,35 @@ export const adminVerifyDeposit = createServerFn({ method: "POST" })
   .validator(z.object({ orderId: z.string().min(1).max(64) }))
   .handler(async ({ data, context }) => {
     assertAdmin(context, FINANCE);
-    const service = context.getDb().asServiceRole;
-    const order = await service.entities.PaymentOrder.get(data.orderId);
-    if (order.type !== "deposit" || !["usdt_trc20", "izichange_usdt"].includes(order.provider)) {
-      return { ok: false, message: "Vérification automatique disponible pour les dépôts USDT (TRC20) uniquement." };
-    }
-    const hash = String(order.external_ref ?? "").trim().replace(/^0x/i, "");
-    if (!/^[0-9a-fA-F]{64}$/.test(hash)) return { ok: false, message: "La référence déclarée n'est pas un hash de transaction TRON (64 caractères hexadécimaux)." };
-    const settings = await getPlatformSettings(context.getDb());
-    const address = settings?.usdt_address;
-    if (!address) return { ok: false, message: "Renseignez l'adresse de dépôt USDT dans Paramètres." };
-
-    let headers = { Accept: "application/json" };
-    try {
-      const creds = await getPspCredentials("trongrid");
-      if (creds.api_key) headers = { ...headers, "TRON-PRO-API-KEY": creds.api_key };
-    } catch {
-      // Public TronGrid access (rate limited) when no key is stored.
-    }
-    const url = `https://api.trongrid.io/v1/accounts/${encodeURIComponent(address)}/transactions/trc20?only_to=true&only_confirmed=true&limit=200&contract_address=${USDT_TRC20}`;
-    const response = await fetch(url, { headers, signal: AbortSignal.timeout(8000) });
-    if (!response.ok) return { ok: false, message: `TronGrid indisponible (HTTP ${response.status}).` };
-    const body = await response.json();
-    const tx = (body.data ?? []).find((row) => String(row.transaction_id).toLowerCase() === hash.toLowerCase());
-    if (!tx) {
-      return { ok: false, message: "Transaction introuvable parmi les 200 derniers transferts USDT confirmés reçus par l'adresse du desk." };
-    }
-    const decimals = Number(tx.token_info?.decimals ?? 6);
-    const amount = round2(Number(tx.value) / 10 ** decimals);
-    const result = {
-      ok: true,
-      amount,
-      from: tx.from,
-      to: tx.to,
-      at: new Date(Number(tx.block_timestamp)).toISOString(),
-      matches: Math.abs(amount - Number(order.amount)) < 0.01,
-    };
-    await service.entities.PaymentOrder.update(order.id, { chain_check: result });
-    await audit(context.user, "payment.chain_check", order.id, { amount, matches: result.matches });
-    return {
-      ...result,
-      message: result.matches
-        ? `Transaction confirmée : ${amount} USDT reçus le ${new Date(result.at).toUTCString()}.`
-        : `Transaction confirmée mais montant différent : ${amount} USDT reçus pour $${formatUsd(order.amount)} annoncés.`,
-    };
+    const db = context.getDb();
+    const order = await db.asServiceRole.entities.PaymentOrder.get(data.orderId);
+    const result = await checkTronDeposit(db, order);
+    if (result.ok) await audit(context.user, "payment.chain_check", order.id, { amount: result.amount, matches: result.matches });
+    return result;
   });
 
-const USDT_TRC20 = "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t";
+// Account type (tier) set by the desk: applies the tier's spreads to the client's next orders.
+export const adminSetTier = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.object({ userId: z.string().min(1).max(64), tier: z.enum(["prime", "pro", "elite"]) }))
+  .handler(async ({ data, context }) => {
+    assertAdmin(context, FINANCE);
+    const db = context.getDb();
+    const service = db.asServiceRole;
+    const account = await loadAccount(service, data.userId);
+    const tier = tierOf(data.tier);
+    if (tierOf(account.tier).key === tier.key) return { tier: tier.name };
+    await service.entities.TradingAccount.update(account.id, { tier: tier.name });
+    await audit(context.user, "account.tier", account.id, { from: account.tier ?? "Prime", to: tier.name, client: data.userId });
+    await notifyUser(db, data.userId, {
+      title: `Compte ${tier.name}`,
+      message: `Le desk a placé votre compte au niveau ${tier.name} : les spreads de ce niveau s'appliquent à vos prochains ordres.`,
+      category: "account",
+      severity: "info",
+      link: "/gestion-compte",
+    });
+    return { tier: tier.name };
+  });
 
 export const adminAdjustBalance = createServerFn({ method: "POST" })
   .middleware([requireUser])
@@ -637,7 +619,10 @@ export const adminGetSettings = createServerFn({ method: "GET" })
   .middleware([requireUser])
   .handler(async ({ context }) => {
     assertAdmin(context);
-    return getPlatformSettings(context.getDb());
+    const settings = await getPlatformSettings(context.getDb());
+    const { configuredVaults } = await import("@/lib/vault.server");
+    const vaults = await configuredVaults().catch(() => new Set());
+    return { ...(settings ?? {}), _vaults: [...vaults] };
   });
 
 export const adminSaveSettings = createServerFn({ method: "POST" })

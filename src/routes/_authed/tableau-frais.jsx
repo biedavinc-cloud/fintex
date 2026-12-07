@@ -1,5 +1,6 @@
 import { t } from "@/i18n/core";
 import { useState } from "react";
+import { LEVERAGE_LABEL, TIERS as TIER_DEFS } from "@/lib/tiers";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ASSET_CLASSES, INSTRUMENTS } from "@/lib/instruments";
 import { MIN_DEPOSIT, MIN_WITHDRAWAL } from "@/lib/psp";
@@ -12,17 +13,21 @@ export const Route = createFileRoute("/_authed/tableau-frais")({
   component: FeesPage,
 });
 
-const TIERS = [
-  { key: "prime", label: "Prime", commission: "$0", monthly: "$0", min: `$${MIN_DEPOSIT}`, leverage: "1:200" },
-  { key: "pro", label: "Pro", commission: "$3.50 / lot", monthly: "$15", min: "$500", leverage: "1:400" },
-  { key: "elite", label: "Elite", commission: "$2.50 / lot", monthly: "$49", min: "$5,000", leverage: "1:400" },
-];
+// Same tiers as the landing page and the deposit form (lib/tiers.js): no commission, no subscription.
+const TIERS = TIER_DEFS.map((tier) => ({
+  key: tier.key,
+  label: tier.name,
+  commission: "$0",
+  monthly: "$0",
+  min: `$${tier.minDeposit.toLocaleString("en-US")}`,
+  leverage: LEVERAGE_LABEL,
+}));
 
 const OTHER_FEES = [
   ["Dépôt", "Gratuit", "Aucun frais, quel que soit le moyen de paiement."],
   ["Retrait", "Gratuit", `Minimum ${MIN_WITHDRAWAL} USD · traitement sous 24 h ouvrées.`],
   ["Inactivité", "Gratuit", "Aucun frais appliqué en l'absence de négociation."],
-  ["Conversion de devise", "0,5 %", "Appliqué uniquement si votre dépôt n'est pas libellé en USD."],
+  ["Conversion de devise", "Gratuit", "Dépôt PayUnit réglé en XAF au taux du jour, sans frais Fintex : le montant en USD est crédité intégralement."],
   ["Financement overnight", "Variable", "Débité ou crédité chaque soir selon la position et l'instrument."],
 ];
 
@@ -48,7 +53,7 @@ function FeesPage() {
           <div key={tier.key} className="border border-[#1F2937] bg-[#111827] px-4 py-3">
             <div className="flex items-center justify-between">
               <p className="font-display text-[14px] font-bold text-[#F9FAFB]">{tier.label}</p>
-              <span className="text-[9.5px] uppercase tracking-[0.12em] text-[#6B7280]">{tier.monthly} / mois</span>
+              <span className="text-[9.5px] uppercase tracking-[0.12em] text-[#6B7280]">sans abonnement</span>
             </div>
             <div className="mt-2 grid grid-cols-2 gap-2">
               <div>

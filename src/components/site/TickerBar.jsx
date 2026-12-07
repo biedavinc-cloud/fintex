@@ -5,7 +5,7 @@ import { INSTRUMENTS, formatPrice, formatChange } from "@/lib/instruments";
 const SYMBOLS = INSTRUMENTS.map((instrument) => instrument.symbol);
 
 export default function TickerBar({ tone = "dark" }) {
-  const prices = useLivePrices(SYMBOLS);
+  const prices = useLivePrices(SYMBOLS, { freshOnly: true });
   const changes = useLiveChanges();
   const [mounted, setMounted] = useState(false);
 
@@ -13,7 +13,12 @@ export default function TickerBar({ tone = "dark" }) {
     setMounted(true);
   }, []);
 
-  const items = useMemo(() => [...INSTRUMENTS, ...INSTRUMENTS], []);
+  // Only instruments that currently have a quote scroll by (no rows of dashes for feeds not yet available).
+  const quoted = mounted ? INSTRUMENTS.filter((instrument) => prices[instrument.symbol] != null) : INSTRUMENTS;
+  const list = quoted.length ? quoted : INSTRUMENTS;
+  const key = list.map((instrument) => instrument.symbol).join(",");
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const items = useMemo(() => [...list, ...list], [key]);
   const dark = tone === "dark";
 
   return (

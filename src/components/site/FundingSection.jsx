@@ -1,20 +1,21 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowDownToLine, ArrowUpFromLine, Clock, ShieldCheck } from "lucide-react";
 import { MethodLogo } from "@/components/site/PaymentLogos";
+import { MIN_DEPOSIT, MIN_WITHDRAWAL } from "@/lib/psp";
 
 const METHODS = [
-  { id: "usdt", name: "USDT · TRC20", note: "Crédité après vérification" },
-  { id: "izichange", name: "iZiChange", note: "Mobile money & cards" },
-  { id: "paypal", name: "PayPal", note: "Instant, USD wallet" },
-  { id: "cards", name: "Visa / Mastercard", note: "Funded same day" },
-  { id: "payunit", name: "PayUnit", note: "Orange Money · MTN" },
-  { id: "bank", name: "Wire transfer", note: "SWIFT · 1–2 business days" },
+  { id: "usdt", name: "USDT · TRC20", note: "Vérifié on-chain, crédit automatique" },
+  { id: "payunit", name: "PayUnit", note: "Orange Money · MTN · carte, crédit automatique" },
+  { id: "paypal", name: "PayPal", note: "Compte PayPal, crédit automatique" },
+  { id: "cards", name: "Visa / Mastercard", note: "Via PayPal ou PayUnit" },
+  { id: "izichange", name: "iZiChange", note: "Achat d'USDT en mobile money" },
+  { id: "bank", name: "Virement bancaire", note: "SWIFT · 1 à 2 jours ouvrés" },
 ];
 
 const FACTS = [
-  { icon: ArrowDownToLine, label: "Dépôt minimum", value: "$10" },
-  { icon: ArrowUpFromLine, label: "Retrait minimum", value: "$10" },
-  { icon: Clock, label: "Withdrawal payout", value: "1 business day" },
+  { icon: ArrowDownToLine, label: "Dépôt minimum", value: `$${MIN_DEPOSIT}` },
+  { icon: ArrowUpFromLine, label: "Retrait minimum", value: `$${MIN_WITHDRAWAL}` },
+  { icon: Clock, label: "Traitement des retraits", value: "Sous 24 h ouvrées" },
 ];
 
 export default function FundingSection() {
@@ -23,14 +24,14 @@ export default function FundingSection() {
       <div className="mx-auto max-w-[1240px] px-5 lg:px-8">
         <div className="grid gap-10 lg:grid-cols-[0.85fr_1.15fr] lg:gap-14">
           <div>
-            <p className="eyebrow">Funding · Withdrawals</p>
+            <p className="eyebrow">Dépôts · Retraits</p>
             <h2 className="mt-3 font-display text-[30px] font-extrabold leading-[1.08] tracking-[-0.03em] text-ink sm:text-[38px]">
               Alimentez votre compte.
               <br />
-              Take it back out.
+              Retirez-les quand vous voulez.
             </h2>
             <p className="mt-4 max-w-[420px] text-[13.5px] leading-relaxed text-ink/55">
-              Crypto, mobile money, PayPal ou virement : choisissez un moyen, envoyez les fonds, le desk crédite votre compte dès que le paiement est vérifié. Les retraits sont traités après validation KYC, sans frais de dépôt.
+              Crypto, mobile money, PayPal ou virement : PayUnit, PayPal et USDT sont crédités automatiquement dès la confirmation du paiement, le virement après vérification par le desk. Les retraits sont traités après validation KYC, sans frais de dépôt.
             </p>
 
             <div className="mt-6 grid gap-2 sm:grid-cols-3">

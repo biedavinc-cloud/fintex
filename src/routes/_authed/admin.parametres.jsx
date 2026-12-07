@@ -7,7 +7,17 @@ import { adminGetSettings, adminSaveSettings, adminTestCrm } from "@/lib/admin-f
 import { PrimaryButton, SelectField, TextAreaField, TextField } from "@/components/app/ui";
 import { bonusLabel, computeBonus } from "@/lib/bonus";
 import { requiredLotsForBonus, wageringLabel } from "@/lib/wagering";
-import { PROVIDERS } from "@/lib/psp";
+import { PROVIDERS, isProviderConfigured } from "@/lib/psp";
+
+// What each deposit method needs before it is shown to clients.
+const SETUP_HINT = {
+  payunit: "Masqué : renseignez le coffre PayUnit (PSP & coffres).",
+  paypal_checkout: "Masqué : renseignez le coffre PayPal (paiement automatique) ou le lien PayPal Checkout ci-dessus.",
+  usdt_trc20: "Masqué : renseignez l'adresse de dépôt USDT ci-dessus.",
+  izichange_usdt: "Masqué : renseignez le coffre iZiChange et l'adresse USDT.",
+  paypal: "Masqué : renseignez l'e-mail PayPal de réception ci-dessus.",
+  bank_transfer: "Masqué : renseignez l'IBAN ou le numéro de compte ci-dessus.",
+};
 
 export const Route = createFileRoute("/_authed/admin/parametres")({
   head: () => ({ meta: [{ title: t("Paramètres & CRM · Back-office Fintex") }] }),
@@ -177,20 +187,30 @@ function SettingsPage() {
           <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-[#6B7280]">Moyens de paiement actifs</p>
           <div className="mt-2 grid gap-1.5 sm:grid-cols-2">
             {PROVIDERS.map((provider) => (
-              <label key={provider.id} className="flex items-center gap-2 text-[11px] text-[#D1D5DB]">
+              <label key={provider.id} className="flex items-start gap-2 text-[11px] text-[#D1D5DB]">
                 <input
                   type="checkbox"
                   checked={!(form.disabled_providers ?? []).includes(provider.id)}
                   onChange={() => toggleProvider(provider.id)}
                   className="h-3.5 w-3.5 accent-[#10B981]"
                 />
-                {provider.label} <span className="text-[#6B7280]">· {provider.tag}</span>
+                <span className="min-w-0">
+                  {provider.label} <span className="text-[#6B7280]">· {provider.tag}</span>
+                  {(() => {
+                    const ready = isProviderConfigured(form, provider.id, new Set(settings?._vaults ?? []));
+                    return (
+                      <span className={`block text-[9.5px] ${ready ? "text-[#10B981]" : "text-[#F59E0B]"}`}>
+                        {ready ? "Prêt · visible par les clients" : SETUP_HINT[provider.id]}
+                      </span>
+                    );
+                  })()}
+                </span>
               </label>
             ))}
           </div>
           <p className="mt-2 text-[9.5px] text-[#4B5563]">
-            Un moyen désactivé disparaît des formulaires de dépôt et de retrait. Les identifiants d'API se gèrent dans
-            les coffres-forts PSP (super admin).
+            Un moyen n'est proposé aux clients que s'il est coché et configuré. PayUnit, PayPal (coffre) et USDT sont
+            crédités automatiquement après confirmation ; le virement et PayPal sans coffre sont validés par le desk.
           </p>
         </section>
 

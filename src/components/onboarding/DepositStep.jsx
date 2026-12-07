@@ -3,6 +3,8 @@ import { toast } from "@/lib/toast";
 import { ArrowRight, Copy, Wallet } from "lucide-react";
 import { createDepositOrder, getFundsSettings, markOrderPaid } from "@/lib/payments-fns";
 import { MIN_DEPOSIT, PROVIDERS, providerLabel } from "@/lib/psp";
+import { TIERS, tierOf, tierRank } from "@/lib/tiers";
+import TierPicker from "@/components/funds/TierPicker";
 import { formatMoney } from "@/lib/instruments";
 import { Badge, GhostButton, PrimaryButton, TextField } from "@/components/app/ui";
 
@@ -16,17 +18,32 @@ export default function DepositStep({ state, onSaved, onNext }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [minDeposit, setMinDeposit] = useState(state.minDeposit ?? MIN_DEPOSIT);
-  const [disabledProviders, setDisabledProviders] = useState(state.disabledProviders ?? []);
-  const providers = PROVIDERS.filter((item) => !disabledProviders.includes(item.id));
+  const [available, setAvailable] = useState(null);
+  const [paypalApi, setPaypalApi] = useState(false);
+  const providers = available ? PROVIDERS.filter((item) => available.includes(item.id)) : [];
+  const currentTier = state.account?.tier ?? "Prime";
+  const [tier, setTier] = useState(() => {
+    try {
+      const wanted = TIERS.find((item) => item.key === window.localStorage.getItem("fx_tier"));
+      return wanted && tierRank(wanted.key) > tierRank(currentTier) ? wanted.key : tierOf(currentTier).key;
+    } catch {
+      return tierOf(currentTier).key;
+    }
+  });
 
   useEffect(() => {
     getFundsSettings()
       .then((settings) => {
         setMinDeposit(settings.min_deposit);
-        setDisabledProviders(settings.disabled_providers ?? []);
+        setAvailable(settings.deposit_providers ?? []);
+        setPaypalApi(Boolean(settings.paypal_api));
       })
-      .catch(() => {});
+      .catch(() => setAvailable([]));
   }, []);
+  useEffect(() => {
+    const min = tierOf(tier).minDeposit;
+    setAmount((value) => String(Math.max(Number(value) || 0, min)));
+  }, [tier]);
 
   useEffect(() => {
     if (providers.length && !providers.some((item) => item.id === provider)) setProvider(providers[0].id);
@@ -41,9 +58,9 @@ export default function DepositStep({ state, onSaved, onNext }) {
     }
     setBusy(true);
     try {
-      const created = await createDepositOrder({ data: { amount: value, provider } });
+      const created = await createDepositOrder({ data: { amount: value, provider, tier } });
       if (created.checkout_url) {
-        toast.success("Redirection vers la page de paiement sécurisée PayUnit…");
+        toast.success("Redirection vers la page de paiement sécurisée…");
         window.location.assign(created.checkout_url);
         return;
       }
@@ -92,7 +109,15 @@ export default function DepositStep({ state, onSaved, onNext }) {
 
       {!order ? (
         <>
-          <div className="mt-5 grid gap-2 sm:grid-cols-2">
+          <div className="mt-5">
+            <TierPicker value={tier} current={currentTier} onChange={(item) => setTier(item.key)} light />
+          </div>
+          {available && !providers.length && (
+            <p className="mt-4 border border-[#F59E0B]/40 bg-[#F59E0B]/10 px-3 py-2 text-[11px] text-[#FCD34D]">
+              Aucun moyen de dépôt n'est disponible pour le moment. Contactez le support.
+            </p>
+          )}
+          <div className="mt-4 grid gap-2 sm:grid-cols-2">
             {providers.map((item) => (
               <button
                 key={item.id}
@@ -141,8 +166,8 @@ export default function DepositStep({ state, onSaved, onNext }) {
           {error && <p className="mt-3 text-[11px] text-[#EF4444]">{error}</p>}
 
           <div className="mt-5 flex flex-wrap items-center gap-3">
-            <PrimaryButton type="button" onClick={create} disabled={busy} className="inline-flex items-center gap-2">
-              {busy ? "Création…" : "Générer les instructions"}
+            <PrimaryButton type="button" onClick={create} disabled={busy || !providers.length} className="inline-flex items-center gap-2">
+              {busy ? "Création…" : provider === "payunit" || (provider === "paypal_checkout" && paypalApi) ? "Payer maintenant" : "Générer les instructions"}
               {!busy && <ArrowRight className="h-3.5 w-3.5" />}
             </PrimaryButton>
             <p className="text-[10px] text-[#6B7280]">Aucun frais de dépôt · crédit en USD.</p>

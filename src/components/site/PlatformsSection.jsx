@@ -5,11 +5,13 @@ import { Button } from "@/components/ui/button";
 import PriceChart from "@/components/terminal/PriceChart";
 import { useLivePrices } from "@/hooks/useLivePrices";
 import { getInstrument } from "@/lib/instruments";
+import { LEVERAGE_LABEL, eurusdSpread } from "@/lib/tiers";
 
+// The platforms Fintex really offers: the web terminal and the same terminal installed as an app (PWA).
 const SURFACES = [
-  { icon: Monitor, name: "MetaTrader 5", tag: "Desktop", detail: "80+ indicators · Expert Advisors" },
   { icon: Globe, name: "Web Trader", tag: "Sans installation", detail: "Tous les types d'ordres dans le navigateur" },
-  { icon: Smartphone, name: "Fintex App", tag: "iOS · Android", detail: "Biometric login · Arabic-first" },
+  { icon: Smartphone, name: "App mobile (PWA)", tag: "iOS · Android", detail: "Plein écran, icône sur l'écran d'accueil" },
+  { icon: Monitor, name: "App ordinateur (PWA)", tag: "Windows · macOS", detail: "Le terminal dans sa propre fenêtre" },
 ];
 
 const SYMBOLS = ["XAU/USD", "EUR/USD", "BTC/USD"];
@@ -30,12 +32,12 @@ export default function PlatformsSection() {
             </h2>
           </div>
           <p className="max-w-[400px] text-[13px] leading-relaxed text-white/50">
-            One login, one balance, one order book. Desktop depth, browser speed, mobile alerts.
+            Un seul accès, un seul solde, les mêmes ordres : sur le web, sur mobile et sur ordinateur.
           </p>
         </div>
 
         <div className="mt-8 grid gap-4 lg:grid-cols-[0.82fr_1.18fr]">
-          <div className="flex flex-col gap-2.5">
+          <div className="flex min-w-0 flex-col gap-2.5">
             {SURFACES.map((surface) => (
               <div
                 key={surface.name}
@@ -56,10 +58,10 @@ export default function PlatformsSection() {
 
             <div className="mt-1 grid grid-cols-2 gap-2">
               {[
-                ["0.8 pip", "Spread dès"],
-                ["1:400", "Levier max"],
-                ["40 ms", "Median execution"],
-                ["$0", "Commission Prime"],
+                [`${eurusdSpread("elite").toFixed(1)} pip`, "Spread dès"],
+                [LEVERAGE_LABEL, "Levier max"],
+                ["24/7", "CFD crypto"],
+                ["$0", "Commission"],
               ].map(([value, label]) => (
                 <div key={label} className="rounded-lg border border-white/10 bg-card/[0.02] px-3 py-2">
                   <p className="tnum text-[15px] font-semibold text-white">{value}</p>
@@ -76,7 +78,7 @@ export default function PlatformsSection() {
             </Button>
           </div>
 
-          <div>
+          <div className="min-w-0">
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
               <span className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-white/45">
                 <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />

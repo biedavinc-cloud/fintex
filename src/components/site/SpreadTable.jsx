@@ -1,21 +1,21 @@
 import { useState } from "react";
+import { getInstrument } from "@/lib/instruments";
+import { TIERS as TIER_DEFS } from "@/lib/tiers";
 
-const TIERS = [
-  { key: "prime", label: "Prime", min: "$100+" },
-  { key: "pro", label: "Pro", min: "$1,000+" },
-  { key: "elite", label: "Elite", min: "$10,000+" },
-];
+// Tiers and spreads come from the same definitions as the trading engine (lib/tiers.js, lib/instruments.js),
+// so the landing page shows exactly the spreads applied to orders.
+const TIERS = TIER_DEFS.map((tier) => ({ key: tier.key, label: tier.name, min: `$${tier.minDeposit.toLocaleString("en-US")}+` }));
 
-const ROWS = [
-  { tag: "FX MAJOR", symbol: "EUR/USD", unit: "pips", prime: 1.2, pro: 1.0, elite: 0.8 },
-  { tag: "FX MAJOR", symbol: "GBP/USD", unit: "pips", prime: 1.6, pro: 1.4, elite: 1.1 },
-  { tag: "FX MAJOR", symbol: "USD/JPY", unit: "pips", prime: 1.8, pro: 1.5, elite: 1.2 },
-  { tag: "METAL", symbol: "XAU/USD", note: "· Gold", unit: "pips", prime: 3.0, pro: 2.6, elite: 2.2 },
-  { tag: "INDEX", symbol: "US500", note: "· S&P", unit: "pts", prime: 0.6, pro: 0.5, elite: 0.4 },
-  { tag: "ENERGY", symbol: "USOIL", note: "· WTI", unit: "USD", prime: 0.05, pro: 0.04, elite: 0.03 },
-  { tag: "INDEX", symbol: "NAS100", note: "· NASDAQ", unit: "pts", prime: 1.8, pro: 1.5, elite: 1.2 },
-  { tag: "METAL", symbol: "XAG/USD", note: "· Silver", unit: "pips", prime: 2.6, pro: 2.3, elite: 2.0 },
-];
+const ROWS = ["EUR/USD", "GBP/USD", "USD/JPY", "XAU/USD", "US500.c", "USOIL.c", "US100.c", "XAG/USD"]
+  .map((symbol) => getInstrument(symbol))
+  .filter(Boolean)
+  .map((instrument) => ({
+    tag: instrument.tag,
+    symbol: instrument.symbol.replace(/\.c$/, ""),
+    note: instrument.name,
+    unit: instrument.assetClass === "Indices" ? "pts" : "pips",
+    ...instrument.spreads,
+  }));
 
 export default function SpreadTable() {
   const [tier, setTier] = useState("prime");
@@ -55,11 +55,11 @@ export default function SpreadTable() {
               <div key={row.symbol} className="bg-card px-5 py-5">
                 <p className="text-[9.5px] font-semibold uppercase tracking-[0.18em] text-ink/35">{row.tag}</p>
                 <p className="mt-2 font-display text-[15px] font-bold text-ink">
-                  {row.symbol} {row.note && <span className="font-medium text-ink/40">{row.note}</span>}
+                  {row.symbol} {row.note && <span className="font-medium text-ink/40">· {row.note}</span>}
                 </p>
                 <p className="tnum mt-2 flex items-baseline gap-1">
                   <span className="font-display text-[26px] font-extrabold leading-none tracking-tight text-ink">
-                    {row[tier]}
+                    {Number(row[tier]).toFixed(1)}
                   </span>
                   <span className="text-[11px] font-medium text-ink/40">{row.unit}</span>
                 </p>

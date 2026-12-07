@@ -32,12 +32,15 @@ export function useMarketQuotes() {
 // Mid prices by symbol, for components that only need a number. An instrument without a quote yet is null
 // (shown as "—"): no reference or simulated price is ever displayed as a market price.
 // With { liveOnly: true }, only symbols whose market is open are returned (for anything that acts on a price).
-export function useLivePrices(symbols, { liveOnly = false } = {}) {
+export function useLivePrices(symbols, { liveOnly = false, freshOnly = false } = {}) {
   const { quotes } = useMarketQuotes();
   return symbols.reduce((acc, symbol) => {
     const quote = quotes[symbol];
     if (liveOnly) {
       if (quote?.market_open) acc[symbol] = quote.mid;
+    } else if (freshOnly) {
+      // A quote is shown when it is live, or when its market is closed (last price); a stale feed is hidden.
+      acc[symbol] = quote && (quote.tradable || quote.market_open === false) ? quote.mid : null;
     } else {
       acc[symbol] = quote?.mid ?? null;
     }

@@ -8,7 +8,7 @@ export const PROVIDERS = [
     id: "paypal_checkout",
     label: "Carte bancaire",
     tag: "PayPal Checkout · Visa, Mastercard",
-    note: "Paiement sécurisé par carte sur le lien PayPal Checkout du desk, puis déclaration de la référence.",
+    note: "Paiement sécurisé PayPal (compte PayPal ou carte bancaire). Crédit automatique dès confirmation.",
   },
   {
     id: "izichange_usdt",
@@ -20,7 +20,7 @@ export const PROVIDERS = [
     id: "usdt_trc20",
     label: "USDT (TRC20)",
     tag: "Réseau TRC20",
-    note: "Envoyez le montant exact en USDT sur l'adresse du desk, réseau TRC20 uniquement.",
+    note: "Envoyez le montant exact en USDT (réseau TRC20), puis collez le hash : vérification on-chain et crédit automatique.",
   },
   {
     id: "payunit",
@@ -47,6 +47,30 @@ export function isProviderEnabled(settings, id) {
   const disabled = Array.isArray(settings?.disabled_providers) ? settings.disabled_providers : [];
   return !disabled.includes(id);
 }
+
+// A deposit method is offered only when the desk switched it on AND it can actually be paid: settlement
+// details filled in (Paramètres) or PSP credentials stored (coffres-forts). `vaults` = configuredVaults().
+export function isProviderConfigured(settings = {}, id, vaults = new Set()) {
+  switch (id) {
+    case "payunit":
+      return vaults.has("payunit");
+    case "paypal_checkout":
+      return vaults.has("paypal") || Boolean(settings.paypal_checkout_link);
+    case "usdt_trc20":
+      return Boolean(settings.usdt_address);
+    case "izichange_usdt":
+      return vaults.has("izichange") && Boolean(settings.usdt_address);
+    case "paypal":
+      return Boolean(settings.paypal_email);
+    case "bank_transfer":
+      return Boolean(settings.bank_iban || settings.bank_account_number);
+    default:
+      return false;
+  }
+}
+
+export const isProviderAvailable = (settings, id, vaults) =>
+  isProviderEnabled(settings, id) && isProviderConfigured(settings ?? {}, id, vaults);
 
 export const providerLabel = (id) => PROVIDERS.find((provider) => provider.id === id)?.label ?? id;
 

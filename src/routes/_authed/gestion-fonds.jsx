@@ -14,6 +14,8 @@ import {
   markOrderPaid,
 } from "@/lib/payments-fns";
 import { MIN_DEPOSIT, MIN_WITHDRAWAL, PROVIDERS, WITHDRAWAL_PROVIDERS, providerLabel } from "@/lib/psp";
+import { TIERS, tierOf, tierRank } from "@/lib/tiers";
+import TierPicker from "@/components/funds/TierPicker";
 import { bonusLabel } from "@/lib/bonus";
 import { bonusState, wageringLabel } from "@/lib/wagering";
 import { useTradingState } from "@/hooks/useTradingState";
@@ -69,7 +71,23 @@ function FundsPage() {
   }, []);
 
   const disabled = limits.disabled_providers ?? [];
-  const depositProviders = PROVIDERS.filter((item) => !disabled.includes(item.id));
+  const depositProviders = limits.deposit_providers
+    ? PROVIDERS.filter((item) => limits.deposit_providers.includes(item.id))
+    : [];
+  const currentTier = account?.tier ?? "Prime";
+  const [tier, setTier] = useState(null);
+  useEffect(() => {
+    if (tier || !account) return;
+    let wanted = null;
+    try {
+      wanted = window.localStorage.getItem("fx_tier");
+    } catch {
+      wanted = null;
+    }
+    const pick = TIERS.find((item) => item.key === wanted);
+    setTier(pick && tierRank(pick.key) > tierRank(currentTier) ? pick.key : tierOf(currentTier).key);
+    if (pick && tierRank(pick.key) > tierRank(currentTier)) setAmount((value) => String(Math.max(Number(value) || 0, pick.minDeposit)));
+  }, [account, tier, currentTier]);
   const withdrawalProviders = PROVIDERS.filter((item) => WITHDRAWAL_PROVIDERS.includes(item.id) && !disabled.includes(item.id));
 
   useEffect(() => {
@@ -91,14 +109,20 @@ function FundsPage() {
 
   // Back from the PayUnit checkout: confirm the payment with PayUnit right away.
   useEffect(() => {
-    const orderId = new URLSearchParams(window.location.search).get("payunit");
+    const search = new URLSearchParams(window.location.search);
+    const orderId = search.get("payunit") || search.get("paypal");
     if (!orderId) return;
+    if (search.get("cancel")) {
+      window.history.replaceState(null, "", window.location.pathname);
+      toast.message("Paiement annulé : vous pouvez réessayer à tout moment depuis « Mes demandes ».");
+      return;
+    }
     window.history.replaceState(null, "", window.location.pathname);
     checkMyPayunitOrder({ data: { orderId } })
       .then((result) => {
         if (result.status === "completed") toast.success("Paiement confirmé : votre compte est crédité.");
-        else if (result.status === "cancelled") toast.error("Le paiement PayUnit a échoué ou a été annulé.");
-        else toast.message("Paiement en cours de confirmation par PayUnit. Votre compte sera crédité automatiquement.");
+        else if (result.status === "cancelled") toast.error("Le paiement a échoué ou a été annulé.");
+        else toast.message("Paiement en cours de confirmation. Votre compte sera crédité automatiquement.");
         return refreshAll();
       })
       .catch((err) => toast.error(err?.message || "Vérification impossible"));
@@ -114,9 +138,9 @@ function FundsPage() {
     }
     setBusy("deposit");
     try {
-      const order = await createDepositOrder({ data: { amount: value, provider } });
+      const order = await createDepositOrder({ data: { amount: value, provider, tier: tier ?? undefined } });
       if (order.checkout_url) {
-        toast.success("Redirection vers la page de paiement sécurisée PayUnit…");
+        toast.success("Redirection vers la page de paiement sécurisée…");
         window.location.assign(order.checkout_url);
         return;
       }
@@ -138,11 +162,12 @@ function FundsPage() {
     }
     setBusy("declare");
     try {
-      await markOrderPaid({ data: { orderId: created.id, externalRef: externalRef.trim() } });
+      const result = await markOrderPaid({ data: { orderId: created.id, externalRef: externalRef.trim() } });
       setExternalRef("");
       setCreated(null);
       await refreshAll();
-      toast.success("Paiement déclaré · validation du desk en cours");
+      if (result?.status === "completed") toast.success("Transaction confirmée sur la blockchain : votre compte est crédité.");
+      else toast.success("Paiement déclaré · validation du desk en cours");
     } catch (err) {
       setError(err?.message || "Déclaration impossible");
     } finally {
@@ -200,7 +225,7 @@ function FundsPage() {
       <PageHeader
         eyebrow="Trésorerie"
         title="Dépôts & retraits"
-        subtitle={`Dépôt minimum ${limits.min_deposit} USD · retrait minimum ${limits.min_withdrawal} USD · chaque opération est validée par le desk.`}
+        subtitle={`Dépôt minimum ${limits.min_deposit} USD · retrait minimum ${limits.min_withdrawal} USD · PayUnit, PayPal et USDT crédités automatiquement.`}
         actions={
           <Link
             to="/historique-transactions"
@@ -261,8 +286,21 @@ function FundsPage() {
       )}
 
       <div className="mt-3 grid gap-3 lg:grid-cols-2">
-        <Panel title="Déposer des fonds" subtitle="Carte bancaire, USDT, PayUnit, PayPal ou virement">
+        <Panel title="Déposer des fonds" subtitle="Choisissez votre type de compte et votre moyen de paiement">
           <div className="space-y-3">
+            <TierPicker
+              value={tier}
+              current={currentTier}
+              onChange={(item) => {
+                setTier(item.key);
+                setAmount((value) => String(Math.max(Number(value) || 0, item.minDeposit)));
+              }}
+            />
+            {!depositProviders.length && (
+              <p className="border border-[#F59E0B]/40 bg-[#F59E0B]/10 px-3 py-2 text-[11px] text-[#FCD34D]">
+                Aucun moyen de dépôt n'est disponible pour le moment. Contactez le support.
+              </p>
+            )}
             <div className="grid grid-cols-2 gap-1.5">
               {depositProviders.map((item) => (
                 <button
@@ -302,11 +340,15 @@ function FundsPage() {
                 </button>
               ))}
             </div>
-            <PrimaryButton className="w-full" disabled={busy === "deposit" || !kycStarted} onClick={createDeposit}>
-              {busy === "deposit" ? "Génération…" : "Générer les instructions"}
+            <PrimaryButton className="w-full" disabled={busy === "deposit" || !kycStarted || !depositProviders.length} onClick={createDeposit}>
+              {busy === "deposit" ? "Génération…" : provider === "payunit" || (provider === "paypal_checkout" && limits.paypal_api) ? "Payer maintenant" : "Générer les instructions"}
             </PrimaryButton>
             <p className="text-[10px] leading-relaxed text-[#6B7280]">
-              Montant converti et crédité en USD sur votre compte réel dès validation par le desk conformité.
+              {provider === "payunit" || (provider === "paypal_checkout" && limits.paypal_api)
+                ? "Paiement sur la page sécurisée du prestataire : votre compte est crédité automatiquement dès la confirmation."
+                : provider === "usdt_trc20"
+                  ? "Après l'envoi, collez le hash de la transaction : il est vérifié sur la blockchain et votre compte est crédité automatiquement."
+                  : "Montant crédité en USD sur votre compte réel dès vérification de la réception par le desk."}
             </p>
           </div>
         </Panel>

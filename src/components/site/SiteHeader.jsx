@@ -79,7 +79,9 @@ export default function SiteHeader() {
 
         <div className="flex items-center gap-2">
           <LanguageSwitch className="hidden sm:inline-flex" tone="light" />
-          <ThemeToggle />
+          <span className="hidden min-[400px]:inline-flex">
+            <ThemeToggle />
+          </span>
           {user ? (
             <>
               <Link

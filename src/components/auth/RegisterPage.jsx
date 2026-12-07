@@ -1,5 +1,5 @@
 import { Lock, Mail, UserPlus } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AuthLayout } from "@/components/auth/AuthLayout";
 import { AuthError, AuthLink, SubmitButton, errorMessage } from "@/components/auth/parts";
 import { VerifyCodeForm } from "@/components/auth/VerifyCodeForm";
@@ -14,6 +14,17 @@ import { COUNTRIES } from "@/lib/countries";
  * before the first sign-in; otherwise the visitor is signed in right away.
  */
 export function RegisterPage() {
+  // Tier chosen on the landing page (?tier=pro): pre-selected later on the deposit form.
+  useEffect(() => {
+    const tier = new URLSearchParams(window.location.search).get("tier");
+    if (["prime", "pro", "elite"].includes(tier)) {
+      try {
+        window.localStorage.setItem("fx_tier", tier);
+      } catch {
+        // Storage unavailable.
+      }
+    }
+  }, []);
   const requestedReturn = safeReturnTo();
   const returnTo = requestedReturn && requestedReturn !== "/" ? requestedReturn : "/onboarding";
   const [fullName, setFullName] = useState("");

@@ -70,10 +70,10 @@ export default function SiteFooter() {
 
         <div className="mt-8 space-y-4 text-[11.5px] leading-relaxed text-white/40">
           <p>
-            <span className="font-semibold text-white/60">Risk warning:</span> Avertissement sur les risques : les CFD et produits à effet de levier comportent un risque élevé et ne conviennent pas à tous les investisseurs. Vous pouvez perdre davantage que votre mise initiale. Les performances passées ne préjugent pas des résultats futurs. Assurez-vous de bien comprendre les risques encourus.
+            <span className="font-semibold text-white/60">Avertissement sur les risques :</span> les CFD et produits à effet de levier comportent un risque élevé et ne conviennent pas à tous les investisseurs. Vous pouvez perdre davantage que votre mise initiale. Les performances passées ne préjugent pas des résultats futurs. Assurez-vous de bien comprendre les risques encourus.
           </p>
           <p>
-            Fintex Capital Financial Markets LLC est agréée et régulée aux Émirats arabes unis en tant que courtier de catégorie 1, licence n° 20200000258. Les fonds des clients sont conservés sur des comptes ségrégués auprès de banques de premier rang. Cotations : Binance (crypto) et Twelve Data (Forex, métaux, indices, énergies).
+            Fintex Capital Financial Markets LLC est agréée et régulée aux Émirats arabes unis en tant que courtier de catégorie 1, licence n° 20200000258. Les fonds des clients sont conservés sur des comptes ségrégués auprès de banques de premier rang. Cotations : Kraken et Binance (Forex majeur, crypto), Twelve Data (métaux, indices, énergies).
           </p>
         </div>
 

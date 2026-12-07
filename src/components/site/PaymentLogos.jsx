@@ -31,20 +31,16 @@ export function MethodLogo({ id, className = "" }) {
 
   if (id === "payunit") {
     return (
-      <span className={`inline-flex items-center gap-1 rounded-[4px] bg-[#0B3B6F] px-1.5 py-0.5 ${className}`}>
-        <span className="grid h-4 w-4 place-items-center rounded-[3px] bg-[#38BDF8] text-[8px] font-black text-[#04233F]">
-          P
-        </span>
-        <span className="text-[10.5px] font-bold tracking-tight text-white">PayUnit</span>
+      <span className={`grid h-7 w-7 place-items-center rounded-[6px] bg-[#0B3B6F] ${className}`} aria-label="PayUnit">
+        <span className="text-[13px] font-black text-[#38BDF8]">P</span>
       </span>
     );
   }
 
   if (id === "izichange") {
     return (
-      <span className={`inline-flex items-baseline gap-0.5 ${className}`}>
+      <span className={`inline-flex items-baseline ${className}`} aria-label="iZiChange">
         <span className="font-display text-[15px] font-extrabold tracking-tight text-[#0F9D58]">iZi</span>
-        <span className="font-display text-[15px] font-extrabold tracking-tight text-[#0B1B33]">Change</span>
       </span>
     );
   }

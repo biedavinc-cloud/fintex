@@ -39,6 +39,11 @@ function OnboardingPage() {
     deposit: state.funded,
     questionnaire: Boolean(state.profile?.questionnaire_completed),
   };
+  // Steps submitted but still waiting for the desk (shown as "pending", not as done).
+  const pending = {
+    kyc: state.profile?.kyc_status === "pending",
+    deposit: state.funded && !(state.depositTotal > 0),
+  };
 
   const go = async (next) => {
     const fresh = await reload();
@@ -48,7 +53,7 @@ function OnboardingPage() {
 
   if (step === "complete") {
     return (
-      <OnboardingShell step="questionnaire" completed={{ ...completed, questionnaire: true }} onSelect={setStep}>
+      <OnboardingShell step="questionnaire" completed={{ ...completed, questionnaire: true }} pending={pending} onSelect={setStep}>
         <div className="max-w-[620px]">
           <span className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-[#10B981]/15">
             <CheckCircle2 className="h-5 w-5 text-[#10B981]" />
@@ -93,7 +98,7 @@ function OnboardingPage() {
   }
 
   return (
-    <OnboardingShell step={step} completed={completed} onSelect={setStep}>
+    <OnboardingShell step={step} completed={completed} pending={pending} onSelect={setStep}>
       {step === "profile" && <ProfileStep state={state} onSaved={() => go("kyc")} />}
       {step === "kyc" && <KycStep state={state} onSaved={() => go("kyc")} onNext={() => go("deposit")} />}
       {step === "deposit" && <DepositStep state={state} onSaved={reload} onNext={() => go("questionnaire")} />}

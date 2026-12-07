@@ -2,7 +2,7 @@
 const CLIENT_FIELDS = [
   "id", "type", "amount", "credited_amount", "provider", "status", "reference", "external_ref", "destination",
   "admin_note", "created_date", "declared_at", "approved_at", "paid_at", "reviewed_at", "payout_ref", "instructions",
-  "checkout_url", "amount_xaf", "psp_status",
+  "checkout_url", "amount_xaf", "psp_status", "payout_details",
 ];
 export const clientOrderView = (order) => Object.fromEntries(CLIENT_FIELDS.filter((key) => key in order).map((key) => [key, order[key]]));
 

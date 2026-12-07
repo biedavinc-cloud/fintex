@@ -2,7 +2,7 @@ import { useState } from "react";
 import { toast } from "@/lib/toast";
 import { ArrowRight } from "lucide-react";
 import { saveClientProfile } from "@/lib/onboarding-fns";
-import { COUNTRIES } from "@/lib/countries";
+import { COUNTRIES, countryFromPhone } from "@/lib/countries";
 import { PrimaryButton, SelectField, TextField } from "@/components/app/ui";
 
 const EMPLOYMENT = ["Salarié", "Indépendant", "Dirigeant", "Étudiant", "Retraité", "Sans emploi"];
@@ -15,8 +15,8 @@ export default function ProfileStep({ state, onSaved }) {
   const [form, setForm] = useState({
     full_name: profile.full_name || state.user?.full_name || "",
     date_of_birth: profile.date_of_birth || "",
-    nationality: profile.nationality || profile.country || state.user?.country || COUNTRIES[0],
-    country: profile.country || state.user?.country || COUNTRIES[0],
+    nationality: profile.nationality || profile.country || state.user?.country || countryFromPhone(profile.phone || state.user?.phone),
+    country: profile.country || state.user?.country || countryFromPhone(profile.phone || state.user?.phone),
     city: profile.city || "",
     address: profile.address || "",
     postal_code: profile.postal_code || "",
@@ -35,6 +35,10 @@ export default function ProfileStep({ state, onSaved }) {
   const submit = async (event) => {
     event.preventDefault();
     setError("");
+    if (!form.country || !form.nationality) {
+      setError("Choisissez votre pays de résidence et votre nationalité.");
+      return;
+    }
     setBusy(true);
     try {
       await saveClientProfile({ data: form });
@@ -63,18 +67,20 @@ export default function ProfileStep({ state, onSaved }) {
       <div className="mt-6 grid gap-3 sm:grid-cols-2">
         <TextField label="Nom complet" value={form.full_name} onChange={set("full_name")} placeholder="Nom et prénom" required />
         <TextField label="Date de naissance" type="date" value={form.date_of_birth} onChange={set("date_of_birth")} required />
-        <SelectField label="Pays de résidence" value={form.country} onChange={set("country")}>
+        <SelectField label="Pays de résidence" value={form.country} onChange={set("country")} required>
+          <option value="">Choisir</option>
           {COUNTRIES.map((country) => (
             <option key={country} value={country}>{country}</option>
           ))}
         </SelectField>
-        <SelectField label="Nationalité" value={form.nationality} onChange={set("nationality")}>
+        <SelectField label="Nationalité" value={form.nationality} onChange={set("nationality")} required>
+          <option value="">Choisir</option>
           {COUNTRIES.map((country) => (
             <option key={country} value={country}>{country}</option>
           ))}
         </SelectField>
-        <TextField label="Téléphone" value={form.phone} onChange={set("phone")} placeholder="+971 50 000 0000" required />
-        <TextField label="Ville" value={form.city} onChange={set("city")} placeholder="Limassol" />
+        <TextField label="Téléphone" value={form.phone} onChange={set("phone")} placeholder="+237 6XX XX XX XX" required />
+        <TextField label="Ville" value={form.city} onChange={set("city")} placeholder="Douala" />
         <TextField label="Adresse" value={form.address} onChange={set("address")} placeholder="Rue, immeuble, appartement" className="sm:col-span-2" />
         <TextField label="Code postal" value={form.postal_code} onChange={set("postal_code")} placeholder="00000" />
         <TextField label="Profession" value={form.occupation} onChange={set("occupation")} placeholder="Ingénieur, commerçant…" />

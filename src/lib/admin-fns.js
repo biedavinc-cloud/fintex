@@ -10,6 +10,7 @@ import { audit, query } from "@/lib/db.server";
 import { checkTronDeposit, creditDeposit, formatUsd, updateOrderTransaction } from "@/lib/deposits.server";
 import { tierOf } from "@/lib/tiers";
 import { providerLabel } from "@/lib/psp";
+import { holderMatches } from "@/lib/payouts";
 
 
 const asList = (result) => (Array.isArray(result) ? result : result?.items ?? []);
@@ -472,6 +473,15 @@ export const adminPaymentContext = createServerFn({ method: "GET" })
         label: "Même moyen que les dépôts",
       });
       checks.push({ key: "margin", ok: usedMargin === 0, label: "Aucune marge mobilisée" });
+      const holder = order.payout_details?.holder;
+      if (holder) {
+        checks.push({ key: "holder", ok: holderMatches(holder, profile?.full_name), label: "Titulaire du compte = nom vérifié (KYC)" });
+      }
+      checks.push({
+        key: "payout",
+        ok: Boolean(order.payout_details || order.destination),
+        label: "Coordonnées de réception renseignées",
+      });
     }
     return {
       order,

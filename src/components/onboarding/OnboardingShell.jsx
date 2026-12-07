@@ -1,4 +1,4 @@
-import { Check, ShieldCheck } from "lucide-react";
+import { Check, Clock, ShieldCheck } from "lucide-react";
 import FintexLogo from "@/components/brand/FintexLogo";
 
 export const ONBOARDING_STEPS = [
@@ -12,7 +12,7 @@ function Brand() {
   return <FintexLogo dark size={34} to="/tableau-bord" />;
 }
 
-export default function OnboardingShell({ step, completed, onSelect, children }) {
+export default function OnboardingShell({ step, completed, pending = {}, onSelect, children }) {
   const currentIndex = ONBOARDING_STEPS.findIndex((item) => item.key === step);
 
   return (
@@ -24,9 +24,10 @@ export default function OnboardingShell({ step, completed, onSelect, children })
 
           <ol className="mt-7 space-y-1">
             {ONBOARDING_STEPS.map((item, index) => {
-              const done = completed[item.key];
+              const waiting = Boolean(completed[item.key] && pending[item.key]);
+              const done = completed[item.key] && !waiting;
               const active = item.key === step;
-              const reachable = active || done;
+              const reachable = active || done || waiting;
               return (
                 <li key={item.key}>
                   <button
@@ -41,18 +42,22 @@ export default function OnboardingShell({ step, completed, onSelect, children })
                       className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border text-[10px] font-bold ${
                         done
                           ? "border-[#10B981] bg-[#10B981] text-[#06241A]"
-                          : active
+                          : waiting
+                            ? "border-[#F59E0B] text-[#F59E0B]"
+                            : active
                             ? "border-[#10B981] text-[#10B981]"
                             : "border-[#374151] text-[#6B7280]"
                       }`}
                     >
-                      {done ? <Check className="h-3 w-3" /> : index + 1}
+                      {done ? <Check className="h-3 w-3" /> : waiting ? <Clock className="h-3 w-3" /> : index + 1}
                     </span>
                     <span className="min-w-0">
                       <span className={`block text-[12px] font-semibold ${active ? "text-[#F9FAFB]" : "text-[#9CA3AF]"}`}>
                         {item.label}
                       </span>
-                      <span className="block text-[9.5px] uppercase tracking-[0.12em] text-[#4B5563]">{item.hint}</span>
+                      <span className={`block text-[9.5px] uppercase tracking-[0.12em] ${waiting ? "text-[#F59E0B]" : "text-[#4B5563]"}`}>
+                        {waiting ? (item.key === "kyc" ? "En revue par le desk" : "Dépôt en cours") : item.hint}
+                      </span>
                     </span>
                   </button>
                 </li>

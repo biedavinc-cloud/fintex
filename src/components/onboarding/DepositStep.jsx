@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { toast } from "@/lib/toast";
 import { ArrowRight, Copy, Wallet } from "lucide-react";
 import { createDepositOrder, getFundsSettings, markOrderPaid } from "@/lib/payments-fns";
-import { MIN_DEPOSIT, PROVIDERS, providerLabel } from "@/lib/psp";
+import { MIN_DEPOSIT, PROVIDERS, declarationCopy, isTronHash, providerLabel } from "@/lib/psp";
+import { replaceOnPaste, stripInvisible } from "@/lib/payouts";
 import { TIERS, tierOf, tierRank } from "@/lib/tiers";
 import TierPicker from "@/components/funds/TierPicker";
 import { formatMoney } from "@/lib/instruments";
@@ -80,12 +81,19 @@ export default function DepositStep({ state, onSaved, onNext }) {
       setError("Indiquez la référence de votre transaction (hash ou identifiant PSP).");
       return;
     }
+    if (["usdt_trc20", "izichange_usdt"].includes(order.provider) && !isTronHash(externalRef)) {
+      setError("Le hash d'une transaction TRON compte 64 caractères (chiffres et lettres a à f).");
+      return;
+    }
     setBusy(true);
     try {
       const updated = await markOrderPaid({ data: { orderId: order.id, externalRef: externalRef.trim() } });
       setOrder({ ...order, ...updated });
       await onSaved();
-      toast.success("Paiement déclaré, validation par le desk en cours");
+      if (updated?.status === "completed") toast.success("Transaction confirmée sur la blockchain : votre compte est crédité.");
+      else if (["usdt_trc20", "izichange_usdt"].includes(order.provider)) {
+        toast.message("Paiement déclaré : la transaction est vérifiée sur la blockchain, votre compte sera crédité dès sa confirmation.");
+      } else toast.success("Paiement déclaré, validation par le desk en cours");
     } catch (err) {
       setError(err?.message || "Déclaration impossible");
     } finally {
@@ -103,8 +111,8 @@ export default function DepositStep({ state, onSaved, onNext }) {
       <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#10B981]">Étape 3 · Dépôt</p>
       <h1 className="mt-2 font-display text-[26px] font-bold leading-tight text-[#F9FAFB]">Alimentez votre compte</h1>
       <p className="mt-2 max-w-[600px] text-[12px] leading-relaxed text-[#9CA3AF]">
-        Dépôt minimum {minDeposit} USD. Choisissez votre moyen de paiement, envoyez les fonds puis déclarez la
-        transaction : le desk crédite votre compte après vérification.
+        Dépôt minimum {minDeposit} USD. Choisissez votre type de compte et votre moyen de paiement : PayUnit, PayPal et
+        USDT sont crédités automatiquement dès la confirmation du paiement, le virement après vérification du desk.
       </p>
 
       {!order ? (
@@ -208,15 +216,15 @@ export default function DepositStep({ state, onSaved, onNext }) {
               <Wallet className="h-3 w-3" /> Déclarer mon paiement
             </p>
             <p className="mt-1.5 text-[10.5px] leading-relaxed text-[#9CA3AF]">
-              Une fois le transfert effectué, collez la référence (hash USDT, identifiant PayUnit ou PayPal) pour
-              accélérer la validation.
+              {declarationCopy(order.provider).help}
             </p>
             <div className="mt-2.5">
               <TextField
-                label="Référence de la transaction"
+                label={declarationCopy(order.provider).label}
                 value={externalRef}
-                onChange={(event) => setExternalRef(event.target.value)}
-                placeholder="0x… / PP-… / PU-…"
+                onChange={(event) => setExternalRef(stripInvisible(event.target.value, { compact: declarationCopy(order.provider).compact }))}
+                onPaste={replaceOnPaste(setExternalRef, { compact: declarationCopy(order.provider).compact, valid: isTronHash })}
+                placeholder={declarationCopy(order.provider).placeholder}
               />
             </div>
             {error && <p className="mt-2 text-[11px] text-[#EF4444]">{error}</p>}

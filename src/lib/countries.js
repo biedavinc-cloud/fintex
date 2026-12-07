@@ -61,3 +61,17 @@ export const COUNTRIES = [
   "Nouvelle-Zélande",
   "Autre",
 ];
+// Country of residence suggested from the phone number's international prefix (only for countries in the list).
+const DIAL_CODES = {
+  "+237": "Cameroun", "+225": "Côte d'Ivoire", "+221": "Sénégal", "+33": "France", "+32": "Belgique", "+41": "Suisse",
+  "+212": "Maroc", "+44": "Royaume-Uni", "+1": "États-Unis", "+971": "Émirats arabes unis", "+966": "Arabie saoudite",
+  "+974": "Qatar",
+};
+export function countryFromPhone(phone) {
+  const digits = String(phone ?? "").replace(/[\s.-]/g, "");
+  const code = Object.keys(DIAL_CODES)
+    .sort((a, b) => b.length - a.length)
+    .find((prefix) => digits.startsWith(prefix));
+  const country = code ? DIAL_CODES[code] : "";
+  return COUNTRIES.includes(country) ? country : "";
+}

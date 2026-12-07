@@ -13,9 +13,11 @@ import {
   listMyOrders,
   markOrderPaid,
 } from "@/lib/payments-fns";
-import { MIN_DEPOSIT, MIN_WITHDRAWAL, PROVIDERS, WITHDRAWAL_PROVIDERS, providerLabel } from "@/lib/psp";
+import { MIN_DEPOSIT, MIN_WITHDRAWAL, PROVIDERS, WITHDRAWAL_PROVIDERS, declarationCopy, isTronHash, providerLabel } from "@/lib/psp";
 import { TIERS, tierOf, tierRank } from "@/lib/tiers";
 import TierPicker from "@/components/funds/TierPicker";
+import PayoutDetailsForm from "@/components/funds/PayoutDetailsForm";
+import { PAYOUT_METHODS, replaceOnPaste, stripInvisible, validatePayout } from "@/lib/payouts";
 import { bonusLabel } from "@/lib/bonus";
 import { bonusState, wageringLabel } from "@/lib/wagering";
 import { useTradingState } from "@/hooks/useTradingState";
@@ -46,7 +48,7 @@ function FundsPage() {
   const [created, setCreated] = useState(null);
   const [externalRef, setExternalRef] = useState("");
   const [withdrawAmount, setWithdrawAmount] = useState("100");
-  const [destination, setDestination] = useState("");
+  const [payoutDetails, setPayoutDetails] = useState({});
   const [busy, setBusy] = useState(null);
   const [error, setError] = useState("");
   const [limits, setLimits] = useState({
@@ -160,6 +162,10 @@ function FundsPage() {
       setError("Indiquez la référence de votre transaction.");
       return;
     }
+    if (["usdt_trc20", "izichange_usdt"].includes(created.provider) && !isTronHash(externalRef)) {
+      setError("Le hash d'une transaction TRON compte 64 caractères (chiffres et lettres a à f).");
+      return;
+    }
     setBusy("declare");
     try {
       const result = await markOrderPaid({ data: { orderId: created.id, externalRef: externalRef.trim() } });
@@ -167,13 +173,26 @@ function FundsPage() {
       setCreated(null);
       await refreshAll();
       if (result?.status === "completed") toast.success("Transaction confirmée sur la blockchain : votre compte est crédité.");
-      else toast.success("Paiement déclaré · validation du desk en cours");
+      else if (["usdt_trc20", "izichange_usdt"].includes(created.provider)) {
+        toast.message("Paiement déclaré : la transaction est vérifiée sur la blockchain, votre compte sera crédité dès sa confirmation.");
+      } else toast.success("Paiement déclaré · validation du desk en cours");
     } catch (err) {
       setError(err?.message || "Déclaration impossible");
     } finally {
       setBusy(null);
     }
   };
+
+  // Pre-fill the payout details with the ones used last time for this method (or the KYC name).
+  useEffect(() => {
+    const saved = limits.saved_payouts?.[withdrawProvider] ?? {};
+    const prefill = { ...saved };
+    for (const field of PAYOUT_METHODS[withdrawProvider]?.fields ?? []) {
+      if (field.confirmOf && saved[field.confirmOf]) prefill[field.key] = saved[field.confirmOf];
+      if (field.prefillName && !prefill[field.key] && limits.kyc_name) prefill[field.key] = limits.kyc_name;
+    }
+    setPayoutDetails(prefill);
+  }, [withdrawProvider, limits.saved_payouts, limits.kyc_name]);
 
   const createWithdrawal = async () => {
     setError("");
@@ -182,8 +201,9 @@ function FundsPage() {
       setError(`Le retrait minimum est de ${limits.min_withdrawal} USD.`);
       return;
     }
-    if (destination.trim().length < 4) {
-      setError("Indiquez la destination du retrait (adresse ou compte).");
+    const check = validatePayout(withdrawProvider, payoutDetails);
+    if (check.error) {
+      setError(check.error);
       return;
     }
     if (value > bonusInfo.available) {
@@ -196,8 +216,7 @@ function FundsPage() {
     }
     setBusy("withdraw");
     try {
-      await createWithdrawalOrder({ data: { amount: value, provider: withdrawProvider, destination: destination.trim() } });
-      setDestination("");
+      await createWithdrawalOrder({ data: { amount: value, provider: withdrawProvider, details: payoutDetails } });
       await refreshAll();
       toast.success("Demande de retrait transmise au desk");
     } catch (err) {
@@ -370,11 +389,11 @@ function FundsPage() {
                 </option>
               ))}
             </SelectField>
-            <TextField
-              label="Destination"
-              value={destination}
-              onChange={(event) => setDestination(event.target.value)}
-              placeholder="Adresse USDT / IBAN / e-mail PayPal"
+            <PayoutDetailsForm
+              method={withdrawProvider}
+              values={payoutDetails}
+              onChange={setPayoutDetails}
+              kycName={limits.kyc_name}
             />
             <GhostButton className="w-full" disabled={busy === "withdraw" || !kycApproved} onClick={createWithdrawal}>
               {busy === "withdraw" ? "Envoi…" : "Demander le retrait"}
@@ -430,11 +449,13 @@ function FundsPage() {
           <div className="flex flex-wrap items-end gap-2 border-t border-[#1F2937] px-4 py-3">
             <div className="min-w-[220px] flex-1">
               <TextField
-                label="Référence de la transaction"
+                label={declarationCopy(created.provider).label}
                 value={externalRef}
-                onChange={(event) => setExternalRef(event.target.value)}
-                placeholder="Hash USDT, ID PayUnit, ID PayPal…"
+                onChange={(event) => setExternalRef(stripInvisible(event.target.value, { compact: declarationCopy(created.provider).compact }))}
+                onPaste={replaceOnPaste(setExternalRef, { compact: declarationCopy(created.provider).compact, valid: isTronHash })}
+                placeholder={declarationCopy(created.provider).placeholder}
               />
+              <p className="mt-1 text-[10px] leading-relaxed text-[#6B7280]">{declarationCopy(created.provider).help}</p>
             </div>
             <PrimaryButton disabled={busy === "declare"} onClick={declarePaid}>
               {busy === "declare" ? "Envoi…" : "J'ai effectué le paiement"}

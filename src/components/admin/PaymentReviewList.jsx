@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
-import { Check, Loader2, ShieldCheck, X } from "lucide-react";
+import { Check, Copy, Loader2, ShieldCheck, X } from "lucide-react";
+import { payoutFieldLabel } from "@/lib/payouts";
+import { t } from "@/i18n/core";
 import { toast } from "@/lib/toast";
 import { adminPaymentContext, adminReviewPayment, adminVerifyDeposit } from "@/lib/admin-fns";
 import { formatMoney } from "@/lib/instruments";
@@ -211,6 +213,20 @@ function ReviewPanel({ orderId, onDone }) {
         )}
       </Panel>
 
+      {!isDeposit && (
+        <Panel title="Coordonnées de réception du client">
+          {order.payout_details ? (
+            <div className="space-y-1">
+              {Object.entries(order.payout_details).map(([key, value]) => (
+                <CopyRow key={key} label={payoutFieldLabel(order.provider, key)} value={value} />
+              ))}
+            </div>
+          ) : (
+            <CopyRow label="Destination" value={order.destination || "—"} />
+          )}
+        </Panel>
+      )}
+
       {isDeposit && ["usdt_trc20", "izichange_usdt"].includes(order.provider) && order.external_ref && (
         <Panel title="Vérification on-chain (TRON)">
           <div className="flex flex-wrap items-center gap-2">
@@ -318,6 +334,33 @@ function ReviewPanel({ orderId, onDone }) {
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+function CopyRow({ label, value }) {
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(String(value));
+      toast.success("Copié");
+    } catch {
+      toast.error("Copie impossible");
+    }
+  };
+  return (
+    <div className="flex items-center justify-between gap-3 py-0.5 text-[10.5px]">
+      <span className="shrink-0 text-[#6B7280]">{label}</span>
+      <span className="flex min-w-0 items-center gap-1.5">
+        <span className="min-w-0 break-all text-right font-mono text-[10.5px] text-[#F9FAFB]">{value}</span>
+        <button
+          type="button"
+          onClick={copy}
+          aria-label={`${t("Copier")} ${label}`}
+          className="shrink-0 border border-[#1F2937] p-1 text-[#9CA3AF] hover:text-[#F9FAFB]"
+        >
+          <Copy className="h-3 w-3" />
+        </button>
+      </span>
     </div>
   );
 }

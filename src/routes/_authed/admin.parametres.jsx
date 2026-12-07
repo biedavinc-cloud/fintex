@@ -8,6 +8,7 @@ import { PrimaryButton, SelectField, TextAreaField, TextField } from "@/componen
 import { bonusLabel, computeBonus } from "@/lib/bonus";
 import { requiredLotsForBonus, wageringLabel } from "@/lib/wagering";
 import { PROVIDERS, isProviderConfigured } from "@/lib/psp";
+import { cleanPasted, replaceOnPaste, stripInvisible } from "@/lib/payouts";
 
 // What each deposit method needs before it is shown to clients.
 const SETUP_HINT = {
@@ -380,7 +381,7 @@ function UsdtAddressCard({ saved, onSaved }) {
 
   const paste = async () => {
     try {
-      setValue(cleanAddress(await navigator.clipboard.readText()));
+      setValue(cleanPasted(await navigator.clipboard.readText(), { compact: true, valid: (text) => TRON_ADDRESS.test(text) }));
     } catch {
       toast.error("Collage impossible : collez l'adresse dans le champ (appui long → Coller).");
     }
@@ -410,7 +411,8 @@ function UsdtAddressCard({ saved, onSaved }) {
       <div className="mt-2 flex flex-col gap-2 sm:flex-row">
         <input
           value={value}
-          onChange={(event) => setValue(event.target.value)}
+          onChange={(event) => setValue(stripInvisible(event.target.value, { compact: true }))}
+          onPaste={replaceOnPaste(setValue, { compact: true, valid: (text) => TRON_ADDRESS.test(text) })}
           onBlur={() => setValue(cleanAddress(value))}
           placeholder="T… (34 caractères)"
           spellCheck={false}

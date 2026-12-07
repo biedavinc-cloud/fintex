@@ -6,7 +6,7 @@ import { exitFromQuote, pendingReached, riskTrigger } from "@/lib/market";
 import { getStoredQuotes, refreshMarketData } from "@/lib/market-data.server";
 import { executePendingOrder } from "@/lib/pending.server";
 import { settlePosition } from "@/lib/trading.server";
-import { confirmPayunitOrder, confirmPaypalOrder } from "@/lib/deposits.server";
+import { autoConfirmUsdt, confirmPayunitOrder, confirmPaypalOrder } from "@/lib/deposits.server";
 
 const asList = (result) => (Array.isArray(result) ? result : result?.items ?? []);
 
@@ -72,6 +72,17 @@ export async function runRiskSweep() {
     } catch (error) {
       console.error("payunit_sweep", order.reference, error?.message ?? error);
     }
+  }
+
+  // USDT deposits declared but not yet confirmed on-chain (just sent): re-checked every 2 minutes for 24 h.
+  const usdt = asList(await service.entities.PaymentOrder.filter({ status: "awaiting_review", type: "deposit" }, { limit: 50 })).filter(
+    (order) => ["usdt_trc20", "izichange_usdt"].includes(order.provider) && order.external_ref
+  );
+  for (const order of usdt) {
+    const age = Date.now() - Date.parse(order.declared_at ?? order.created_date);
+    const lastCheck = order.chain_checked_at ? Date.now() - Date.parse(order.chain_checked_at) : Infinity;
+    if (age > 86_400_000 || lastCheck < 120_000 || order.chain_check?.ok) continue;
+    await autoConfirmUsdt(service, order);
   }
 
   // PayPal orders approved but not captured (client closed the page before returning): capture them.

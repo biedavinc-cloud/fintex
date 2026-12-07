@@ -17,6 +17,7 @@ import { configuredVaults } from "@/lib/vault.server";
 import { bonusState } from "@/lib/wagering";
 import { requiredMargin } from "@/lib/instruments";
 import { clientOrderView } from "@/lib/orders";
+import { validatePayout } from "@/lib/payouts";
 import { tierOf, tierRank } from "@/lib/tiers";
 import { getRequest } from "@tanstack/react-start/server";
 import { appUrl } from "@/lib/email.server";
@@ -36,6 +37,7 @@ export const getFundsSettings = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     const settings = await getPlatformSettings(context.getDb());
     const vaults = await configuredVaults().catch(() => new Set());
+    const profile = await getProfile(context.getDb(), context.user.id).catch(() => null);
     return {
       min_deposit: Number(settings?.min_deposit ?? MIN_DEPOSIT),
       min_withdrawal: Number(settings?.min_withdrawal ?? MIN_WITHDRAWAL),
@@ -51,6 +53,8 @@ export const getFundsSettings = createServerFn({ method: "GET" })
       paypal_checkout_link: settings?.paypal_checkout_link ?? "",
       deposit_note: settings?.deposit_note ?? "",
       withdrawal_note: settings?.withdrawal_note ?? "",
+      saved_payouts: profile?.payout_methods ?? {},
+      kyc_name: profile?.full_name ?? "",
       disabled_providers: Array.isArray(settings?.disabled_providers) ? settings.disabled_providers : [],
       deposit_providers: PROVIDERS.filter((p) => isProviderAvailable(settings, p.id, vaults)).map((p) => p.id),
       paypal_api: vaults.has("paypal"),
@@ -201,7 +205,9 @@ export const createWithdrawalOrder = createServerFn({ method: "POST" })
     z.object({
       amount: z.number().min(1).max(250000),
       provider: PROVIDER,
-      destination: z.string().min(4).max(200),
+      details: z.record(z.string(), z.string().max(200)).optional(),
+      // Legacy single-field destination (older app versions).
+      destination: z.string().min(4).max(200).optional(),
     })
   )
   .handler(async ({ data, context }) => {
@@ -212,6 +218,10 @@ export const createWithdrawalOrder = createServerFn({ method: "POST" })
     if (!WITHDRAWAL_PROVIDERS.includes(data.provider) || !isProviderEnabled(settings, data.provider)) {
       throw new Error("Ce moyen de paiement n'est pas disponible pour les retraits.");
     }
+    // Where the client wants to receive the money: structured, validated details per payout method.
+    const payout = data.details ? validatePayout(data.provider, data.details) : null;
+    if (payout?.error) throw new Error(payout.error);
+    if (!payout && !data.destination) throw new Error("Indiquez où vous souhaitez recevoir votre retrait.");
     const profile = await getProfile(db, context.user.id);
     if (!profile || profile.kyc_status !== "approved") {
       throw new Error("Votre vérification d'identité doit être validée avant tout retrait.");
@@ -250,10 +260,17 @@ export const createWithdrawalOrder = createServerFn({ method: "POST" })
       currency: "USD",
       status: "pending",
       reference,
-      destination: data.destination,
+      destination: payout?.summary ?? data.destination,
+      payout_details: payout?.clean ?? null,
       client_name: profile.full_name,
       client_email: context.user.email,
     });
+    // Remembered for the next withdrawal with the same method.
+    if (payout) {
+      await service.entities.ClientProfile.update(profile.id, {
+        payout_methods: { ...(profile.payout_methods ?? {}), [data.provider]: payout.clean },
+      }).catch(() => null);
+    }
     await db.entities.Transaction.create({
       type: "withdrawal",
       amount: round2(data.amount),
@@ -278,7 +295,10 @@ export const markOrderPaid = createServerFn({ method: "POST" })
     const order = await service.entities.PaymentOrder.get(data.orderId);
     if (order.created_by_id !== context.user.id) throw new Error("Opération introuvable.");
     if (order.type !== "deposit" || order.status !== "pending") throw new Error("Cette demande ne peut plus être modifiée.");
-    const ref = data.externalRef.trim();
+    const ref = data.externalRef.trim().replace(/^0x/i, "");
+    if (["usdt_trc20", "izichange_usdt"].includes(order.provider) && !/^[0-9a-fA-F]{64}$/.test(ref)) {
+      throw new Error("Le hash d'une transaction TRON compte 64 caractères (chiffres et lettres a à f).");
+    }
     // A payment reference (transaction hash, PayPal or PayUnit id) can back one deposit only.
     const reused = asList(await service.entities.PaymentOrder.filter({ external_ref: ref }, { limit: 5 })).filter(
       (other) => other.id !== order.id && ["awaiting_review", "completed"].includes(other.status)

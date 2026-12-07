@@ -202,16 +202,21 @@ export async function checkTronDeposit(db, order) {
     to: tx.to,
     at,
     after_request: afterRequest,
-    matches: afterRequest && Math.abs(amount - Number(order.amount)) < 0.01,
+    // Exchanges often deduct the network fee from the amount sent: anything between 90 % and 120 % of the
+    // announced amount is accepted and the amount actually received is credited.
+    matches: afterRequest && amount >= Number(order.amount) * 0.9 && amount <= Number(order.amount) * 1.2,
+    exact: Math.abs(amount - Number(order.amount)) < 0.01,
   };
-  await (db.asServiceRole ?? db).entities.PaymentOrder.update(order.id, { chain_check: result });
+  await (db.asServiceRole ?? db).entities.PaymentOrder.update(order.id, { chain_check: result, chain_checked_at: new Date().toISOString() });
   return {
     ...result,
     message: !afterRequest
       ? `Transaction antérieure à la demande de dépôt (${new Date(at).toUTCString()}) : à vérifier.`
-      : result.matches
+      : result.exact
         ? `Transaction confirmée : ${amount} USDT reçus le ${new Date(at).toUTCString()}.`
-        : `Transaction confirmée mais montant différent : ${amount} USDT reçus pour $${formatUsd(order.amount)} annoncés.`,
+        : result.matches
+          ? `Transaction confirmée : ${amount} USDT reçus pour $${formatUsd(order.amount)} annoncés (écart de frais de réseau) — le montant reçu est crédité.`
+          : `Transaction confirmée mais montant différent : ${amount} USDT reçus pour $${formatUsd(order.amount)} annoncés.`,
   };
 }
 
@@ -223,9 +228,10 @@ export async function autoConfirmUsdt(db, order) {
       await creditDeposit({
         db,
         order,
-        credited: order.amount,
+        credited: result.amount,
         actor: null,
         note: `USDT TRC20 confirmé on-chain · ${result.amount} USDT`,
+        extra: { chain_check: result },
       });
       return "completed";
     }

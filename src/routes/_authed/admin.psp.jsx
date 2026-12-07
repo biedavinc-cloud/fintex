@@ -253,7 +253,7 @@ function VaultCard({ vault, entries, disabled, onChange }) {
               <div className="min-w-0 flex-1">
                 {field.type === "select" ? (
                   <SelectField
-                    label={`${field.label}${field.required ? " *" : ""}`}
+                    label={`${t(field.label)}${field.required ? " *" : ""}`}
                     value={values[field.key] ?? ""}
                     onChange={(event) => setValues((prev) => ({ ...prev, [field.key]: event.target.value }))}
                     hint={current}
@@ -268,7 +268,7 @@ function VaultCard({ vault, entries, disabled, onChange }) {
                   </SelectField>
                 ) : (
                   <TextField
-                    label={`${field.label}${field.required ? " *" : ""}`}
+                    label={`${t(field.label)}${field.required ? " *" : ""}`}
                     type={field.secret ? "password" : "text"}
                     autoComplete="off"
                     spellCheck={false}

@@ -177,7 +177,8 @@ function TerminalPage() {
   }, [feed, requested]);
 
   useEffect(() => {
-    if (onboarding && onboarding.nextStep !== "complete") {
+    // The file must be complete to open the terminal; the deposit itself is checked when an order is placed.
+    if (onboarding && ["profile", "kyc", "questionnaire"].includes(onboarding.nextStep)) {
       navigate({ to: "/onboarding", replace: true });
     }
   }, [onboarding, navigate]);
@@ -211,6 +212,19 @@ function TerminalPage() {
           </>
         }
       />
+
+      {onboarding && onboarding.funded && !onboarding.credited && (
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border border-[#F59E0B]/30 bg-[#F59E0B]/5 px-4 py-2.5">
+          <p className="text-[11.5px] text-[#F9FAFB]">
+            {onboarding.funded
+              ? "Votre dépôt est en cours de validation : vous pourrez trader dès qu'il sera crédité."
+              : "Déposez des fonds pour commencer à trader. Les cotations et le graphique restent accessibles."}
+          </p>
+          <Link to="/gestion-fonds" className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-[#F59E0B]">
+            Déposer des fonds
+          </Link>
+        </div>
+      )}
 
       <AccountBar
         equity={equity}

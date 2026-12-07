@@ -2,6 +2,7 @@
 // sender domain onboarded) when present, otherwise Resend if RESEND_API_KEY is set. Without either,
 // emailEnabled() is false and the auth flows fall back to codes the desk can hand over.
 import { getEnv } from "@/lib/env.server";
+import { getLang, translate } from "@/i18n/core";
 
 export function emailEnabled() {
   const env = getEnv();
@@ -17,13 +18,18 @@ function layout(title, lines) {
   <div style="max-width:520px;margin:0 auto;padding:32px 24px">
     <p style="font-weight:800;font-size:17px;color:#fff;margin:0 0 24px">Fintex Capital</p>
     <h1 style="font-size:20px;color:#fff;margin:0 0 18px">${escapeHtml(title)}</h1>${body}
-    <p style="margin-top:28px;font-size:12px;color:#6B7280">Vous recevez cet e-mail suite à une action sur votre compte Fintex Capital. Si vous n'êtes pas à l'origine de cette demande, ignorez ce message.</p>
+    <p style="margin-top:28px;font-size:12px;color:#6B7280">${escapeHtml(translate("Vous recevez cet e-mail suite à une action sur votre compte Fintex Capital. Si vous n'êtes pas à l'origine de cette demande, ignorez ce message."))}</p>
   </div></body></html>`;
 }
 
 export async function sendEmail({ to, subject, title, lines, text }) {
   const env = getEnv();
   if (!emailEnabled()) return false;
+  // Sent in the language of the request that triggers it (English by default).
+  const lang = getLang();
+  subject = translate(subject, lang);
+  title = title && translate(title, lang);
+  lines = lines.map((line) => translate(line, lang));
   const html = layout(title ?? subject, lines.map(escapeHtml));
   const plain = text ?? lines.join("\n\n");
   try {

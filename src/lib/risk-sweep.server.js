@@ -6,9 +6,83 @@ import { exitFromQuote, pendingReached, riskTrigger } from "@/lib/market";
 import { getStoredQuotes, refreshMarketData } from "@/lib/market-data.server";
 import { executePendingOrder } from "@/lib/pending.server";
 import { settlePosition } from "@/lib/trading.server";
+import { positionPnl, requiredMargin } from "@/lib/instruments";
+import { loadAccount } from "@/lib/clients.server";
+import { notifyUser } from "@/lib/notify.server";
 import { autoConfirmUsdt, confirmPayunitOrder, confirmPaypalOrder } from "@/lib/deposits.server";
 
 const asList = (result) => (Array.isArray(result) ? result : result?.items ?? []);
+
+// Margin call at 100 % margin level (equity / used margin), stop-out at 50 %: the most losing position is
+// closed until the level is back above the stop-out, so that losses never exceed the client's funds.
+export const MARGIN_CALL_LEVEL = 1;
+export const STOP_OUT_LEVEL = 0.5;
+
+async function runStopOut(service, quotes, summary) {
+  const open = asList(await service.entities.Position.filter({ status: "open" }, { limit: 1000 }));
+  const byUser = new Map();
+  for (const position of open) byUser.set(position.created_by_id, [...(byUser.get(position.created_by_id) ?? []), position]);
+
+  for (const [userId, positions] of byUser) {
+    try {
+      const account = await loadAccount(service, userId);
+      let remaining = positions.slice();
+      for (let guard = 0; guard < 20 && remaining.length; guard += 1) {
+        const valued = remaining.map((position) => {
+          const quote = quotes[position.symbol];
+          const exit = quote?.market_open && quote.source !== "delayed" ? exitFromQuote(position, quote, account.tier) : null;
+          return { position, pnl: exit == null ? 0 : positionPnl(position, exit), tradable: exit != null };
+        });
+        const balance = Number((guard === 0 ? account : await loadAccount(service, userId)).balance ?? 0);
+        const used = remaining.reduce((sum, position) => sum + requiredMargin(position.symbol, position.lots, position.entry_price), 0);
+        if (used <= 0) break;
+        const level = (balance + valued.reduce((sum, item) => sum + item.pnl, 0)) / used;
+
+        if (level <= STOP_OUT_LEVEL) {
+          const worst = valued.filter((item) => item.tradable).sort((a, b) => a.pnl - b.pnl)[0];
+          if (!worst) break;
+          await settlePosition(service, worst.position, {
+            reason: "stop_out",
+            notify: ({ pnl }) => ({
+              title: "Stop-out : position clôturée",
+              message: `Niveau de marge sous ${STOP_OUT_LEVEL * 100} % : ${worst.position.symbol} clôturée automatiquement, résultat ${
+                pnl >= 0 ? "+" : "−"
+              }$${Math.abs(pnl).toFixed(2)}.`,
+              category: "trade",
+              severity: "warning",
+              link: "/historique-positions",
+            }),
+          });
+          summary.closed += 1;
+          remaining = remaining.filter((position) => position.id !== worst.position.id);
+          continue;
+        }
+
+        if (level < MARGIN_CALL_LEVEL) {
+          const last = account.margin_call_at ? Date.parse(account.margin_call_at) : 0;
+          if (Date.now() - last > 3_600_000) {
+            await service.entities.TradingAccount.update(account.id, { margin_call_at: new Date().toISOString() });
+            await notifyUser(service, userId, {
+              title: "Appel de marge",
+              message: `Votre niveau de marge est de ${Math.round(level * 100)} %. En dessous de ${
+                STOP_OUT_LEVEL * 100
+              } %, vos positions les plus perdantes sont clôturées automatiquement. Déposez des fonds ou réduisez votre exposition.`,
+              category: "trade",
+              severity: "warning",
+              link: "/gestion-risques",
+            });
+          }
+        }
+        break;
+      }
+    } catch (error) {
+      if (error?.status !== 409) {
+        summary.errors += 1;
+        console.error("risk_sweep_stopout", userId, error?.message ?? error);
+      }
+    }
+  }
+}
 
 export async function runRiskSweep() {
   const service = createStore({ service: true });
@@ -44,6 +118,8 @@ export async function runRiskSweep() {
       }
     }
   }
+
+  await runStopOut(service, quotes, summary);
 
   const pending = asList(await service.entities.PendingOrder.filter({ status: "pending" }, { limit: 1000 }));
   const users = new Map();

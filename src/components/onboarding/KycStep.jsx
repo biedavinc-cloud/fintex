@@ -115,10 +115,10 @@ export default function KycStep({ state, onSaved, onNext }) {
         </PrimaryButton>
         {submitted && (
           <GhostButton type="button" onClick={onNext} className="inline-flex items-center gap-2">
-            Continuer vers le dépôt <ArrowRight className="h-3.5 w-3.5" />
+            Continuer vers le questionnaire <ArrowRight className="h-3.5 w-3.5" />
           </GhostButton>
         )}
-        <p className="text-[10px] text-[#6B7280]">Vérification sous 24 h ouvrées · dépôt possible pendant l'examen.</p>
+        <p className="text-[10px] text-[#6B7280]">Vérification sous 24 h ouvrées · vous pouvez continuer pendant l'examen.</p>
       </div>
     </div>
   );

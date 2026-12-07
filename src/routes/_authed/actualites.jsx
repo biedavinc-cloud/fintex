@@ -141,7 +141,7 @@ function NewsPage() {
                     </span>
                     <p className="flex-1 text-[11.5px] leading-snug text-[#D1D5DB]">
                       <span className="font-semibold text-[#F9FAFB]">{inst.symbol}</span>{" "}
-                      {positive ? "progresse" : "recule"} de {Math.abs(changes[inst.symbol] ?? 0).toFixed(2)}% à{" "}
+                      {t(`${positive ? "progresse" : "recule"} de ${Math.abs(changes[inst.symbol] ?? 0).toFixed(2)}% à`)}{" "}
                       <span className="tnum">{formatPrice(price, inst.digits)}</span> · {inst.name}
                     </p>
                     <span className="shrink-0 text-[9px] uppercase tracking-[0.12em] text-[#6B7280]">live</span>

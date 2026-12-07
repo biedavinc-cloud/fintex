@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
-import { computeNextStep, getDepositState, getProfile, loadAccount } from "@/lib/clients.server";
+import { computeNextStep, getDepositState, getProfile, isFunded, loadAccount } from "@/lib/clients.server";
 import { dispatchCrmEvent, getPlatformSettings } from "@/lib/crm.server";
 import { notifyUser } from "@/lib/notify.server";
 import { MIN_DEPOSIT, MIN_WITHDRAWAL } from "@/lib/psp";
@@ -23,13 +23,16 @@ export const getOnboarding = createServerFn({ method: "GET" })
       getPlatformSettings(db),
     ]);
     const minDeposit = Number(settings?.min_deposit ?? MIN_DEPOSIT);
-    const funded = depositState.completed >= Math.min(minDeposit, MIN_DEPOSIT) || depositState.open;
+    // A balance credited by the desk (demo account, correction) also counts as funded.
+    const credited = depositState.completed > 0 || Number(account?.balance ?? 0) > 0;
+    const funded = credited || depositState.open;
     return {
       profile,
       account,
       docs: asList(docs),
       orders: asList(orders),
       depositTotal: depositState.completed,
+      credited,
       funded,
       nextStep: computeNextStep(profile, funded),
       minDeposit,
@@ -107,7 +110,7 @@ export const submitKycDocument = createServerFn({ method: "POST" })
       kyc_submitted_at: new Date().toISOString(),
       kyc_note: "",
       id_number: data.id_number || profile.id_number,
-      onboarding_step: "deposit",
+      onboarding_step: profile.questionnaire_completed ? "deposit" : "questionnaire",
     });
     await dispatchCrmEvent(db, "kyc.submitted", {
       client: { email: context.user.email, name: profile.full_name, country: profile.country },
@@ -135,7 +138,7 @@ export const submitQuestionnaire = createServerFn({ method: "POST" })
       questionnaire_score: score,
       questionnaire_completed: true,
       risk_tolerance: riskToleranceFor(score),
-      onboarding_step: "complete",
+      onboarding_step: (await isFunded(db, context.user.id)) ? "complete" : "deposit",
     });
     await dispatchCrmEvent(db, "client.profile_completed", {
       client: { email: context.user.email, name: profile.full_name, country: profile.country },

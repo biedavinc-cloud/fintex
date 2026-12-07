@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { toast } from "@/lib/toast";
 import { ArrowRight, Copy, Wallet } from "lucide-react";
+import { Link } from "@tanstack/react-router";
 import { createDepositOrder, getFundsSettings, markOrderPaid } from "@/lib/payments-fns";
 import { MIN_DEPOSIT, PROVIDERS, declarationCopy, isTronHash, providerLabel } from "@/lib/psp";
 import { replaceOnPaste, stripInvisible } from "@/lib/payouts";
@@ -108,12 +109,18 @@ export default function DepositStep({ state, onSaved, onNext }) {
 
   return (
     <div>
-      <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#10B981]">Étape 3 · Dépôt</p>
+      <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#10B981]">Étape 4 · Dépôt</p>
       <h1 className="mt-2 font-display text-[26px] font-bold leading-tight text-[#F9FAFB]">Alimentez votre compte</h1>
       <p className="mt-2 max-w-[600px] text-[12px] leading-relaxed text-[#9CA3AF]">
         Dépôt minimum {minDeposit} USD. Choisissez votre type de compte et votre moyen de paiement : PayUnit, PayPal et
         USDT sont crédités automatiquement dès la confirmation du paiement, le virement après vérification du desk.
       </p>
+      {state.account?.account_type === "demo" && (
+        <p className="mt-3 border border-[#C8A96A]/30 bg-[#C8A96A]/5 px-3 py-2 text-[11px] leading-relaxed text-[#E5D3A8]">
+          Vous êtes en compte démo : votre premier dépôt crédité bascule le compte en réel. Le solde et les positions démo
+          sont alors remis à zéro.
+        </p>
+      )}
 
       {!order ? (
         <>
@@ -241,11 +248,21 @@ export default function DepositStep({ state, onSaved, onNext }) {
       )}
 
       <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-[#1F2937] pt-4">
-        <GhostButton type="button" onClick={onNext} className="inline-flex items-center gap-2" disabled={!state.funded && !order}>
-          Continuer vers le questionnaire <ArrowRight className="h-3.5 w-3.5" />
-        </GhostButton>
+        {state.funded || order ? (
+          <GhostButton type="button" onClick={onNext} className="inline-flex items-center gap-2">
+            Terminer <ArrowRight className="h-3.5 w-3.5" />
+          </GhostButton>
+        ) : (
+          <Link
+            to="/tableau-bord"
+            className="inline-flex items-center gap-2 border border-[#1F2937] px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#9CA3AF] hover:text-[#F9FAFB]"
+          >
+            Passer cette étape <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        )}
         <p className="text-[10px] text-[#6B7280]">
-          Le questionnaire d'adéquation est obligatoire avant votre premier ordre.
+          Le dépôt est optionnel pour finaliser votre dossier, mais nécessaire pour passer des ordres. Vous pourrez
+          déposer à tout moment depuis « Dépôts &amp; retraits ».
         </p>
       </div>
     </div>

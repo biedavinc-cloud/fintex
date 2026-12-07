@@ -4,8 +4,8 @@ import FintexLogo from "@/components/brand/FintexLogo";
 export const ONBOARDING_STEPS = [
   { key: "profile", label: "Profil", hint: "Identité & résidence" },
   { key: "kyc", label: "Vérification", hint: "KYC réglementaire" },
-  { key: "deposit", label: "Dépôt", hint: "Minimum 10 USD" },
   { key: "questionnaire", label: "Adéquation", hint: "Profil de risque" },
+  { key: "deposit", label: "Dépôt", hint: "Optionnel · requis pour trader" },
 ];
 
 function Brand() {

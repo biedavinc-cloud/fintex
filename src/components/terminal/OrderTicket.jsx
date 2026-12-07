@@ -222,7 +222,11 @@ export default function OrderTicket({ instrument, price, side, onSideChange, onS
               ? `${side === "buy" ? "Acheter" : "Vendre"} au marché`
               : `Placer l'ordre ${orderType === "limit" ? "limite" : "stop"}`}
         </button>
-        {tooBig && <p className="text-center text-[10px] text-[#EF4444]">Marge libre insuffisante pour ce volume</p>}
+        {tooBig && (
+          <p className="text-center text-[10px] text-[#EF4444]">
+            {Number(freeMargin ?? 0) <= 0 ? "Déposez des fonds pour passer un ordre" : "Marge libre insuffisante pour ce volume"}
+          </p>
+        )}
         {delayed && (
           <p className="text-center text-[10px] text-[#F59E0B]">
             Ce marché n'est disponible qu'en cotation différée (~10 min) : il sera négociable dès que le flux temps réel est activé par le desk.

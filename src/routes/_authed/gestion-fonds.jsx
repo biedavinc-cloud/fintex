@@ -307,6 +307,12 @@ function FundsPage() {
       <div className="mt-3 grid gap-3 lg:grid-cols-2">
         <Panel title="Déposer des fonds" subtitle="Choisissez votre type de compte et votre moyen de paiement">
           <div className="space-y-3">
+            {account?.account_type === "demo" && (
+              <p className="border border-[#C8A96A]/30 bg-[#C8A96A]/5 px-3 py-2 text-[11px] leading-relaxed text-[#E5D3A8]">
+                Vous êtes en compte démo : votre premier dépôt crédité bascule le compte en réel. Le solde et les
+                positions démo sont alors remis à zéro.
+              </p>
+            )}
             <TierPicker
               value={tier}
               current={currentTier}

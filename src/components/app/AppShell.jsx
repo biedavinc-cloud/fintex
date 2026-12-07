@@ -38,7 +38,7 @@ import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/s
 const STEP_HINT = {
   profile: "complétez vos informations personnelles",
   kyc: "transmettez votre pièce d'identité",
-  deposit: "effectuez votre premier dépôt (minimum 10 $)",
+  deposit: "déposez des fonds pour commencer à trader (minimum 10 $)",
   questionnaire: "complétez le questionnaire d'adéquation",
 };
 
@@ -311,10 +311,10 @@ export default function AppShell({ children, tier }) {
                   Activation du compte · {STEP_HINT[onboarding.nextStep] ?? "finalisez votre dossier"}
                 </p>
                 <Link
-                  to="/onboarding"
+                  to={onboarding.nextStep === "deposit" ? "/gestion-fonds" : "/onboarding"}
                   className="text-[9.5px] font-bold uppercase tracking-[0.14em] text-[#C8A96A] hover:text-[#F9FAFB]"
                 >
-                  Reprendre l'ouverture de compte →
+                  {onboarding.nextStep === "deposit" ? "Déposer des fonds →" : "Reprendre l'ouverture de compte →"}
                 </Link>
               </div>
             </div>

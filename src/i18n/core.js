@@ -1,17 +1,17 @@
-// Bilingual UI (French / English). The source strings in the code are mostly French; dictionary.js maps
+// Bilingual UI (English by default, French available). The source strings in the code are mostly French; dictionary.js maps
 // each source string to its English version (EN) and the few English source strings to French (FR).
 // Every string rendered through JSX goes through translate() (see jsx-runtime.js), so data-driven labels,
 // server messages shown in toasts and static copy are all covered without wrapping each one by hand.
 import { EN, FR, TEMPLATES_EN, TEMPLATES_FR } from "@/i18n/dictionary";
 
-export const LANGS = ["fr", "en"];
+export const LANGS = ["en", "fr"];
 export const LANG_COOKIE = "fx_lang";
 
 // Server: the request's language (AsyncLocalStorage, set in src/server.js). Browser: read once from the
 // cookie at load; switching language reloads the page.
 export function getLang() {
   const fromHost = globalThis.__fxGetLang?.();
-  return fromHost === "en" ? "en" : "fr";
+  return fromHost === "fr" ? "fr" : "en";
 }
 
 export const uiLocale = () => (getLang() === "en" ? "en-GB" : "fr-FR");
@@ -70,7 +70,7 @@ export function setLanguage(lang) {
 
 export function langFromCookieHeader(header) {
   const match = /(?:^|;\s*)fx_lang=(fr|en)/.exec(header ?? "");
-  return match ? match[1] : "fr";
+  return match ? match[1] : "en";
 }
 
 // Browser: resolve once from the cookie.

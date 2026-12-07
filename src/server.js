@@ -7,7 +7,7 @@ import { setRuntimeEnv } from "@/lib/env.server";
 
 // The visitor's language for the whole request (server rendering, server functions), from the fx_lang cookie.
 const languageStore = new AsyncLocalStorage();
-globalThis.__fxGetLang = () => languageStore.getStore() ?? "fr";
+globalThis.__fxGetLang = () => languageStore.getStore() ?? "en";
 
 const handler = createStartHandler((ctx) => {
   for (const match of ctx.router.state.matches) {

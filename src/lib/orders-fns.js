@@ -32,7 +32,7 @@ export const createPendingOrder = createServerFn({ method: "POST" })
       throw new Error("Complétez le questionnaire d'adéquation avant votre premier ordre.");
     }
     if (!(await isFunded(db, context.user.id))) {
-      throw new Error("Effectuez un dépôt pour activer votre compte.");
+      throw new Error("Déposez des fonds pour commencer à trader : votre dépôt doit être crédité avant votre premier ordre.");
     }
     const stored = (await getStoredQuotes([instrument.symbol]))[instrument.symbol];
     if (!stored || stored.source === "delayed") {

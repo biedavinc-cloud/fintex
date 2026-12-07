@@ -27,7 +27,7 @@ export const getAccountOverview = createServerFn({ method: "GET" })
     const notifications = asList(notificationRows);
     const orders = asList(orderRows);
     const wins = closed.filter((position) => (position.pnl ?? 0) > 0);
-    const funded = depositState.completed >= 10 || depositState.open;
+    const funded = depositState.completed > 0 || depositState.open || Number(account?.balance ?? 0) > 0;
 
     return {
       account,

@@ -15,7 +15,9 @@ import {
 } from "@/lib/psp";
 import { configuredVaults } from "@/lib/vault.server";
 import { bonusState } from "@/lib/wagering";
-import { requiredMargin } from "@/lib/instruments";
+import { positionPnl, requiredMargin } from "@/lib/instruments";
+import { exitFromQuote } from "@/lib/market";
+import { getStoredQuotes } from "@/lib/market-data.server";
 import { clientOrderView } from "@/lib/orders";
 import { validatePayout } from "@/lib/payouts";
 import { tierOf, tierRank } from "@/lib/tiers";
@@ -235,7 +237,12 @@ export const createWithdrawalOrder = createServerFn({ method: "POST" })
     const state = bonusState(account);
     const open = asList(await service.entities.Position.filter({ created_by_id: context.user.id, status: "open" }, { limit: 200 }));
     const usedMargin = round2(open.reduce((sum, p) => sum + requiredMargin(p.symbol, p.lots, p.entry_price), 0));
-    const reserved = round2((state.locked ? state.bonus : 0) + usedMargin);
+    // Floating losses are not withdrawable either (floating gains are only paid once the position is closed).
+    const stored = await getStoredQuotes([...new Set(open.map((p) => p.symbol))]);
+    const floatingLoss = round2(
+      Math.max(0, -open.reduce((sum, p) => sum + positionPnl(p, exitFromQuote(p, stored[p.symbol], account.tier) ?? p.entry_price), 0))
+    );
+    const reserved = round2((state.locked ? state.bonus : 0) + usedMargin + floatingLoss);
     if (state.locked && data.amount > state.available) {
       throw new Error(
         `$${state.bonus.toFixed(2)} de bonus reste verrouillé : ${state.traded} / ${state.required} lot(s) négocié(s). Montant retirable : $${state.available.toFixed(2)}.`
@@ -244,7 +251,7 @@ export const createWithdrawalOrder = createServerFn({ method: "POST" })
     if (data.amount > round2(account.balance - reserved)) {
       throw new Error(
         usedMargin > 0
-          ? `Solde disponible insuffisant : $${usedMargin.toFixed(2)} sont mobilisés en marge par vos positions ouvertes.`
+          ? `Solde disponible insuffisant : $${round2(usedMargin + floatingLoss).toFixed(2)} sont mobilisés par vos positions ouvertes (marge et pertes latentes).`
           : "Solde disponible insuffisant pour ce retrait."
       );
     }

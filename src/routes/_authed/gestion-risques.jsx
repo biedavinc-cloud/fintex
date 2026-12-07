@@ -147,6 +147,11 @@ function RiskPage() {
         <StatCard label="Marge utilisée" value={`$${formatMoney(usedMargin)}`} hint={`${open.length} position(s) ouverte(s)`} />
       </div>
 
+      <p className="mt-3 border border-[#1F2937] bg-[#111827] px-4 py-2.5 text-[11px] leading-relaxed text-[#9CA3AF]">
+        Protection du compte : appel de marge à 100 % de niveau de marge, stop-out à 50 % (vos positions les plus
+        perdantes sont alors clôturées automatiquement). Votre solde ne peut jamais devenir négatif.
+      </p>
+
       <div className="mt-3 grid gap-3 lg:grid-cols-[0.9fr_1.1fr]">
         <Panel title="Paramètres par défaut" subtitle="Enregistrés sur votre profil">
           <div className="space-y-3">

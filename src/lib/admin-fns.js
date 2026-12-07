@@ -1,13 +1,13 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
-import { loadAccount, round2 } from "@/lib/clients.server";
+import { getDepositState, loadAccount, round2 } from "@/lib/clients.server";
 import { dispatchCrmEvent, getPlatformSettings } from "@/lib/crm.server";
 import { notifyUser } from "@/lib/notify.server";
 import { getInstrument, requiredMargin } from "@/lib/instruments";
 import { settlePosition } from "@/lib/trading.server";
 import { audit, query } from "@/lib/db.server";
-import { checkTronDeposit, creditDeposit, formatUsd, updateOrderTransaction } from "@/lib/deposits.server";
+import { checkTronDeposit, creditDeposit, formatUsd, resetDemoAccount, updateOrderTransaction } from "@/lib/deposits.server";
 import { tierOf } from "@/lib/tiers";
 import { providerLabel } from "@/lib/psp";
 import { holderMatches } from "@/lib/payouts";
@@ -595,6 +595,14 @@ export const adminCreditAccount = createServerFn({ method: "POST" })
     const db = context.getDb();
     const service = db.asServiceRole;
     const account = await loadAccount(service, data.userId);
+    if (data.account_type === "demo" && account.account_type !== "demo") {
+      const { completed } = await getDepositState(service, data.userId);
+      if (completed > 0) {
+        throw new Error("Ce client a des dépôts réels : son compte ne peut pas passer en démo. Créditez-le en « Compte réel » ou ouvrez-lui un autre compte.");
+      }
+    }
+    // Switching a demo account to real discards the demo money and positions first.
+    if (data.account_type === "real" && account.account_type === "demo") await resetDemoAccount(service, data.userId, account);
     const patch = data.account_type ? { account_type: data.account_type } : {};
     const updated = await service.entities.TradingAccount.increment(account.id, "balance", round2(data.amount), { min: 0, patch });
 

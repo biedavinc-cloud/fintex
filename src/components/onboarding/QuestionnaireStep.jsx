@@ -6,7 +6,8 @@ import { submitQuestionnaire } from "@/lib/onboarding-fns";
 import { QUESTIONS } from "@/lib/questionnaire";
 import { PrimaryButton } from "@/components/app/ui";
 
-export default function QuestionnaireStep({ state, onDone }) {
+export default function QuestionnaireStep({ state, onDone, onDeposit }) {
+  const funded = Boolean(state.credited);
   const [answers, setAnswers] = useState(() => {
     try {
       const stored = JSON.parse(state.profile?.questionnaire_answers || "null");
@@ -45,7 +46,7 @@ export default function QuestionnaireStep({ state, onDone }) {
     const risk = result?.risk_tolerance ?? state.profile?.risk_tolerance ?? "Modéré";
     return (
       <div>
-        <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#10B981]">Étape 4 · Adéquation</p>
+        <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#10B981]">Étape 3 · Adéquation</p>
         <h1 className="mt-2 font-display text-[26px] font-bold leading-tight text-[#F9FAFB]">Questionnaire complété</h1>
         <div className="mt-5 grid gap-3 sm:grid-cols-3">
           <div className="border border-[#1F2937] bg-[#111827] px-4 py-3">
@@ -59,7 +60,8 @@ export default function QuestionnaireStep({ state, onDone }) {
           <div className="border border-[#1F2937] bg-[#111827] px-4 py-3">
             <p className="text-[9.5px] uppercase tracking-[0.14em] text-[#6B7280]">Statut</p>
             <p className="mt-1 flex items-center gap-1.5 text-[12px] font-semibold text-[#F9FAFB]">
-              <ShieldCheck className="h-3.5 w-3.5 text-[#10B981]" /> Trading activé
+              <ShieldCheck className={`h-3.5 w-3.5 ${funded ? "text-[#10B981]" : "text-[#F59E0B]"}`} />{" "}
+              {funded ? "Trading activé" : "Dépôt requis pour trader"}
             </p>
           </div>
         </div>
@@ -67,19 +69,38 @@ export default function QuestionnaireStep({ state, onDone }) {
           Votre compte est prêt. Les CFD sont des produits à effet de levier : vous pouvez perdre plus que votre
           investissement initial. Dimensionnez chaque position en conséquence.
         </p>
-        <Link
-          to="/terminal"
-          className="mt-5 inline-flex items-center gap-2 bg-[#10B981] px-4 py-2.5 text-[11px] font-bold uppercase tracking-[0.12em] text-[#06241A]"
-        >
-          Accéder au terminal <ArrowRight className="h-3.5 w-3.5" />
-        </Link>
+        {funded ? (
+          <Link
+            to="/terminal"
+            className="mt-5 inline-flex items-center gap-2 bg-[#10B981] px-4 py-2.5 text-[11px] font-bold uppercase tracking-[0.12em] text-[#06241A]"
+          >
+            Accéder au terminal <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        ) : (
+          <div className="mt-5 flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={onDeposit}
+              className="inline-flex items-center gap-2 bg-[#10B981] px-4 py-2.5 text-[11px] font-bold uppercase tracking-[0.12em] text-[#06241A]"
+            >
+              Effectuer un dépôt <ArrowRight className="h-3.5 w-3.5" />
+            </button>
+            <Link
+              to="/tableau-bord"
+              className="border border-[#1F2937] px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#9CA3AF] hover:text-[#F9FAFB]"
+            >
+              Plus tard
+            </Link>
+            <p className="w-full text-[10px] text-[#6B7280]">Votre dossier est complet : un dépôt crédité suffit pour passer vos premiers ordres.</p>
+          </div>
+        )}
       </div>
     );
   }
 
   return (
     <div>
-      <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#10B981]">Étape 4 · Adéquation</p>
+      <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#10B981]">Étape 3 · Adéquation</p>
       <h1 className="mt-2 font-display text-[26px] font-bold leading-tight text-[#F9FAFB]">Questionnaire d'adéquation</h1>
       <p className="mt-2 max-w-[600px] text-[12px] leading-relaxed text-[#9CA3AF]">
         Obligatoire avant le premier ordre. Vos réponses déterminent votre profil de risque et l'avertissement affiché
@@ -121,7 +142,7 @@ export default function QuestionnaireStep({ state, onDone }) {
 
       <div className="mt-5 flex flex-wrap items-center gap-3">
         <PrimaryButton type="button" onClick={submit} disabled={busy || !complete} className="inline-flex items-center gap-2">
-          {busy ? "Validation…" : "Valider et activer le trading"}
+          {busy ? "Validation…" : "Valider le questionnaire"}
           {!busy && <ArrowRight className="h-3.5 w-3.5" />}
         </PrimaryButton>
         <p className="text-[10px] text-[#6B7280]">

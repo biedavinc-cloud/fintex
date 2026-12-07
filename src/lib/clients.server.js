@@ -94,9 +94,11 @@ export async function getDepositState(db, userId) {
   return { completed: round2(completed), open };
 }
 
+// Trading needs money actually on the account: a credited deposit, or a balance credited by the desk
+// (demo accounts included). A deposit request that is still pending does not count.
 export async function isFunded(db, userId) {
-  const { completed, open } = await getDepositState(db, userId);
-  return completed >= 10 || open;
+  const [{ completed }, account] = await Promise.all([getDepositState(db, userId), loadAccount(db, userId)]);
+  return completed > 0 || Number(account?.balance ?? 0) > 0;
 }
 
 export function computeNextStep(profile, funded) {
@@ -110,7 +112,8 @@ export function computeNextStep(profile, funded) {
     return "profile";
   if (profile.kyc_status === "not_started" || profile.kyc_status === "rejected")
     return "kyc";
-  if (!funded) return "deposit";
   if (!profile.questionnaire_completed) return "questionnaire";
+  // The deposit is optional to finish the file (the client can fund later), but required to trade.
+  if (!funded) return "deposit";
   return "complete";
 }

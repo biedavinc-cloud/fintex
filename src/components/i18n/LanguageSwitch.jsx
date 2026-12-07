@@ -1,6 +1,6 @@
 import { getLang, setLanguage } from "@/i18n/core";
 
-// FR | EN toggle. The choice is kept in a cookie (fx_lang) and the page reloads in the new language.
+// EN | FR toggle. The choice is kept in a cookie (fx_lang) and the page reloads in the new language.
 export function LanguageSwitch({ className = "", tone = "dark" }) {
   const lang = getLang();
   const base =
@@ -8,8 +8,8 @@ export function LanguageSwitch({ className = "", tone = "dark" }) {
   return (
     <div role="group" aria-label="Langue / Language" className={`inline-flex shrink-0 overflow-hidden rounded-full border text-[10.5px] font-bold ${base} ${className}`}>
       {[
-        ["fr", "FR"],
         ["en", "EN"],
+        ["fr", "FR"],
       ].map(([code, label]) => (
         <button
           key={code}

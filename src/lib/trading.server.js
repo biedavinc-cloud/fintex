@@ -23,7 +23,7 @@ export async function placeMarketOrder(db, user, data) {
     throw new Error("Votre compte est restreint. Contactez le support.");
   }
   if (!(await isFunded(db, user.id))) {
-    throw new Error("Effectuez un dépôt pour activer votre compte.");
+    throw new Error("Déposez des fonds pour commencer à trader : votre dépôt doit être crédité avant votre premier ordre.");
   }
 
   const account = await loadAccount(db, user.id);
@@ -103,7 +103,7 @@ export async function settlePosition(service, position, { reason = "manual", not
     { where: { status: "open" } }
   );
 
-  const updatedAccount = await service.entities.TradingAccount.increment(account.id, "balance", pnl);
+  let updatedAccount = await service.entities.TradingAccount.increment(account.id, "balance", pnl);
   await registerTradedVolume(service, position.created_by_id, position.lots);
 
   await service.entities.Transaction.create({
@@ -115,9 +115,33 @@ export async function settlePosition(service, position, { reason = "manual", not
     status: "completed",
     reference: `TRD-${position.id.slice(0, 8).toUpperCase()}`,
     note: `${position.side === "buy" ? "Achat" : "Vente"} ${position.lots} lot(s) ${position.symbol} clôturé${
-      reason === "stop_loss" ? " (stop-loss)" : reason === "take_profit" ? " (take-profit)" : reason === "admin" ? " par le desk" : ""
+      reason === "stop_loss"
+        ? " (stop-loss)"
+        : reason === "take_profit"
+          ? " (take-profit)"
+          : reason === "stop_out"
+            ? " (stop-out)"
+            : reason === "admin"
+              ? " par le desk"
+              : ""
     }`,
   });
+
+  // Negative balance protection: a client can never owe money, the balance is brought back to zero.
+  if (Number(updatedAccount.balance) < 0) {
+    const deficit = round2(-Number(updatedAccount.balance));
+    updatedAccount = await service.entities.TradingAccount.increment(account.id, "balance", deficit);
+    await service.entities.Transaction.create({
+      created_by_id: position.created_by_id,
+      type: "adjustment",
+      amount: deficit,
+      currency: "USD",
+      method: "Protection solde négatif",
+      status: "completed",
+      reference: `NBP-${position.id.slice(0, 8).toUpperCase()}`,
+      note: "Solde négatif remis à zéro (protection contre le solde négatif)",
+    });
+  }
 
   if (notify) await notifyUser(service, position.created_by_id, notify({ pnl, price }));
   return { pnl, price, balance: updatedAccount.balance, position: closed };

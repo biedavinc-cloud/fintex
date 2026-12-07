@@ -18,6 +18,43 @@ export async function updateOrderTransaction(service, order, status, note, amoun
   }
 }
 
+// First real deposit on a demo account: the demo money, positions and pending orders are discarded so that
+// the live account only ever holds real funds.
+export async function resetDemoAccount(service, owner, account) {
+  const now = new Date().toISOString();
+  const open = asList(await service.entities.Position.filter({ created_by_id: owner, status: "open" }, { limit: 200 }));
+  for (const position of open) {
+    await service.entities.Position.update(position.id, {
+      status: "closed",
+      close_price: position.entry_price,
+      pnl: 0,
+      close_reason: "demo_reset",
+      closed_at: now,
+    });
+  }
+  const pending = asList(await service.entities.PendingOrder.filter({ created_by_id: owner, status: "pending" }, { limit: 200 }));
+  for (const order of pending) await service.entities.PendingOrder.update(order.id, { status: "cancelled", note: "Passage en compte réel" });
+  const demoBalance = Number(account.balance ?? 0);
+  if (demoBalance !== 0) {
+    await service.entities.Transaction.create({
+      created_by_id: owner,
+      type: "adjustment",
+      amount: round2(-demoBalance),
+      currency: "USD",
+      method: "Crédit démo",
+      status: "completed",
+      reference: `DEMO-${Date.now().toString(36).toUpperCase()}`,
+      note: "Solde démo remis à zéro : passage en compte réel",
+    });
+  }
+  return service.entities.TradingAccount.update(account.id, {
+    balance: 0,
+    account_type: "real",
+    bonus_balance: 0,
+    bonus_required_lots: 0,
+  });
+}
+
 export async function creditDeposit({ db, order, credited, actor, note = "", declared = order.amount, extra = {} }) {
   const service = db.asServiceRole ?? db;
   const owner = order.created_by_id;
@@ -37,7 +74,8 @@ export async function creditDeposit({ db, order, credited, actor, note = "", dec
   );
 
   const settings = await getPlatformSettings(db);
-  const account = await loadAccount(service, owner);
+  let account = await loadAccount(service, owner);
+  if (account.account_type === "demo") account = await resetDemoAccount(service, owner, account);
   const priorDeposits = asList(
     await service.entities.PaymentOrder.filter({ created_by_id: owner, type: "deposit", status: "completed" })
   ).filter((row) => row.id !== order.id);

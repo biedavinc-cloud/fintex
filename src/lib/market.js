@@ -1,16 +1,16 @@
 // Pricing rules shared by the browser and the server. Quotes come from the live feed
 // (src/lib/market-data.server.js, served to the browser by /api/quotes); this file never invents a price.
 import { getInstrument } from "@/lib/instruments";
+import { spreadPrice } from "@/lib/pricing";
 
 export const QUOTE_POLL_MS = 2000;
 
-// Desk bid/ask around the market mid: the account tier's spread, centred on the mid. A raw market spread
-// wider than the desk spread (crypto during volatility) is passed through.
+// Desk bid/ask around the market mid: the tier's spread set in the back-office (never below the minimum
+// share of the margin), centred on the mid. A raw market spread wider than the desk spread is passed through.
 export function deskBidAsk(symbol, quote, tier = "prime") {
   const inst = getInstrument(symbol);
   if (!inst || !quote?.mid) return null;
-  const key = String(tier || "prime").toLowerCase();
-  const half = ((inst.spreads[key] ?? inst.spreads.prime) * inst.pipSize) / 2;
+  const half = spreadPrice(symbol, tier, quote.mid) / 2;
   const marketHalf = quote.bid && quote.ask ? (quote.ask - quote.bid) / 2 : 0;
   const spread = Math.max(half, marketHalf);
   const digits = inst.digits ?? 5;

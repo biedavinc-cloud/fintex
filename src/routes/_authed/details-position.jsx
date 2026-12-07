@@ -2,7 +2,8 @@ import { t } from "@/i18n/core";
 import { useCallback, useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { toast } from "@/lib/toast";
-import { INSTRUMENTS, bidAsk, formatMoney, formatPrice, getInstrument, positionPnl, requiredMargin } from "@/lib/instruments";
+import { INSTRUMENTS, formatMoney, formatPrice, getInstrument, positionPnl, requiredMargin } from "@/lib/instruments";
+import { bidAsk, formatSpread } from "@/lib/pricing";
 import { useLivePrices } from "@/hooks/useLivePrices";
 import { useRiskEngine, useTradingState } from "@/hooks/useTradingState";
 import { closePosition, updatePositionRisk } from "@/lib/server-fns";
@@ -233,7 +234,9 @@ function PositionDetailPage() {
             <div className="space-y-2">
               {[
                 { label: "Valeur du pip", value: `$${formatMoney((instrument?.pipValue ?? 0) * position.lots)}` },
-                { label: "Spread actuel", value: `${instrument?.spreads.prime ?? 0} pips` },
+                { label: "Spread actuel", value: formatSpread(position.symbol, account?.tier, prices[position.symbol]) },
+                { label: "Commission (aller-retour)", value: `$${formatMoney(Number(position.commission ?? 0))}` },
+                { label: "Swaps cumulés", value: `${Number(position.swap ?? 0) > 0 ? "−" : ""}$${formatMoney(Math.abs(Number(position.swap ?? 0)))}` },
                 { label: "Marge immobilisée", value: `$${formatMoney(margin)}` },
                 {
                   label: "Risque au stop-loss",

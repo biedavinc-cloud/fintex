@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { INSTRUMENTS } from "@/lib/instruments";
 import { QUOTE_POLL_MS } from "@/lib/market";
+import { setPricing } from "@/lib/pricing";
 
 const BASE = INSTRUMENTS.reduce((acc, inst) => {
   acc[inst.symbol] = inst.price;
@@ -10,7 +11,10 @@ const BASE = INSTRUMENTS.reduce((acc, inst) => {
 async function fetchQuotes() {
   const response = await fetch("/api/quotes", { headers: { Accept: "application/json" } });
   if (!response.ok) throw new Error("Flux de marché indisponible");
-  return response.json();
+  const body = await response.json();
+  // Spreads, commission and swaps set in the back-office reach open pages within one poll.
+  if (body.pricing) setPricing(body.pricing);
+  return body;
 }
 
 /**

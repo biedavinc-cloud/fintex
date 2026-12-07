@@ -1,14 +1,15 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRight, Check } from "lucide-react";
 import { LEVERAGE_LABEL, TIERS as TIER_DEFS, eurusdSpread } from "@/lib/tiers";
+import { commissionPerLot } from "@/lib/pricing";
 
-// Built from the shared tier definitions so the landing page always matches what accounts really get.
-const TIERS = TIER_DEFS.map((tier) => ({
+// Built from the shared tier definitions and the desk pricing so the landing page matches what accounts get.
+const buildTiers = () => TIER_DEFS.map((tier) => ({
   ...tier,
   price: "$0",
   suffix: "sans abonnement",
   spread: `${eurusdSpread(tier.key).toFixed(1)} pip`,
-  commission: "$0",
+  commission: commissionPerLot(tier.key) > 0 ? `$${commissionPerLot(tier.key).toFixed(2)} / lot` : "$0",
   leverage: LEVERAGE_LABEL,
   min: `$${tier.minDeposit.toLocaleString("en-US")}`,
 }));
@@ -21,6 +22,7 @@ const ROWS = [
 ];
 
 export default function AccountTiers() {
+  const TIERS = buildTiers();
   return (
     <section className="border-b border-border bg-cream py-14 lg:py-20">
       <div className="mx-auto max-w-[1240px] px-5 lg:px-8">

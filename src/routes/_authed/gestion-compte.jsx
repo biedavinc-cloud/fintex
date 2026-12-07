@@ -1,5 +1,6 @@
 import { t } from "@/i18n/core";
 import { LEVERAGE_LABEL, TIERS, eurusdSpread } from "@/lib/tiers";
+import { commissionPerLot } from "@/lib/pricing";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useTradingState } from "@/hooks/useTradingState";
 import { useOnboarding } from "@/hooks/useOnboarding";
@@ -26,7 +27,7 @@ const KYC = {
 const TIER_BENEFITS = Object.fromEntries(
   TIERS.map((tier) => [
     tier.name,
-    [`Spread dès ${eurusdSpread(tier.key).toFixed(1).replace(".", ",")} pip`, "Aucune commission", `Levier ${LEVERAGE_LABEL}`, ...tier.perks.slice(0, 1)],
+    [`Spread dès ${eurusdSpread(tier.key).toFixed(1).replace(".", ",")} pip`, commissionPerLot(tier.key) > 0 ? `Commission $${commissionPerLot(tier.key).toFixed(2)} / lot` : "Aucune commission", `Levier ${LEVERAGE_LABEL}`, ...tier.perks.slice(0, 1)],
   ])
 );
 

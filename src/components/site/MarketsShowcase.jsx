@@ -3,6 +3,7 @@ import { useLiveChanges, useLivePrices } from "@/hooks/useLivePrices";
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRight } from "lucide-react";
 import { ASSET_CLASSES, INSTRUMENTS, formatPrice, formatChange } from "@/lib/instruments";
+import { formatSpread } from "@/lib/pricing";
 
 const COPY = {
   Forex: "Paires majeures, mineures et croisées dès 0.8 pip, levier 1:400.",
@@ -81,7 +82,7 @@ export default function MarketsShowcase() {
                       <span className="ml-2 hidden text-[11px] text-ink/40 sm:inline">{instrument.name}</span>
                     </td>
                     <td className="tnum px-4 py-2.5">{formatPrice(prices[instrument.symbol], instrument.digits)}</td>
-                    <td className="tnum hidden px-4 py-2.5 sm:table-cell">{instrument.spreads.elite.toFixed(1)} {instrument.assetClass === "Indices" ? "pts" : "pips"}</td>
+                    <td className="tnum hidden px-4 py-2.5 sm:table-cell">{formatSpread(instrument.symbol, "elite", prices[instrument.symbol])}</td>
                     <td className="tnum hidden px-4 py-2.5 md:table-cell">{(instrument.marginRate * 100).toLocaleString("en-US", { maximumFractionDigits: 2 })} %</td>
                     <td className={`tnum px-4 py-2.5 font-semibold ${positive ? "text-up" : "text-down"}`}>
                       {formatChange(changes[instrument.symbol])}

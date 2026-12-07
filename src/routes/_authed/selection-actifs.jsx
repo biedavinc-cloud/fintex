@@ -8,6 +8,7 @@ import { useTradingState } from "@/hooks/useTradingState";
 import AppShell from "@/components/app/AppShell";
 import PageHeader from "@/components/app/PageHeader";
 import Panel from "@/components/app/Panel";
+import { formatSpread, spreadPips } from "@/lib/pricing";
 
 
 export const Route = createFileRoute("/_authed/selection-actifs")({
@@ -40,7 +41,7 @@ function AssetSelectionPage() {
       return matchesClass && matchesTerm;
     });
     return [...filtered].sort((a, b) => {
-      if (sort === "spread") return a.spreads.prime - b.spreads.prime;
+      if (sort === "spread") return spreadPips(a.symbol, "prime") - spreadPips(b.symbol, "prime");
       if (sort === "change") return changes[b.symbol] - changes[a.symbol];
       if (sort === "price") return b.price - a.price;
       return a.symbol.localeCompare(b.symbol);
@@ -128,7 +129,7 @@ function AssetSelectionPage() {
                     {formatChange(changes[inst.symbol])}
                   </p>
                   <p className="tnum hidden text-right text-[11px] text-[#9CA3AF] md:block">
-                    {inst.spreads.prime} {["Indices", "Crypto"].includes(inst.assetClass) ? "pts" : "pips"}
+                    {formatSpread(inst.symbol, "prime", prices?.[inst.symbol])}
                   </p>
                   <p className="tnum hidden text-right text-[11px] text-[#9CA3AF] md:block">
                     {Math.round(inst.marginRate * 100)}%

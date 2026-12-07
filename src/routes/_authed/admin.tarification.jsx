@@ -1,0 +1,300 @@
+import { t } from "@/i18n/core";
+import { useEffect, useMemo, useState } from "react";
+import { createFileRoute } from "@tanstack/react-router";
+import { Loader2, Save, ShieldAlert } from "lucide-react";
+import { toast } from "@/lib/toast";
+import { PrimaryButton } from "@/components/app/ui";
+import { ASSET_CLASSES, INSTRUMENTS, formatMoney } from "@/lib/instruments";
+import { useMarketQuotes } from "@/hooks/useLivePrices";
+import { adminGetPricing, adminSavePricing } from "@/lib/admin-fns";
+import { PRICING_TIERS, swapRate } from "@/lib/pricing";
+
+export const Route = createFileRoute("/_authed/admin/tarification")({
+  head: () => ({ meta: [{ title: t("Tarification · Back-office Fintex") }] }),
+  component: PricingPage,
+});
+
+// Helpers on the form values (not yet saved), mirroring lib/pricing.js.
+const notionalPerLot = (inst, price) => (Number(price) * inst.pipValue) / inst.pipSize;
+const minimumSpreadPrice = (inst, mid, pct) => (pct / 100) * inst.marginRate * Number(mid);
+const requiredMarginLabel = (inst) => `${(inst.marginRate * 100).toLocaleString("en-US")} % (1:${Math.round(1 / inst.marginRate)})`;
+const swapRateDefault = (inst) => ({ long: swapRate(inst.symbol, "buy"), short: swapRate(inst.symbol, "sell") });
+
+const DAYS = ["Dimanche", "Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi"];
+const TIER_LABEL = { prime: "Prime", pro: "Pro", elite: "Elite" };
+
+// Editable copy of the pricing: every instrument gets explicit spreads and swaps so that the table is complete.
+function toForm(pricing) {
+  const spreads = {};
+  const swaps = {};
+  for (const inst of INSTRUMENTS) {
+    spreads[inst.symbol] = { ...inst.spreads, ...(pricing.spreads?.[inst.symbol] ?? {}) };
+    swaps[inst.symbol] = pricing.swaps?.[inst.symbol] ?? swapRateDefault(inst);
+  }
+  return {
+    min_spread_margin_pct: pricing.min_spread_margin_pct,
+    commission: { ...pricing.commission },
+    spreads,
+    swaps,
+    triple_swap_day: pricing.triple_swap_day,
+  };
+}
+
+const num = (value) => (value === "" || value === null || value === undefined ? 0 : Number(value));
+
+function PricingPage() {
+  const { user } = Route.useRouteContext();
+  const { quotes } = useMarketQuotes();
+  const [form, setForm] = useState(null);
+  const [canEdit, setCanEdit] = useState(false);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [assetClass, setAssetClass] = useState("Forex");
+
+  useEffect(() => {
+    adminGetPricing()
+      .then((result) => {
+        setForm(toForm(result.pricing));
+        setCanEdit(result.canEdit);
+      })
+      .catch((err) => setError(err?.message || "Chargement impossible"));
+  }, []);
+
+  const rows = useMemo(() => INSTRUMENTS.filter((inst) => inst.assetClass === assetClass), [assetClass]);
+
+  if (error || (user?.role !== "admin")) {
+    return (
+      <div className="mx-auto mt-10 max-w-[460px] border border-[#1F2937] bg-[#111827] p-6 text-center">
+        <ShieldAlert className="mx-auto h-6 w-6 text-[#C8A96A]" />
+        <p className="mt-3 text-[12px] text-[#D1D5DB]">{error || "Accès réservé aux administrateurs"}</p>
+      </div>
+    );
+  }
+  if (!form) {
+    return (
+      <div className="grid min-h-[40vh] place-items-center">
+        <Loader2 className="h-5 w-5 animate-spin text-[#9CA3AF]" />
+      </div>
+    );
+  }
+
+  const setSpread = (symbol, tier, value) =>
+    setForm((prev) => ({ ...prev, spreads: { ...prev.spreads, [symbol]: { ...prev.spreads[symbol], [tier]: value } } }));
+  const setSwap = (symbol, side, value) =>
+    setForm((prev) => ({ ...prev, swaps: { ...prev.swaps, [symbol]: { ...prev.swaps[symbol], [side]: value } } }));
+
+  const save = async () => {
+    setBusy(true);
+    try {
+      const payload = {
+        min_spread_margin_pct: num(form.min_spread_margin_pct),
+        commission: Object.fromEntries(PRICING_TIERS.map((tier) => [tier, num(form.commission[tier])])),
+        spreads: Object.fromEntries(
+          Object.entries(form.spreads).map(([symbol, set]) => [symbol, Object.fromEntries(PRICING_TIERS.map((tier) => [tier, num(set[tier])]))])
+        ),
+        swaps: Object.fromEntries(Object.entries(form.swaps).map(([symbol, set]) => [symbol, { long: num(set.long), short: num(set.short) }])),
+        triple_swap_day: num(form.triple_swap_day),
+      };
+      const result = await adminSavePricing({ data: payload });
+      setForm(toForm(result.pricing));
+      toast.success("Tarification enregistrée : elle s'applique aux nouveaux prix et ordres immédiatement.");
+    } catch (err) {
+      toast.error(err?.message || "Enregistrement impossible");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const input =
+    "tnum w-full border border-[#1F2937] bg-[#0B111C] px-2 py-1 text-right text-[11.5px] text-[#F9FAFB] focus:border-[#C8A96A]/60 focus:outline-none disabled:opacity-60";
+  const pct = num(form.min_spread_margin_pct);
+
+  return (
+    <div className="pb-24">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="font-display text-[22px] font-bold text-[#F9FAFB]">Tarification</h1>
+          <p className="mt-1 max-w-[720px] text-[11.5px] leading-relaxed text-[#9CA3AF]">
+            Spreads par instrument et type de compte, spread minimum, commission et swaps. Les changements s'appliquent
+            immédiatement aux cotations affichées, aux nouveaux ordres et aux clôtures.
+            {!canEdit && " Lecture seule : seul un super administrateur peut modifier la tarification."}
+          </p>
+        </div>
+      </div>
+
+      <div className="mt-4 grid gap-3 lg:grid-cols-3">
+        <section className="border border-[#1F2937] bg-[#111827] px-4 py-3">
+          <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-[#6B7280]">Spread minimum</p>
+          <label className="mt-2 flex items-center gap-2">
+            <input
+              className={`${input} max-w-[90px]`}
+              type="number"
+              min="0"
+              max="100"
+              step="1"
+              value={form.min_spread_margin_pct}
+              disabled={!canEdit}
+              onChange={(event) => setForm({ ...form, min_spread_margin_pct: event.target.value })}
+            />
+            <span className="text-[11.5px] text-[#D1D5DB]">% de la marge du trade</span>
+          </label>
+          <p className="mt-2 text-[10.5px] leading-relaxed text-[#6B7280]">
+            Le coût du spread payé à l'ouverture est au moins égal à ce pourcentage du capital mobilisé (marge). Si le
+            spread du tableau est plus faible, c'est ce minimum qui s'applique. 0 = désactivé.
+          </p>
+        </section>
+
+        <section className="border border-[#1F2937] bg-[#111827] px-4 py-3">
+          <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-[#6B7280]">Commission (USD par lot et par côté)</p>
+          <div className="mt-2 grid grid-cols-3 gap-2">
+            {PRICING_TIERS.map((tier) => (
+              <label key={tier} className="block">
+                <span className="text-[10px] text-[#9CA3AF]">{TIER_LABEL[tier]}</span>
+                <input
+                  className={input}
+                  type="number"
+                  min="0"
+                  step="0.5"
+                  value={form.commission[tier]}
+                  disabled={!canEdit}
+                  onChange={(event) => setForm({ ...form, commission: { ...form.commission, [tier]: event.target.value } })}
+                />
+              </label>
+            ))}
+          </div>
+          <p className="mt-2 text-[10.5px] leading-relaxed text-[#6B7280]">
+            Prélevée à l'ouverture et à la clôture. Exemple : 3 $ → 0,10 lot paie 0,30 $ à l'ouverture et 0,30 $ à la clôture.
+          </p>
+        </section>
+
+        <section className="border border-[#1F2937] bg-[#111827] px-4 py-3">
+          <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-[#6B7280]">Swaps</p>
+          <label className="mt-2 block">
+            <span className="text-[10px] text-[#9CA3AF]">Jour du triple swap (marchés fermés le week-end)</span>
+            <select
+              className="mt-1 w-full border border-[#1F2937] bg-[#0B111C] px-2 py-1 text-[11.5px] text-[#F9FAFB]"
+              value={form.triple_swap_day}
+              disabled={!canEdit}
+              onChange={(event) => setForm({ ...form, triple_swap_day: Number(event.target.value) })}
+            >
+              {[1, 2, 3, 4, 5].map((day) => (
+                <option key={day} value={day}>
+                  {DAYS[day]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <p className="mt-2 text-[10.5px] leading-relaxed text-[#6B7280]">
+            Taux annuels en % de la valeur de la position, prélevés chaque nuit au rollover de 22:00 UTC (crypto : tous les
+            jours). Une valeur négative est versée au client.
+          </p>
+        </section>
+      </div>
+
+      <div className="mt-4 flex flex-wrap gap-1">
+        {ASSET_CLASSES.map((item) => (
+          <button
+            key={item}
+            type="button"
+            onClick={() => setAssetClass(item)}
+            className={`border px-3 py-1.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] ${
+              assetClass === item ? "border-[#C8A96A]/60 text-[#C8A96A]" : "border-[#1F2937] text-[#9CA3AF] hover:text-[#F9FAFB]"
+            }`}
+          >
+            {item}
+          </button>
+        ))}
+      </div>
+
+      <div className="mt-2 overflow-x-auto border border-[#1F2937] bg-[#111827]">
+        <table className="w-full min-w-[980px] text-[11px]">
+          <thead>
+            <tr className="border-b border-[#1F2937] text-left text-[9.5px] uppercase tracking-[0.12em] text-[#6B7280]">
+              <th className="px-3 py-2">Instrument</th>
+              {PRICING_TIERS.map((tier) => (
+                <th key={tier} className="px-2 py-2 text-right">
+                  Spread {TIER_LABEL[tier]}
+                </th>
+              ))}
+              <th className="px-2 py-2 text-right">Minimum ({pct} % marge)</th>
+              <th className="px-2 py-2 text-right">Swap long %/an</th>
+              <th className="px-2 py-2 text-right">Swap short %/an</th>
+              <th className="px-3 py-2 text-right">Coût d'1 lot</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((inst) => {
+              const mid = quotes[inst.symbol]?.mid ?? inst.price;
+              const minPips = (minimumSpreadPrice(inst, mid, pct) / inst.pipSize).toFixed(1);
+              const spread = form.spreads[inst.symbol];
+              const swap = form.swaps[inst.symbol];
+              const effective = Math.max(num(spread.prime), Number(minPips));
+              const nightLong = (notionalPerLot(inst, mid) * num(swap.long)) / 100 / 360;
+              return (
+                <tr key={inst.symbol} className="border-b border-[#1F2937]/60 last:border-0">
+                  <td className="px-3 py-1.5">
+                    <p className="font-semibold text-[#F9FAFB]">{inst.symbol}</p>
+                    <p className="text-[9.5px] text-[#6B7280]">
+                      {inst.assetClass === "Forex" || inst.assetClass === "Metals" ? "pips" : "points"} · marge{" "}
+                      {requiredMarginLabel(inst)}
+                    </p>
+                  </td>
+                  {PRICING_TIERS.map((tier) => (
+                    <td key={tier} className="px-2 py-1.5">
+                      <input
+                        className={input}
+                        type="number"
+                        min="0"
+                        step="0.1"
+                        value={spread[tier]}
+                        disabled={!canEdit}
+                        onChange={(event) => setSpread(inst.symbol, tier, event.target.value)}
+                      />
+                    </td>
+                  ))}
+                  <td className="tnum px-2 py-1.5 text-right text-[#C8A96A]">{minPips}</td>
+                  <td className="px-2 py-1.5">
+                    <input
+                      className={input}
+                      type="number"
+                      step="0.1"
+                      value={swap.long}
+                      disabled={!canEdit}
+                      onChange={(event) => setSwap(inst.symbol, "long", event.target.value)}
+                    />
+                  </td>
+                  <td className="px-2 py-1.5">
+                    <input
+                      className={input}
+                      type="number"
+                      step="0.1"
+                      value={swap.short}
+                      disabled={!canEdit}
+                      onChange={(event) => setSwap(inst.symbol, "short", event.target.value)}
+                    />
+                  </td>
+                  <td className="tnum px-3 py-1.5 text-right text-[10.5px] text-[#9CA3AF]">
+                    spread ${formatMoney(effective * inst.pipValue)} · swap ${formatMoney(nightLong)}/nuit
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-2 text-[10.5px] text-[#6B7280]">
+        Coût d'1 lot : spread Prime effectif (après minimum) et swap long d'une nuit, au prix actuel.
+      </p>
+
+      {canEdit && (
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[#1F2937] bg-[#0B111C]/95 px-4 py-3 backdrop-blur lg:pl-[240px]">
+          <div className="mx-auto flex max-w-[1200px] justify-end">
+            <PrimaryButton onClick={save} disabled={busy} className="inline-flex items-center gap-2">
+              {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />} Enregistrer la tarification
+            </PrimaryButton>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

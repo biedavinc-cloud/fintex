@@ -1,6 +1,8 @@
 import { useState } from "react";
+import { useLivePrices } from "@/hooks/useLivePrices";
 import { getInstrument } from "@/lib/instruments";
 import { TIERS as TIER_DEFS } from "@/lib/tiers";
+import { spreadPips } from "@/lib/pricing";
 
 // Tiers and spreads come from the same definitions as the trading engine (lib/tiers.js, lib/instruments.js),
 // so the landing page shows exactly the spreads applied to orders.
@@ -13,12 +15,13 @@ const ROWS = ["EUR/USD", "GBP/USD", "USD/JPY", "XAU/USD", "US500.c", "USOIL.c", 
     tag: instrument.tag,
     symbol: instrument.symbol.replace(/\.c$/, ""),
     note: instrument.name,
-    unit: instrument.assetClass === "Indices" ? "pts" : "pips",
-    ...instrument.spreads,
+    unit: ["Indices", "Energies"].includes(instrument.assetClass) ? "pts" : "pips",
+    instrument: instrument.symbol,
   }));
 
 export default function SpreadTable() {
   const [tier, setTier] = useState("prime");
+  const prices = useLivePrices(ROWS.map((row) => row.instrument));
 
   return (
     <section className="bg-cream py-16 lg:py-24">
@@ -28,7 +31,7 @@ export default function SpreadTable() {
           Des spreads qui suivent votre niveau.
         </h2>
         <p className="mt-3 max-w-[560px] text-[13.5px] leading-relaxed text-ink/55">
-          Choisissez un niveau : chaque instrument se met à jour instantanément. Aucune commission, quel que soit le niveau · le coût est dans le spread.
+          Choisissez un niveau : chaque instrument se met à jour instantanément, au prix du marché en direct.
         </p>
 
         <div className="mt-8 inline-flex rounded-full border border-ink/10 bg-card p-1">
@@ -59,7 +62,7 @@ export default function SpreadTable() {
                 </p>
                 <p className="tnum mt-2 flex items-baseline gap-1">
                   <span className="font-display text-[26px] font-extrabold leading-none tracking-tight text-ink">
-                    {Number(row[tier]).toFixed(1)}
+                    {spreadPips(row.instrument, tier, prices[row.instrument]).toLocaleString("en-US")}
                   </span>
                   <span className="text-[11px] font-medium text-ink/40">{row.unit}</span>
                 </p>

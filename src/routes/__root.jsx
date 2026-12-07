@@ -8,6 +8,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { AuthProvider } from "@/lib/AuthContext";
 import { ThemeProvider } from "@/lib/ThemeContext";
 import appCss from "@/index.css?url";
+import { getPricing } from "@/lib/pricing";
 
 export const Route = createRootRoute({
   // Per-page <title>/meta come from each route's head(); this is the shared base.
@@ -71,6 +72,11 @@ function RootDocument({ children }) {
     <html lang={getLang()}>
       <head>
         <HeadContent />
+        {/* Desk pricing for the first render in the browser (see lib/pricing.js). */}
+        <script
+          suppressHydrationWarning
+          dangerouslySetInnerHTML={{ __html: `window.__FX_PRICING__=${JSON.stringify(getPricing()).replace(/</g, "\\u003c")};` }}
+        />
       </head>
       <body>
         {children}

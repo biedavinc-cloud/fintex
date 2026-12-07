@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Minus, Plus } from "lucide-react";
 import { useMarketQuotes } from "@/hooks/useLivePrices";
-import { bidAsk, formatMoney, formatPrice, requiredMargin } from "@/lib/instruments";
+import { formatMoney, formatPrice, requiredMargin } from "@/lib/instruments";
+import { bidAsk, commissionPerLot, formatSpread, spreadPrice, swapPerLotPerNight } from "@/lib/pricing";
 
 const QUICK = [0.01, 0.1, 0.5, 1];
 const TYPES = [
@@ -26,8 +27,11 @@ export default function OrderTicket({ instrument, price, side, onSideChange, onS
   const triggerPrice = Number(trigger) || price;
   const margin = requiredMargin(instrument.symbol, lots, orderType === "market" ? price : triggerPrice);
   const tooBig = margin > freeMargin;
-  const spread = instrument.spreads[tier];
-  const unit = ["Indices", "Crypto"].includes(instrument.assetClass) ? "pts" : "pips";
+  const execPrice = orderType === "market" ? price : triggerPrice;
+  // Costs shown before the order: spread (applied in the price), commission (per side) and one night of swap.
+  const spreadCost = execPrice ? (spreadPrice(instrument.symbol, tier, execPrice) / instrument.pipSize) * instrument.pipValue * lots : 0;
+  const commission = commissionPerLot(tier) * lots;
+  const swapNight = execPrice ? swapPerLotPerNight(instrument.symbol, side, execPrice) * lots : 0;
 
   const setVolume = (value) => {
     const next = Math.min(50, Math.max(0.01, Math.round(value * 100) / 100));
@@ -190,7 +194,9 @@ export default function OrderTicket({ instrument, price, side, onSideChange, onS
 
         <div className="space-y-1.5 border-t border-[#1F2937] pt-3">
           {[
-            { label: "Spread", value: `${spread} ${unit}` },
+            { label: "Spread", value: `${formatSpread(instrument.symbol, tier, execPrice)} · $${formatMoney(spreadCost)}` },
+            ...(commission > 0 ? [{ label: "Commission (par côté)", value: `$${formatMoney(commission)}` }] : []),
+            { label: "Swap / nuit", value: `${swapNight > 0 ? "−" : swapNight < 0 ? "+" : ""}$${formatMoney(Math.abs(swapNight))}` },
             { label: "Valeur du pip / lot", value: `$${formatMoney(instrument.pipValue)}` },
             { label: "Marge requise", value: `$${formatMoney(margin)}` },
             { label: "Levier", value: `1:${Math.round(1 / instrument.marginRate)}` },

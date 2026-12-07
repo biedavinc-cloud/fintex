@@ -88,7 +88,7 @@ const GROUPS = [
       },
       {
         q: "Y a-t-il des commissions ?",
-        a: "Aucune commission, quel que soit le type de compte (Prime, Pro ou Elite) : le coût est intégré au spread, plus serré à chaque niveau. Les dépôts sont sans frais.",
+        a: "Les coûts sont le spread, une éventuelle commission par lot selon le type de compte et le swap pour les positions gardées la nuit. Tous les montants sont détaillés dans le tableau des frais et affichés dans le ticket avant chaque ordre. Les dépôts sont sans frais.",
       },
       {
         q: "Comment fonctionnent les stop-loss et take-profit ?",

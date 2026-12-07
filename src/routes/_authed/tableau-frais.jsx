@@ -7,33 +7,40 @@ import { MIN_DEPOSIT, MIN_WITHDRAWAL } from "@/lib/psp";
 import AppShell from "@/components/app/AppShell";
 import PageHeader from "@/components/app/PageHeader";
 import Panel from "@/components/app/Panel";
+import { commissionPerLot, getPricing, spreadPips, swapRate } from "@/lib/pricing";
+import { useLivePrices } from "@/hooks/useLivePrices";
 
 export const Route = createFileRoute("/_authed/tableau-frais")({
   head: () => ({ meta: [{ title: t("Tarifs & spreads · Fintex Capital") }] }),
   component: FeesPage,
 });
 
-// Same tiers as the landing page and the deposit form (lib/tiers.js): no commission, no subscription.
-const TIERS = TIER_DEFS.map((tier) => ({
-  key: tier.key,
-  label: tier.name,
-  commission: "$0",
-  monthly: "$0",
-  min: `$${tier.minDeposit.toLocaleString("en-US")}`,
-  leverage: LEVERAGE_LABEL,
-}));
+// Same tiers as the landing page and the deposit form (lib/tiers.js); spreads, commission and swaps come from
+// the pricing set in the back-office (lib/pricing.js), exactly as applied to orders.
+const tierRows = () =>
+  TIER_DEFS.map((tier) => ({
+    key: tier.key,
+    label: tier.name,
+    commission: commissionPerLot(tier.key) > 0 ? `$${commissionPerLot(tier.key).toFixed(2)} / lot / côté` : "$0",
+    min: `$${tier.minDeposit.toLocaleString("en-US")}`,
+    leverage: LEVERAGE_LABEL,
+  }));
+const ALL = INSTRUMENTS.map((instrument) => instrument.symbol);
 
 const OTHER_FEES = [
   ["Dépôt", "Gratuit", "Aucun frais, quel que soit le moyen de paiement."],
   ["Retrait", "Gratuit", `Minimum ${MIN_WITHDRAWAL} USD · traitement sous 24 h ouvrées.`],
   ["Inactivité", "Gratuit", "Aucun frais appliqué en l'absence de négociation."],
   ["Conversion de devise", "Gratuit", "Dépôt PayUnit réglé en XAF au taux du jour, sans frais Fintex : le montant en USD est crédité intégralement."],
-  ["Financement overnight", "Variable", "Débité ou crédité chaque soir selon la position et l'instrument."],
+  ["Financement overnight (swap)", "Variable", "Prélevé chaque nuit au rollover de 22:00 UTC selon l'instrument et le sens de la position (voir le tableau). Triple swap une nuit par semaine, crypto tous les jours."],
 ];
 
 function FeesPage() {
   const [assetClass, setAssetClass] = useState("Forex");
   const rows = INSTRUMENTS.filter((instrument) => instrument.assetClass === assetClass);
+  const prices = useLivePrices(ALL);
+  const TIERS = tierRows();
+  const minPct = getPricing().min_spread_margin_pct;
 
   return (
     <AppShell>
@@ -69,8 +76,8 @@ function FeesPage() {
                 <p className="tnum text-[12px] font-semibold text-[#F9FAFB]">{tier.leverage}</p>
               </div>
               <div>
-                <p className="text-[9px] uppercase tracking-[0.12em] text-[#6B7280]">Marge</p>
-                <p className="tnum text-[12px] font-semibold text-[#F9FAFB]">{tier.key === "prime" ? "Élevée" : "Réduite"}</p>
+                <p className="text-[9px] uppercase tracking-[0.12em] text-[#6B7280]">Spread EUR/USD</p>
+                <p className="tnum text-[12px] font-semibold text-[#F9FAFB]">{spreadPips("EUR/USD", tier.key, prices["EUR/USD"])} pips</p>
               </div>
             </div>
           </div>
@@ -78,7 +85,15 @@ function FeesPage() {
       </div>
 
       <div className="mt-3">
-        <Panel title="Spreads indicatifs" subtitle="En pips, conditions de marché normales" bodyClassName="p-0">
+        <Panel
+          title="Spreads et swaps"
+          subtitle={
+            minPct > 0
+              ? `Spreads en pips / points au prix actuel · le coût du spread vaut au moins ${minPct} % de la marge du trade`
+              : "Spreads en pips / points au prix actuel"
+          }
+          bodyClassName="p-0"
+        >
           <div className="flex flex-wrap gap-1 border-b border-[#1F2937] px-4 py-2.5">
             {ASSET_CLASSES.map((name) => (
               <button
@@ -97,7 +112,7 @@ function FeesPage() {
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[520px] border-collapse text-left">
+            <table className="w-full min-w-[680px] border-collapse text-left">
               <thead>
                 <tr className="text-[9px] uppercase tracking-[0.14em] text-[#6B7280]">
                   <th className="px-4 py-2 font-semibold">Instrument</th>
@@ -105,6 +120,8 @@ function FeesPage() {
                   <th className="px-4 py-2 font-semibold">Pro</th>
                   <th className="px-4 py-2 font-semibold">Elite</th>
                   <th className="px-4 py-2 font-semibold">Marge</th>
+                  <th className="px-4 py-2 font-semibold">Swap long</th>
+                  <th className="px-4 py-2 font-semibold">Swap short</th>
                 </tr>
               </thead>
               <tbody>
@@ -114,10 +131,12 @@ function FeesPage() {
                       <span className="font-semibold text-[#F9FAFB]">{instrument.symbol}</span>
                       <span className="ml-2 text-[10px] text-[#6B7280]">{instrument.name}</span>
                     </td>
-                    <td className="tnum px-4 py-2 text-[#D1D5DB]">{instrument.spreads.prime}</td>
-                    <td className="tnum px-4 py-2 text-[#D1D5DB]">{instrument.spreads.pro}</td>
-                    <td className="tnum px-4 py-2 text-[#10B981]">{instrument.spreads.elite}</td>
-                    <td className="tnum px-4 py-2 text-[#9CA3AF]">{Math.round(instrument.marginRate * 100)} %</td>
+                    <td className="tnum px-4 py-2 text-[#D1D5DB]">{spreadPips(instrument.symbol, "prime", prices[instrument.symbol])}</td>
+                    <td className="tnum px-4 py-2 text-[#D1D5DB]">{spreadPips(instrument.symbol, "pro", prices[instrument.symbol])}</td>
+                    <td className="tnum px-4 py-2 text-[#10B981]">{spreadPips(instrument.symbol, "elite", prices[instrument.symbol])}</td>
+                    <td className="tnum px-4 py-2 text-[#9CA3AF]">{(instrument.marginRate * 100).toLocaleString("en-US")} %</td>
+                    <td className="tnum px-4 py-2 text-[#9CA3AF]">{swapRate(instrument.symbol, "buy")} %/an</td>
+                    <td className="tnum px-4 py-2 text-[#9CA3AF]">{swapRate(instrument.symbol, "sell")} %/an</td>
                   </tr>
                 ))}
               </tbody>

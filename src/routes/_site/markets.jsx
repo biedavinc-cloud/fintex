@@ -6,6 +6,7 @@ import SiteHeader from "@/components/site/SiteHeader";
 import SiteFooter from "@/components/site/SiteFooter";
 import { ASSET_CLASSES, INSTRUMENTS, formatPrice, formatChange } from "@/lib/instruments";
 import { useLiveChanges, useLivePrices } from "@/hooks/useLivePrices";
+import { formatSpread } from "@/lib/pricing";
 
 export const Route = createFileRoute("/_site/markets")({
   head: () => ({ meta: [{ title: t("Marchés · Fintex Capital") }] }),
@@ -87,7 +88,7 @@ function MarketsPage() {
                       {formatChange(changes[inst.symbol])}
                     </p>
                     <p className="tnum hidden text-right text-[12px] text-ink/60 md:block">
-                      {inst.spreads.prime} {["Indices", "Crypto"].includes(inst.assetClass) ? "pts" : "pips"}
+                      {formatSpread(inst.symbol, "prime", prices?.[inst.symbol])}
                     </p>
                     <p className="tnum hidden text-right text-[12px] text-ink/60 md:block">
                       {Math.round(inst.marginRate * 100)}%

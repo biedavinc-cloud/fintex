@@ -3,6 +3,7 @@
 // server-side feed (src/lib/market.js), never from the caller.
 import { getInstrument, positionPnl, requiredMargin } from "@/lib/instruments";
 import { exitFromQuote, fillFromQuote } from "@/lib/market";
+import { commissionPerLot } from "@/lib/pricing";
 import { getLiveQuote, getStoredQuotes } from "@/lib/market-data.server";
 import { getProfile, isFunded, loadAccount, round2 } from "@/lib/clients.server";
 import { dispatchCrmEvent } from "@/lib/crm.server";
@@ -10,6 +11,24 @@ import { notifyUser } from "@/lib/notify.server";
 import { registerTradedVolume } from "@/lib/wagering.server";
 
 const asList = (result) => (Array.isArray(result) ? result : result?.items ?? []);
+
+// Commission or swap debited from (or, for a negative swap, credited to) the balance, with its transaction line.
+export async function chargeCost(service, accountId, userId, amount, type, position, label) {
+  const value = round2(amount);
+  if (!value) return null;
+  const account = await service.entities.TradingAccount.increment(accountId, "balance", -value);
+  await service.entities.Transaction.create({
+    created_by_id: userId,
+    type,
+    amount: -value,
+    currency: "USD",
+    method: position.symbol,
+    status: "completed",
+    reference: `${type === "swap" ? "SWP" : "COM"}-${position.id.slice(0, 8).toUpperCase()}`,
+    note: `${label} · ${position.lots} lot(s) ${position.symbol}`,
+  });
+  return account;
+}
 
 export async function placeMarketOrder(db, user, data) {
   const instrument = getInstrument(data.symbol);
@@ -41,7 +60,8 @@ export async function placeMarketOrder(db, user, data) {
   const used = open.reduce((sum, position) => sum + requiredMargin(position.symbol, position.lots, position.entry_price), 0);
   const freeMargin = Number(account.balance || 0) + floating - used;
   const margin = requiredMargin(instrument.symbol, data.lots, price);
-  if (margin > freeMargin) throw new Error("Marge libre insuffisante pour ce volume");
+  const commission = round2(commissionPerLot(account.tier) * data.lots);
+  if (margin + commission > freeMargin) throw new Error("Marge libre insuffisante pour ce volume");
 
   if (data.stop_loss && (data.side === "buy" ? data.stop_loss >= price : data.stop_loss <= price)) {
     throw new Error("Le stop-loss doit être du côté perdant du prix d'exécution.");
@@ -62,7 +82,10 @@ export async function placeMarketOrder(db, user, data) {
     status: "open",
     opened_at: new Date().toISOString(),
     account_tier: account.tier,
+    commission: commission * 2,
+    swap: 0,
   });
+  if (commission > 0) await chargeCost(db.asServiceRole ?? db, account.id, user.id, commission, "commission", position, "Commission d'ouverture");
 
   if (!profile.first_trade_at) {
     await db.entities.ClientProfile.update(profile.id, { first_trade_at: new Date().toISOString() });
@@ -105,6 +128,12 @@ export async function settlePosition(service, position, { reason = "manual", not
 
   let updatedAccount = await service.entities.TradingAccount.increment(account.id, "balance", pnl);
   await registerTradedVolume(service, position.created_by_id, position.lots);
+  const closingCommission = round2(Number(position.commission ?? 0) / 2);
+  if (closingCommission > 0) {
+    updatedAccount =
+      (await chargeCost(service, account.id, position.created_by_id, closingCommission, "commission", position, "Commission de clôture")) ??
+      updatedAccount;
+  }
 
   await service.entities.Transaction.create({
     created_by_id: position.created_by_id,

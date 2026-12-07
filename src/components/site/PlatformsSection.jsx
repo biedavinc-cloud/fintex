@@ -6,6 +6,7 @@ import ProChart from "@/components/terminal/ProChart";
 import { useLivePrices } from "@/hooks/useLivePrices";
 import { getInstrument } from "@/lib/instruments";
 import { LEVERAGE_LABEL, eurusdSpread } from "@/lib/tiers";
+import { commissionPerLot } from "@/lib/pricing";
 
 // The platforms Fintex really offers: the web terminal and the same terminal installed as an app (PWA).
 const SURFACES = [
@@ -61,7 +62,7 @@ export default function PlatformsSection() {
                 [`${eurusdSpread("elite").toFixed(1)} pip`, "Spread dès"],
                 [LEVERAGE_LABEL, "Levier max"],
                 ["24/7", "CFD crypto"],
-                ["$0", "Commission"],
+                [commissionPerLot("prime") > 0 ? `$${commissionPerLot("prime").toFixed(2)}` : "$0", "Commission"],
               ].map(([value, label]) => (
                 <div key={label} className="rounded-lg border border-white/10 bg-card/[0.02] px-3 py-2">
                   <p className="tnum text-[15px] font-semibold text-white">{value}</p>

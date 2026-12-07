@@ -1,7 +1,7 @@
 import { LanguageSwitch } from "@/components/i18n/LanguageSwitch";
 import { t } from "@/i18n/core";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Activity, ArrowLeft, Bell, KeyRound, LayoutDashboard, MessageSquare, Newspaper, Settings, ShieldCheck, UserCog, Users, Wallet } from "lucide-react";
+import { Activity, ArrowLeft, Bell, KeyRound, LayoutDashboard, MessageSquare, Newspaper, Settings, ShieldCheck, UserCog, Users, Wallet, Percent } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
 import { FintexMark } from "@/components/brand/FintexLogo";
 
@@ -16,6 +16,7 @@ const NAV = [
   { to: "/admin/blog", label: "Blog & contenus", icon: Newspaper },
   { to: "/admin/equipe", label: "Équipe & rôles", icon: UserCog },
   { to: "/admin/parametres", label: "Paramètres & CRM", icon: Settings },
+  { to: "/admin/tarification", label: "Tarification", icon: Percent, superAdmin: true },
   { to: "/admin/psp", label: "Coffres-forts PSP", icon: KeyRound, superAdmin: true },
 ];
 

@@ -1,6 +1,7 @@
 // GET /api/quotes — latest quote of every instrument (public market data, cached ~1 s at the edge).
 import { createFileRoute } from "@tanstack/react-router";
 import { getMarketSnapshot } from "@/lib/market-data.server";
+import { getPricing } from "@/lib/pricing";
 
 export const Route = createFileRoute("/api/quotes")({
   server: {
@@ -9,7 +10,7 @@ export const Route = createFileRoute("/api/quotes")({
         try {
           const snapshot = await getMarketSnapshot();
           return Response.json(
-            { ...snapshot, server_time: new Date().toISOString() },
+            { ...snapshot, pricing: getPricing(), server_time: new Date().toISOString() },
             { headers: { "Cache-Control": "public, max-age=1, s-maxage=1" } }
           );
         } catch (error) {

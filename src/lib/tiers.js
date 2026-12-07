@@ -2,6 +2,7 @@
 // the back-office. Every tier trades every instrument with no commission and no subscription: the tier sets
 // the spread (see `spreads` on each instrument) and the service level. Minimum deposits unlock a tier.
 import { getInstrument } from "@/lib/instruments";
+import { spreadPips } from "@/lib/pricing";
 
 export const TIERS = [
   {
@@ -35,4 +36,5 @@ export const tierOf = (value) =>
 export const tierRank = (value) => TIERS.indexOf(tierOf(value));
 
 // EUR/USD spread of a tier, for marketing tables.
-export const eurusdSpread = (value) => getInstrument("EUR/USD")?.spreads?.[tierOf(value).key] ?? null;
+// Effective spread (back-office spread or minimum rule), at the reference price.
+export const eurusdSpread = (value) => (getInstrument("EUR/USD") ? spreadPips("EUR/USD", tierOf(value).key) : null);

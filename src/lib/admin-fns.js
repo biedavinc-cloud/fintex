@@ -2,6 +2,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
 import { getDepositState, loadAccount, round2 } from "@/lib/clients.server";
+import { getPricing, normalizePricing, setPricing } from "@/lib/pricing";
+import { ensurePricing } from "@/lib/pricing.server";
 import { dispatchCrmEvent, getPlatformSettings } from "@/lib/crm.server";
 import { notifyUser } from "@/lib/notify.server";
 import { getInstrument, requiredMargin } from "@/lib/instruments";
@@ -975,4 +977,45 @@ export const adminReplySupportTicket = createServerFn({ method: "POST" })
       link: "/support-client",
     });
     return { ok: true };
+  });
+// ---- Pricing (spreads, minimum spread, commission, swaps) — super admin only ---------------------------
+
+const SUPER_ONLY = [];
+const tierNumbers = z.object({ prime: z.number().min(0).max(100000), pro: z.number().min(0).max(100000), elite: z.number().min(0).max(100000) });
+
+export const adminGetPricing = createServerFn({ method: "GET" })
+  .middleware([requireUser])
+  .handler(async ({ context }) => {
+    assertAdmin(context, DESK);
+    const settings = await getPlatformSettings(context.getDb());
+    return { pricing: normalizePricing(settings?.pricing ?? null), canEdit: (context.user.staff_role ?? "admin") === "super_admin" };
+  });
+
+export const adminSavePricing = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(
+    z.object({
+      min_spread_margin_pct: z.number().min(0).max(100),
+      commission: tierNumbers,
+      spreads: z.record(z.string().max(20), tierNumbers),
+      swaps: z.record(z.string().max(20), z.object({ long: z.number().min(-1000).max(1000), short: z.number().min(-1000).max(1000) })),
+      triple_swap_day: z.number().int().min(0).max(6),
+    })
+  )
+  .handler(async ({ data, context }) => {
+    assertAdmin(context, SUPER_ONLY);
+    const service = context.getDb().asServiceRole;
+    const existing = await getPlatformSettings(context.getDb());
+    const pricing = normalizePricing(data);
+    await audit(context.user, "pricing.update", existing?.id ?? null, {
+      min_spread_margin_pct: pricing.min_spread_margin_pct,
+      commission: pricing.commission,
+      spreads: Object.keys(pricing.spreads).length,
+      swaps: Object.keys(pricing.swaps).length,
+    });
+    if (existing) await service.entities.PlatformSetting.update(existing.id, { pricing });
+    else await service.entities.PlatformSetting.create({ pricing });
+    setPricing(pricing);
+    await ensurePricing({ force: true });
+    return { pricing: getPricing() };
   });

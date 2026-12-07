@@ -46,7 +46,11 @@ async function serve(request, env, ctx) {
     const asset = await env.ASSETS.fetch(request);
     if (asset.status !== 404) return asset;
   }
-  if (env?.DATABASE_URL) maybeSweep(ctx);
+  if (env?.DATABASE_URL) {
+    const { ensurePricing } = await import("@/lib/pricing.server");
+    await ensurePricing();
+    maybeSweep(ctx);
+  }
 
   const response = await handler(request);
   const headers = new Headers(response.headers);
@@ -63,6 +67,8 @@ export default {
     setRuntimeEnv(env);
     lastSweep = Date.now();
     const { runRiskSweep } = await import("@/lib/risk-sweep.server");
+    const { ensurePricing } = await import("@/lib/pricing.server");
+    await ensurePricing();
     ctx.waitUntil(
       runRiskSweep()
         .then((summary) => {

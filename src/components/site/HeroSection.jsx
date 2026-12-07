@@ -2,7 +2,8 @@ import { Link } from "@tanstack/react-router";
 import { motion } from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
 import { useLivePrices } from "@/hooks/useLivePrices";
-import { bidAsk, getInstrument } from "@/lib/instruments";
+import { getInstrument } from "@/lib/instruments";
+import { bidAsk } from "@/lib/pricing";
 import HeroMockup from "@/components/site/HeroMockup";
 
 const container = {

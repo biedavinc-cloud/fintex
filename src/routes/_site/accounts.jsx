@@ -5,18 +5,21 @@ import SiteFooter from "@/components/site/SiteFooter";
 import AccountTiers from "@/components/site/AccountTiers";
 import StepsSection from "@/components/site/StepsSection";
 import CtaBand from "@/components/site/CtaBand";
+import { LEVERAGE_LABEL, TIERS as TIER_DEFS, eurusdSpread } from "@/lib/tiers";
+import { commissionLabel } from "@/lib/pricing";
 
 export const Route = createFileRoute("/_site/accounts")({
   head: () => ({ meta: [{ title: t("Types de compte · Fintex Capital") }] }),
   component: AccountsPage,
 });
 
-const COMPARISON = [
-  { label: "Dépôt minimum", prime: "$10", pro: "$10", elite: "$10" },
-  { label: "Dépôt conseillé", prime: "—", pro: "$500", elite: "$5 000" },
-  { label: "Spread EUR/USD dès", prime: "1.2 pip", pro: "1.0 pip", elite: "0.8 pip" },
-  { label: "Commission", prime: "Aucune", pro: "Aucune", elite: "Aucune" },
-  { label: "Levier maximum", prime: "1:400", pro: "1:400", elite: "1:400" },
+// From the shared tier definitions (lib/tiers.js) and the desk pricing (lib/pricing.js).
+const byTier = (fn) => Object.fromEntries(TIER_DEFS.map((tier) => [tier.key, fn(tier)]));
+const comparison = () => [
+  { label: "Dépôt minimum", ...byTier((tier) => `$${tier.minDeposit.toLocaleString("en-US")}`) },
+  { label: "Spread EUR/USD dès", ...byTier((tier) => `${eurusdSpread(tier.key)} pip`) },
+  { label: "Commission", ...byTier((tier) => commissionLabel(tier.key)) },
+  { label: "Levier maximum", ...byTier(() => LEVERAGE_LABEL) },
   { label: "Cotations en direct", prime: "Incluses", pro: "Incluses", elite: "Incluses" },
   { label: "Support", prime: "E-mail et tickets", pro: "Desk prioritaire", elite: "Gestionnaire dédié" },
 ];
@@ -65,7 +68,7 @@ function AccountsPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {COMPARISON.map((row) => (
+                  {comparison().map((row) => (
                     <tr key={row.label} className="border-b border-ink/[0.06] last:border-0">
                       <td className="px-5 py-3 text-[12.5px] text-ink/60">{row.label}</td>
                       <td className="px-5 py-3 text-[12.5px] font-medium text-ink">{row.prime}</td>

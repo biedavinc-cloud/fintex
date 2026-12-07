@@ -5,7 +5,8 @@ import { createStore } from "@/lib/entities.server";
 import { exitFromQuote, pendingReached, riskTrigger } from "@/lib/market";
 import { getStoredQuotes, refreshMarketData } from "@/lib/market-data.server";
 import { executePendingOrder } from "@/lib/pending.server";
-import { settlePosition } from "@/lib/trading.server";
+import { chargeCost, settlePosition } from "@/lib/trading.server";
+import { swapNights, swapPerLotPerNight } from "@/lib/pricing";
 import { positionPnl, requiredMargin } from "@/lib/instruments";
 import { loadAccount } from "@/lib/clients.server";
 import { notifyUser } from "@/lib/notify.server";
@@ -84,6 +85,40 @@ async function runStopOut(service, quotes, summary) {
   }
 }
 
+// Overnight financing at the 22:00 UTC rollover: each open position opened before the rollover is charged
+// once per day (three nights on the triple-swap day, every night for crypto), at the rate set in the back-office.
+export const ROLLOVER_HOUR_UTC = 22;
+
+async function runSwaps(service, quotes, summary) {
+  const now = new Date();
+  if (now.getUTCHours() < ROLLOVER_HOUR_UTC) return;
+  const day = now.toISOString().slice(0, 10);
+  const rollover = Date.parse(`${day}T${String(ROLLOVER_HOUR_UTC).padStart(2, "0")}:00:00Z`);
+  const open = asList(await service.entities.Position.filter({ status: "open" }, { limit: 1000 }));
+  for (const position of open) {
+    if (position.swap_date === day) continue;
+    if (Date.parse(position.opened_at ?? position.created_date) >= rollover) continue;
+    const nights = swapNights(position.symbol, now);
+    const price = quotes[position.symbol]?.mid ?? position.entry_price;
+    const amount = Math.round(swapPerLotPerNight(position.symbol, position.side, price) * position.lots * nights * 100) / 100;
+    try {
+      // Conditional on the previous swap date, so that two sweeps never charge the same night twice.
+      await service.entities.Position.update(
+        position.id,
+        { swap_date: day, swap: Math.round((Number(position.swap ?? 0) + amount) * 100) / 100 },
+        { where: { status: "open", swap_date: position.swap_date ?? null } }
+      );
+      if (amount) {
+        const account = await loadAccount(service, position.created_by_id);
+        await chargeCost(service, account.id, position.created_by_id, amount, "swap", position, `Swap (${nights} nuit${nights > 1 ? "s" : ""})`);
+        summary.swaps = (summary.swaps ?? 0) + 1;
+      }
+    } catch (error) {
+      if (error?.status !== 409) console.error("risk_sweep_swap", position.id, error?.message ?? error);
+    }
+  }
+}
+
 export async function runRiskSweep() {
   const service = createStore({ service: true });
   const summary = { closed: 0, triggered: 0, errors: 0 };
@@ -119,6 +154,7 @@ export async function runRiskSweep() {
     }
   }
 
+  await runSwaps(service, quotes, summary);
   await runStopOut(service, quotes, summary);
 
   const pending = asList(await service.entities.PendingOrder.filter({ status: "pending" }, { limit: 1000 }));

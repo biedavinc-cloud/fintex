@@ -342,14 +342,10 @@ export function positionPnl(position, currentPrice) {
   return ((currentPrice - position.entry_price) / inst.pipSize) * inst.pipValue * position.lots * direction;
 }
 
+// Margin in USD: notional (price × pip value / pip size, i.e. converted from the quote currency) × margin rate.
+// USD/JPY or EUR/GBP margins are therefore in dollars too, not in yen or pounds.
 export function requiredMargin(symbol, lots, price) {
   const inst = getInstrument(symbol);
-  if (!inst) return 0;
-  return lots * inst.contractSize * price * inst.marginRate;
-}
-
-export function bidAsk(symbol, price, tier = "prime") {
-  const inst = getInstrument(symbol);
-  const half = (inst.spreads[tier] * inst.pipSize) / 2;
-  return { bid: price - half, ask: price + half };
+  if (!inst || !price) return 0;
+  return ((lots * Number(price) * inst.pipValue) / inst.pipSize) * inst.marginRate;
 }

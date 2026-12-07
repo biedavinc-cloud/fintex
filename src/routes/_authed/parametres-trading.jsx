@@ -1,6 +1,7 @@
+import { t } from "@/i18n/core";
 import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { useAuth } from "@/lib/AuthContext";
 import { saveTradingSettings } from "@/lib/account-fns";
 import AppShell from "@/components/app/AppShell";
@@ -9,7 +10,7 @@ import Panel from "@/components/app/Panel";
 import { PrimaryButton, SelectField, TextField } from "@/components/app/ui";
 
 export const Route = createFileRoute("/_authed/parametres-trading")({
-  head: () => ({ meta: [{ title: "Paramètres de trading · Fintex Capital" }] }),
+  head: () => ({ meta: [{ title: t("Paramètres de trading · Fintex Capital") }] }),
   component: TradingSettingsPage,
 });
 

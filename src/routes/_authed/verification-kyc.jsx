@@ -1,6 +1,7 @@
+import { t } from "@/i18n/core";
 import { useRef, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { CheckCircle2, Clock, FileCheck2, ShieldAlert, Upload, XCircle } from "lucide-react";
 import { db } from "@/api/client";
 import { submitKycDocument } from "@/lib/onboarding-fns";
@@ -12,7 +13,7 @@ import Panel from "@/components/app/Panel";
 import { Badge, GhostButton, PrimaryButton, SelectField, TextField } from "@/components/app/ui";
 
 export const Route = createFileRoute("/_authed/verification-kyc")({
-  head: () => ({ meta: [{ title: "Vérification KYC · Fintex Capital" }] }),
+  head: () => ({ meta: [{ title: t("Vérification KYC · Fintex Capital") }] }),
   component: KycPage,
 });
 

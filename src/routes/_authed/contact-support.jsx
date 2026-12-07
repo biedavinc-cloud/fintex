@@ -1,6 +1,7 @@
+import { t } from "@/i18n/core";
 import { useCallback, useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { Clock, Mail, MapPin, Phone } from "lucide-react";
 import { db } from "@/api/client";
 import { useAuth } from "@/lib/AuthContext";
@@ -11,7 +12,7 @@ import Panel from "@/components/app/Panel";
 import { Badge, PrimaryButton, SelectField, TextAreaField, TextField } from "@/components/app/ui";
 
 export const Route = createFileRoute("/_authed/contact-support")({
-  head: () => ({ meta: [{ title: "Contact support · Fintex Capital" }] }),
+  head: () => ({ meta: [{ title: t("Contact support · Fintex Capital") }] }),
   component: ContactPage,
 });
 

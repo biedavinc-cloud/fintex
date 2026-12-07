@@ -1,3 +1,4 @@
+import { t } from "@/i18n/core";
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import ReactMarkdown from "react-markdown";
@@ -9,7 +10,7 @@ import AppShell from "@/components/app/AppShell";
 import { Badge } from "@/components/app/ui";
 
 export const Route = createFileRoute("/_authed/blog/$slug")({
-  head: () => ({ meta: [{ title: "Article · Fintex Capital" }] }),
+  head: () => ({ meta: [{ title: t("Article · Fintex Capital") }] }),
   component: BlogPostPage,
 });
 

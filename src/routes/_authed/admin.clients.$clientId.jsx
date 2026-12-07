@@ -1,7 +1,8 @@
+import { t } from "@/i18n/core";
 import { useCallback, useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft, Loader2 } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { adminCreditAccount, adminGetClient } from "@/lib/admin-fns";
 import { formatMoney } from "@/lib/instruments";
 import { formatDate, formatDateTime } from "@/lib/format";
@@ -10,7 +11,7 @@ import KycReviewList from "@/components/admin/KycReviewList";
 import PaymentReviewList from "@/components/admin/PaymentReviewList";
 
 export const Route = createFileRoute("/_authed/admin/clients/$clientId")({
-  head: () => ({ meta: [{ title: "Dossier client · Back-office Fintex" }] }),
+  head: () => ({ meta: [{ title: t("Dossier client · Back-office Fintex") }] }),
   component: ClientDetail,
 });
 

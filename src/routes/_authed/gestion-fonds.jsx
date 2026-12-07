@@ -1,6 +1,8 @@
+import { t } from "@/i18n/core";
 import { useCallback, useEffect, useState } from "react";
+import OrderProgress, { clientStatus } from "@/components/funds/OrderProgress";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { Copy, ExternalLink } from "lucide-react";
 import {
   cancelMyOrder,
@@ -24,19 +26,12 @@ import StatCard from "@/components/app/StatCard";
 import { Badge, DangerButton, GhostButton, PrimaryButton, SelectField, TextField } from "@/components/app/ui";
 
 export const Route = createFileRoute("/_authed/gestion-fonds")({
-  head: () => ({ meta: [{ title: "Dépôts & retraits · Fintex Capital" }] }),
+  head: () => ({ meta: [{ title: t("Dépôts & retraits · Fintex Capital") }] }),
   component: FundsPage,
 });
 
 const QUICK = [100, 500, 1000, 5000];
 
-const STATUS = {
-  pending: { tone: "warn", label: "En attente de paiement" },
-  awaiting_review: { tone: "info", label: "En validation" },
-  completed: { tone: "up", label: "Traité" },
-  rejected: { tone: "down", label: "Refusé" },
-  cancelled: { tone: "neutral", label: "Annulé" },
-};
 
 function FundsPage() {
   const { account, transactions, reload: reloadTrading } = useTradingState();
@@ -391,7 +386,7 @@ function FundsPage() {
             <p className="px-4 py-8 text-center text-[11.5px] text-[#6B7280]">Aucune demande pour le moment.</p>
           ) : (
             orders.map((order) => {
-              const status = STATUS[order.status] ?? STATUS.pending;
+              const status = clientStatus(order);
               return (
                 <div key={order.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1F2937]/70 px-4 py-2.5 last:border-0">
                   <div className="min-w-0">
@@ -399,13 +394,15 @@ function FundsPage() {
                       <span className={order.type === "deposit" ? "text-[#10B981]" : "text-[#EF4444]"}>
                         {order.type === "deposit" ? "Dépôt" : "Retrait"}
                       </span>{" "}
-                      <span className="tnum">${formatMoney(order.amount)}</span>
+                      <span className="tnum">${formatMoney(order.credited_amount ?? order.amount)}</span>
                       <span className="ml-2 font-normal text-[#6B7280]">{providerLabel(order.provider)}</span>
                     </p>
                     <p className="truncate text-[9.5px] text-[#6B7280]">
                       {order.reference} · {formatDateTime(order.created_date)}
-                      {order.admin_note && ` · ${order.admin_note}`}
                     </p>
+                    {order.admin_note && <p className="text-[9.5px] text-[#F59E0B]">Motif : {order.admin_note}</p>}
+                    {order.payout_ref && <p className="truncate text-[9.5px] text-[#6B7280]">Réf. d'envoi : {order.payout_ref}</p>}
+                    <OrderProgress order={order} />
                   </div>
                   <div className="flex items-center gap-1.5">
                     <Badge tone={status.tone}>{status.label}</Badge>

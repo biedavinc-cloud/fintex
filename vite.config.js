@@ -36,6 +36,7 @@ export default defineConfig({
     // No inspector: a restarted dev server would race the old one for port 9229 and crash.
     cloudflare({ viteEnvironment: { name: "ssr" }, inspectorPort: false }),
     tanstackStart({ srcDirectory: "src" }),
-    react(),
+    // jsxImportSource: every string rendered through JSX is translated (src/i18n/jsx-runtime.js).
+    react({ jsxImportSource: "@/i18n" }),
   ],
 });

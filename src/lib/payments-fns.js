@@ -6,6 +6,7 @@ import { dispatchCrmEvent, getPlatformSettings } from "@/lib/crm.server";
 import { MIN_DEPOSIT, MIN_WITHDRAWAL, WITHDRAWAL_PROVIDERS, buildInstructions, isProviderEnabled, providerLabel } from "@/lib/psp";
 import { bonusState } from "@/lib/wagering";
 import { requiredMargin } from "@/lib/instruments";
+import { clientOrderView } from "@/lib/orders";
 
 const asList = (result) => (Array.isArray(result) ? result : result?.items ?? []);
 const PROVIDER = z.enum(["paypal_checkout", "izichange_usdt", "usdt_trc20", "payunit", "paypal", "bank_transfer"]);
@@ -44,7 +45,7 @@ export const listMyOrders = createServerFn({ method: "GET" })
       await context
         .getDb()
         .entities.PaymentOrder.filter({ created_by_id: context.user.id }, { sort: "-created_date", limit: 40 })
-    )
+    ).map(clientOrderView)
   );
 
 export const createDepositOrder = createServerFn({ method: "POST" })
@@ -171,9 +172,15 @@ export const markOrderPaid = createServerFn({ method: "POST" })
     const order = await service.entities.PaymentOrder.get(data.orderId);
     if (order.created_by_id !== context.user.id) throw new Error("Opération introuvable.");
     if (order.type !== "deposit" || order.status !== "pending") throw new Error("Cette demande ne peut plus être modifiée.");
+    const ref = data.externalRef.trim();
+    // A payment reference (transaction hash, PayPal or PayUnit id) can back one deposit only.
+    const reused = asList(await service.entities.PaymentOrder.filter({ external_ref: ref }, { limit: 5 })).filter(
+      (other) => other.id !== order.id && ["awaiting_review", "completed"].includes(other.status)
+    );
+    if (reused.length) throw new Error("Cette référence de paiement a déjà été déclarée pour un autre dépôt.");
     return service.entities.PaymentOrder.update(
       order.id,
-      { status: "awaiting_review", external_ref: data.externalRef.trim() },
+      { status: "awaiting_review", external_ref: ref, declared_at: new Date().toISOString() },
       { where: { status: "pending" } }
     );
   });

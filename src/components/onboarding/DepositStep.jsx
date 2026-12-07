@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { ArrowRight, Copy, Wallet } from "lucide-react";
 import { createDepositOrder, getFundsSettings, markOrderPaid } from "@/lib/payments-fns";
 import { MIN_DEPOSIT, PROVIDERS, providerLabel } from "@/lib/psp";

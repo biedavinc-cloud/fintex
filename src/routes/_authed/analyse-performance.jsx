@@ -1,3 +1,5 @@
+import { t } from "@/i18n/core";
+import { uiLocale } from "@/i18n/core";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   Area,
@@ -22,7 +24,7 @@ import Panel from "@/components/app/Panel";
 import StatCard from "@/components/app/StatCard";
 
 export const Route = createFileRoute("/_authed/analyse-performance")({
-  head: () => ({ meta: [{ title: "Analyse de performance · Fintex Capital" }] }),
+  head: () => ({ meta: [{ title: t("Analyse de performance · Fintex Capital") }] }),
   component: PerformancePage,
 });
 
@@ -62,7 +64,7 @@ function PerformancePage() {
   });
 
   const monthly = ordered.reduce((acc, position) => {
-    const key = new Date(position.closed_at ?? position.updated_date).toLocaleDateString("fr-FR", {
+    const key = new Date(position.closed_at ?? position.updated_date).toLocaleDateString(uiLocale(), {
       timeZone: "Asia/Dubai",
       month: "short",
       year: "2-digit",

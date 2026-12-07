@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { ExternalLink } from "lucide-react";
 import { db } from "@/api/client";
 import { adminReviewKyc } from "@/lib/admin-fns";

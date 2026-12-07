@@ -1,6 +1,7 @@
+import { t } from "@/i18n/core";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { Loader2, Search } from "lucide-react";
 import { adminCancelPendingOrder, adminListPositions } from "@/lib/admin-fns";
 import { useLivePrices } from "@/hooks/useLivePrices";
@@ -10,7 +11,7 @@ import { Badge, GhostButton, TextField } from "@/components/app/ui";
 import TradeRow from "@/components/admin/TradeRow";
 
 export const Route = createFileRoute("/_authed/admin/trades")({
-  head: () => ({ meta: [{ title: "Contrôle des trades · Back-office Fintex" }] }),
+  head: () => ({ meta: [{ title: t("Contrôle des trades · Back-office Fintex") }] }),
   component: TradesControlPage,
 });
 

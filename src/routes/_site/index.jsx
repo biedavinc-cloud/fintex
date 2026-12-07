@@ -1,3 +1,4 @@
+import { t } from "@/i18n/core";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import SiteHeader from "@/components/site/SiteHeader";
 import TickerBar from "@/components/site/TickerBar";
@@ -19,7 +20,7 @@ import CtaBand from "@/components/site/CtaBand";
 export const Route = createFileRoute("/_site/")({
   head: () => ({
     meta: [
-      { title: "Fintex Capital · Trading CFD multi-actifs en direct" },
+      { title: t("Fintex Capital · Trading CFD multi-actifs en direct") },
       {
         name: "description",
         content:

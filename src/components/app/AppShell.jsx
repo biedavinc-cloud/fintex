@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { LanguageSwitch } from "@/components/i18n/LanguageSwitch";
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
   ArrowLeft,
@@ -233,6 +234,7 @@ export default function AppShell({ children, tier }) {
               </span>
             </div>
             <div className="flex items-center gap-2">
+              <LanguageSwitch tone="app" />
               <span className="border border-[#1F2937] bg-[#111827] px-2.5 py-1 text-[9.5px] font-bold uppercase tracking-[0.14em] text-[#9CA3AF]">
                 {accountTier ?? "Prime"}
               </span>

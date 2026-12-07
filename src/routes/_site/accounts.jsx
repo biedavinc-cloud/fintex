@@ -1,3 +1,4 @@
+import { t } from "@/i18n/core";
 import { createFileRoute } from "@tanstack/react-router";
 import SiteHeader from "@/components/site/SiteHeader";
 import SiteFooter from "@/components/site/SiteFooter";
@@ -6,7 +7,7 @@ import StepsSection from "@/components/site/StepsSection";
 import CtaBand from "@/components/site/CtaBand";
 
 export const Route = createFileRoute("/_site/accounts")({
-  head: () => ({ meta: [{ title: "Types de compte · Fintex Capital" }] }),
+  head: () => ({ meta: [{ title: t("Types de compte · Fintex Capital") }] }),
   component: AccountsPage,
 });
 

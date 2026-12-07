@@ -1,18 +1,20 @@
+import { t } from "@/i18n/core";
+import { uiLocale } from "@/i18n/core";
 import { useCallback, useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { Activity, ExternalLink, KeyRound, Loader2, Lock, RefreshCw, ShieldAlert, Trash2 } from "lucide-react";
 import { PrimaryButton, SelectField, TextField } from "@/components/app/ui";
 import { PSP_VAULTS } from "@/lib/psp-catalog";
 import { clearVault, getMarketFeed, getVaults, refreshMarketFeed, saveVault, testVault } from "@/lib/psp-vault-fns";
 
 export const Route = createFileRoute("/_authed/admin/psp")({
-  head: () => ({ meta: [{ title: "Coffres-forts PSP · Back-office Fintex" }] }),
+  head: () => ({ meta: [{ title: t("Coffres-forts PSP · Back-office Fintex") }] }),
   component: VaultsPage,
 });
 
 const formatDate = (value) =>
-  value ? new Date(value).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short", timeZone: "Asia/Dubai" }) : "";
+  value ? new Date(value).toLocaleString(uiLocale(), { dateStyle: "short", timeStyle: "short", timeZone: "Asia/Dubai" }) : "";
 
 function VaultsPage() {
   const { user } = Route.useRouteContext();
@@ -145,7 +147,22 @@ function MarketFeedPanel() {
             </div>
           ))}
           {feed.multiAssetConfigured && (
-            <p className="text-[10px] text-[#6B7280]">Rafraîchissement Twelve Data toutes les {feed.refreshSeconds} s.</p>
+            <div className="space-y-1 text-[10px] text-[#6B7280]">
+              <p>
+                Twelve Data : {feed.batch} symbole(s) toutes les {feed.refreshSeconds} s · chaque cotation est actualisée
+                au moins toutes les {Math.round(feed.cycleSeconds / 60) || 1} min.
+                {feed.plan?.category && ` Plan ${feed.plan.category} : ${feed.plan.minute ?? "∞"} crédits/min, ${feed.plan.daily ?? "∞"} crédits/jour.`}
+              </p>
+              {feed.refreshSeconds > feed.requestedSeconds && (
+                <p className="text-[#FCD34D]">
+                  Fréquence réduite automatiquement pour rester dans les limites du plan. Pour des cotations en continu
+                  (et un usage commercial), passez au plan Grow ou supérieur.
+                </p>
+              )}
+              {feed.unavailable?.length > 0 && (
+                <p className="text-[#FCD34D]">Non inclus dans le plan actuel : {feed.unavailable.join(", ")}.</p>
+              )}
+            </div>
           )}
         </div>
       )}

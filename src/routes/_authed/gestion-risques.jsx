@@ -1,6 +1,7 @@
+import { t } from "@/i18n/core";
 import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { db } from "@/api/client";
 import { useAuth } from "@/lib/AuthContext";
 import { formatMoney, formatPrice, getInstrument, requiredMargin } from "@/lib/instruments";
@@ -13,7 +14,7 @@ import StatCard from "@/components/app/StatCard";
 import { GhostButton, PrimaryButton, TextField } from "@/components/app/ui";
 
 export const Route = createFileRoute("/_authed/gestion-risques")({
-  head: () => ({ meta: [{ title: "Gestion des risques · Fintex Capital" }] }),
+  head: () => ({ meta: [{ title: t("Gestion des risques · Fintex Capital") }] }),
   component: RiskPage,
 });
 

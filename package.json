@@ -11,7 +11,8 @@
     "preview": "vite preview",
     "deploy": "npm run build && wrangler deploy",
     "db:migrate": "node scripts/migrate.mjs",
-    "cf-typegen": "wrangler types"
+    "cf-typegen": "wrangler types",
+    "i18n": "node scripts/i18n-build.mjs"
   },
   "dependencies": {
     "@hello-pangea/dnd": "^18.0.1",

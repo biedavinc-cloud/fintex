@@ -1,5 +1,5 @@
 const STATS = [
-  { value: "AED 30M", label: "Capital libéré" },
+  { value: "$8.2M", label: "Capital libéré" },
   { value: "Cat. 1", label: "Licence CMA" },
   { value: "1:400", label: "Levier maximum" },
   { value: "20", label: "Instruments négociables" },

@@ -1,3 +1,4 @@
+import { t } from "@/i18n/core";
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { ArrowUpRight, TrendingDown, TrendingUp } from "lucide-react";
@@ -11,7 +12,7 @@ import { Badge } from "@/components/app/ui";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 export const Route = createFileRoute("/_authed/actualites")({
-  head: () => ({ meta: [{ title: "Actualités marchés · Fintex Capital" }] }),
+  head: () => ({ meta: [{ title: t("Actualités marchés · Fintex Capital") }] }),
   component: NewsPage,
 });
 
@@ -21,7 +22,7 @@ const ARTICLES = [
   {
     id: "or",
     category: "Matières premières",
-    title: "L'or se maintient au-dessus de 3 780 $, porté par la demande de valeurs refuges",
+    title: t("L'or se maintient au-dessus de 3 780 $, porté par la demande de valeurs refuges"),
     excerpt:
       "Le métal jaune conserve ses gains alors que les rendements obligataires se stabilisent et que les investisseurs ajustent leurs positions avant la réunion de la Fed.",
     time: "il y a 18 min",
@@ -35,7 +36,7 @@ const ARTICLES = [
   {
     id: "dollar",
     category: "Devises",
-    title: "EUR/USD : le dollar reprend l'initiative avant les chiffres de l'emploi américain",
+    title: t("EUR/USD : le dollar reprend l'initiative avant les chiffres de l'emploi américain"),
     excerpt:
       "La paire reste cantonnée sous 1,0850 tandis que le marché intègre un statu quo de la Fed et des données d'emploi contrastées.",
     time: "il y a 42 min",
@@ -49,7 +50,7 @@ const ARTICLES = [
   {
     id: "indices",
     category: "Indices",
-    title: "Wall Street hésite : les technologies reculent, les valeurs cycliques résistent",
+    title: t("Wall Street hésite : les technologies reculent, les valeurs cycliques résistent"),
     excerpt:
       "Le S&P 500 et le NASDAQ évoluent en baisse modérée, les investisseurs arbitrant entre valorisations élevées et résultats trimestriels solides.",
     time: "il y a 1 h",
@@ -63,7 +64,7 @@ const ARTICLES = [
   {
     id: "petrole",
     category: "Énergies",
-    title: "Le brut WTI se stabilise autour de 78 $ avant les stocks américains",
+    title: t("Le brut WTI se stabilise autour de 78 $ avant les stocks américains"),
     excerpt:
       "Les cours du pétrole évoluent peu, le marché évaluant l'offre de l'OPEP+ et la demande asiatique avant les données hebdomadaires de l'EIA.",
     time: "il y a 2 h",
@@ -77,7 +78,7 @@ const ARTICLES = [
   {
     id: "crypto",
     category: "Crypto",
-    title: "Bitcoin au-dessus de 96 000 $ : les flux institutionnels soutiennent le marché",
+    title: t("Bitcoin au-dessus de 96 000 $ : les flux institutionnels soutiennent le marché"),
     excerpt:
       "La première capitalisation mondiale progresse de plus de 2 % sur la séance, portée par des entrées continues sur les produits cotés.",
     time: "il y a 3 h",
@@ -91,7 +92,7 @@ const ARTICLES = [
   {
     id: "banques-centrales",
     category: "Banques centrales",
-    title: "BCE et Fed : deux décisions, un même message de patience",
+    title: t("BCE et Fed : deux décisions, un même message de patience"),
     excerpt:
       "Les deux institutions devraient maintenir leurs taux cette semaine, tout en laissant la porte ouverte à un assouplissement au premier trimestre.",
     time: "il y a 5 h",
@@ -192,8 +193,7 @@ function NewsPage() {
           <Panel title="Avertissement" subtitle="Information, pas conseil">
             <p className="text-[10.5px] leading-relaxed text-[#9CA3AF]">
               Les contenus publiés sont fournis à titre informatif et ne constituent pas une recommandation
-              d'investissement. Le trading de CFD comporte un risque de perte en capital. Les prix affichés sont
-              simulés dans cet environnement de démonstration.
+              d'investissement. Le trading de CFD comporte un risque de perte en capital. Les cotations proviennent de flux de marché en direct (Binance, Kraken, Twelve Data).
             </p>
           </Panel>
         </div>

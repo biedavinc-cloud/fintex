@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { ArrowRight } from "lucide-react";
 import { saveClientProfile } from "@/lib/onboarding-fns";
 import { COUNTRIES } from "@/lib/countries";

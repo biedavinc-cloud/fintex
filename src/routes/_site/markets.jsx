@@ -1,3 +1,4 @@
+import { t } from "@/i18n/core";
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowUpRight } from "lucide-react";
@@ -7,7 +8,7 @@ import { ASSET_CLASSES, INSTRUMENTS, formatPrice, formatChange } from "@/lib/ins
 import { useLiveChanges, useLivePrices } from "@/hooks/useLivePrices";
 
 export const Route = createFileRoute("/_site/markets")({
-  head: () => ({ meta: [{ title: "Marchés · Fintex Capital" }] }),
+  head: () => ({ meta: [{ title: t("Marchés · Fintex Capital") }] }),
   component: MarketsPage,
 });
 

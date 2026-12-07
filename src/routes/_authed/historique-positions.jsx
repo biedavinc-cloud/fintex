@@ -1,6 +1,7 @@
+import { t } from "@/i18n/core";
 import { useCallback, useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { Loader2 } from "lucide-react";
 import { useLivePrices } from "@/hooks/useLivePrices";
 import { usePendingOrders, useTradingState } from "@/hooks/useTradingState";
@@ -15,7 +16,7 @@ import StatCard from "@/components/app/StatCard";
 import { Badge, GhostButton, TextField } from "@/components/app/ui";
 
 export const Route = createFileRoute("/_authed/historique-positions")({
-  head: () => ({ meta: [{ title: "Ordres & positions · Fintex Capital" }] }),
+  head: () => ({ meta: [{ title: t("Ordres & positions · Fintex Capital") }] }),
   component: OrdersPage,
 });
 

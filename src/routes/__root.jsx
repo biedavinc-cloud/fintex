@@ -1,7 +1,9 @@
+import { t } from "@/i18n/core";
 import { HeadContent, Outlet, Scripts, createRootRoute } from "@tanstack/react-router";
 import { DefaultCatchBoundary } from "@/components/DefaultCatchBoundary";
 import { NotFound } from "@/components/NotFound";
 import { PwaManager } from "@/components/pwa/PwaManager";
+import { getLang } from "@/i18n/core";
 import { Toaster } from "@/components/ui/sonner";
 import { AuthProvider } from "@/lib/AuthContext";
 import { ThemeProvider } from "@/lib/ThemeContext";
@@ -13,7 +15,7 @@ export const Route = createRootRoute({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
-      { title: "Fintex Capital · Trading CFD multi-actifs" },
+      { title: t("Fintex Capital · Trading CFD multi-actifs") },
       {
         name: "description",
         content:
@@ -66,7 +68,7 @@ function RootComponent() {
 // The document. There is no index.html: the server renders <html> from here.
 function RootDocument({ children }) {
   return (
-    <html lang="fr">
+    <html lang={getLang()}>
       <head>
         <HeadContent />
       </head>

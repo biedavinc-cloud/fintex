@@ -1,3 +1,4 @@
+import { t } from "@/i18n/core";
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ASSET_CLASSES, INSTRUMENTS } from "@/lib/instruments";
@@ -7,7 +8,7 @@ import PageHeader from "@/components/app/PageHeader";
 import Panel from "@/components/app/Panel";
 
 export const Route = createFileRoute("/_authed/tableau-frais")({
-  head: () => ({ meta: [{ title: "Tarifs & spreads · Fintex Capital" }] }),
+  head: () => ({ meta: [{ title: t("Tarifs & spreads · Fintex Capital") }] }),
   component: FeesPage,
 });
 

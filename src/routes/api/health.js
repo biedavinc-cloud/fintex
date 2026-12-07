@@ -2,7 +2,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { queryOne } from "@/lib/db.server";
 import { emailEnabled } from "@/lib/email.server";
-import { getEnv } from "@/lib/env.server";
+import { bindingNames, getEnv, getFilesBucket } from "@/lib/env.server";
 
 export const Route = createFileRoute("/api/health")({
   server: {
@@ -18,11 +18,11 @@ export const Route = createFileRoute("/api/health")({
         const checks = {
           database,
           vault_key: Boolean(env.VAULT_KEY),
-          files_bucket: Boolean(env.FILES),
+          files_bucket: Boolean(getFilesBucket()),
           email: emailEnabled(),
         };
         const ok = checks.database && checks.vault_key && checks.files_bucket;
-        return Response.json({ ok, checks }, { status: ok ? 200 : 503, headers: { "Cache-Control": "no-store" } });
+        return Response.json({ ok, checks, r2_bindings: bindingNames() }, { status: ok ? 200 : 503, headers: { "Cache-Control": "no-store" } });
       },
     },
   },

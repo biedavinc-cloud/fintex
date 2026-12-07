@@ -1,3 +1,4 @@
+import { t } from "@/i18n/core";
 import { useCallback, useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Loader2, Search } from "lucide-react";
@@ -7,7 +8,7 @@ import { formatDate } from "@/lib/format";
 import { Badge, TextField } from "@/components/app/ui";
 
 export const Route = createFileRoute("/_authed/admin/clients/")({
-  head: () => ({ meta: [{ title: "Clients · Back-office Fintex" }] }),
+  head: () => ({ meta: [{ title: t("Clients · Back-office Fintex") }] }),
   component: ClientsPage,
 });
 

@@ -1,6 +1,7 @@
+import { t } from "@/i18n/core";
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { db } from "@/api/client";
 import { useAuth } from "@/lib/AuthContext";
 import { useTradingState } from "@/hooks/useTradingState";
@@ -14,7 +15,7 @@ import Panel from "@/components/app/Panel";
 import { Badge, PrimaryButton, SelectField, TextField } from "@/components/app/ui";
 
 export const Route = createFileRoute("/_authed/profil-utilisateur")({
-  head: () => ({ meta: [{ title: "Profil · Fintex Capital" }] }),
+  head: () => ({ meta: [{ title: t("Profil · Fintex Capital") }] }),
   component: ProfilePage,
 });
 

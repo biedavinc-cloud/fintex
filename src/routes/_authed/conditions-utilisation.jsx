@@ -1,16 +1,17 @@
+import { t } from "@/i18n/core";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import AppShell from "@/components/app/AppShell";
 import PageHeader from "@/components/app/PageHeader";
 
 export const Route = createFileRoute("/_authed/conditions-utilisation")({
-  head: () => ({ meta: [{ title: "Conditions & confidentialité · Fintex Capital" }] }),
+  head: () => ({ meta: [{ title: t("Conditions & confidentialité · Fintex Capital") }] }),
   component: TermsPage,
 });
 
 const SECTIONS = [
   {
     id: "objet",
-    title: "1. Objet et acceptation",
+    title: t("1. Objet et acceptation"),
     body: [
       "Les présentes conditions régissent l'utilisation de la plateforme de négociation de contrats sur la différence (CFD) exploitée par Fintex Capital Financial Markets LLC, société établie à Limassol (Chypre) et agréée par l'Autorité des marchés financiers des Émirats arabes unis (CMA) sous le numéro de licence 20200000258.",
       "L'ouverture d'un compte et l'émission d'un ordre valent acceptation pleine et entière de ces conditions. Si vous n'acceptez pas l'un de ces termes, vous ne devez pas utiliser la plateforme.",
@@ -18,7 +19,7 @@ const SECTIONS = [
   },
   {
     id: "eligibilite",
-    title: "2. Éligibilité",
+    title: t("2. Éligibilité"),
     body: [
       "Le service est réservé aux personnes physiques majeures, juridiquement capables, agissant pour leur propre compte.",
       "Certaines juridictions sont exclues du service pour des raisons réglementaires. Il vous appartient de vérifier que votre résidence fiscale autorise la négociation de CFD à effet de levier.",
@@ -26,7 +27,7 @@ const SECTIONS = [
   },
   {
     id: "compte",
-    title: "3. Compte et vérification d'identité",
+    title: t("3. Compte et vérification d'identité"),
     body: [
       "Vous vous engagez à fournir des informations exactes et à les maintenir à jour. Toute déclaration inexacte peut entraîner la suspension immédiate du compte.",
       "Conformément aux obligations de lutte contre le blanchiment, un dossier de vérification d'identité (KYC) doit être soumis avant tout retrait. Le desk conformité peut demander un justificatif de domicile ou l'origine des fonds.",
@@ -35,7 +36,7 @@ const SECTIONS = [
   },
   {
     id: "ordres",
-    title: "4. Ordres et exécution",
+    title: t("4. Ordres et exécution"),
     body: [
       "Les ordres sont exécutés au prix de marché disponible, dans la limite de la liquidité. Un écart d'exécution (slippage) peut survenir lors de mouvements rapides ou d'annonces économiques.",
       "Les ordres stop-loss et take-profit sont exécutés automatiquement lorsqu'ils sont atteints. Ils ne garantissent pas un prix d'exécution précis en cas de gap de marché.",
@@ -44,7 +45,7 @@ const SECTIONS = [
   },
   {
     id: "levier",
-    title: "5. Effet de levier, marge et risque",
+    title: t("5. Effet de levier, marge et risque"),
     body: [
       "La négociation de CFD à effet de levier présente un risque élevé de perte rapide en capital. Vous pouvez perdre la totalité des fonds déposés.",
       "La marge requise est immobilisée à l'ouverture de chaque position. Lorsque le niveau de marge devient insuffisant, la plateforme peut réduire ou clôturer vos positions sans préavis.",
@@ -53,7 +54,7 @@ const SECTIONS = [
   },
   {
     id: "fonds",
-    title: "6. Dépôts, retraits et conservation",
+    title: t("6. Dépôts, retraits et conservation"),
     body: [
       "Le dépôt minimum est de 10 USD, le retrait minimum de 100 USD. Les dépôts sont crédités après vérification de la réception des fonds par le desk.",
       "Les retraits ne sont possibles qu'après validation du dossier KYC et vers un moyen de paiement dont vous êtes titulaire.",
@@ -62,7 +63,7 @@ const SECTIONS = [
   },
   {
     id: "frais",
-    title: "7. Frais et coûts",
+    title: t("7. Frais et coûts"),
     body: [
       "Les coûts applicables comprennent le spread, les commissions par lot selon le palier de compte, le coût de financement quotidien et, le cas échéant, les frais de conversion de devise.",
       "Le détail complet figure sur la page Tableau des frais. Aucun frais de dépôt n'est prélevé.",
@@ -70,7 +71,7 @@ const SECTIONS = [
   },
   {
     id: "conformite",
-    title: "8. Conformité et lutte anti-blanchiment",
+    title: t("8. Conformité et lutte anti-blanchiment"),
     body: [
       "Fintex Capital applique une politique de vigilance à l'égard de la clientèle, de surveillance des transactions et de déclaration des opérations suspectes aux autorités compétentes.",
       "Nous pouvons suspendre un compte, demander des justificatifs supplémentaires ou refuser une opération jusqu'à clarification, sans engager notre responsabilité.",
@@ -78,7 +79,7 @@ const SECTIONS = [
   },
   {
     id: "donnees",
-    title: "9. Données personnelles et confidentialité",
+    title: t("9. Données personnelles et confidentialité"),
     body: [
       "Les données collectées (identité, coordonnées, documents, historique de négociation, données techniques) servent à exécuter le contrat, satisfaire nos obligations réglementaires et améliorer le service.",
       "Les documents d'identité sont stockés de manière privée et chiffrée. L'accès est limité aux équipes conformité et support habilitées.",
@@ -88,14 +89,14 @@ const SECTIONS = [
   },
   {
     id: "cookies",
-    title: "10. Cookies et traceurs",
+    title: t("10. Cookies et traceurs"),
     body: [
       "La plateforme utilise des cookies strictement nécessaires à la session, à la sécurité et à la préférence de langue. Les traceurs de mesure d'audience ne sont activés qu'avec votre consentement.",
     ],
   },
   {
     id: "responsabilite",
-    title: "11. Responsabilité et disponibilité",
+    title: t("11. Responsabilité et disponibilité"),
     body: [
       "La plateforme est fournie en l'état. Fintex Capital ne garantit pas une disponibilité ininterrompue et ne saurait être tenue responsable des pertes résultant d'une interruption, d'une défaillance de connexion ou d'un cas de force majeure.",
       "Notre responsabilité ne peut excéder le montant des fonds déposés sur votre compte au moment du fait générateur, sauf disposition légale impérative contraire.",
@@ -103,7 +104,7 @@ const SECTIONS = [
   },
   {
     id: "resiliation",
-    title: "12. Résiliation et droit applicable",
+    title: t("12. Résiliation et droit applicable"),
     body: [
       "Vous pouvez clôturer votre compte à tout moment, sous réserve de l'absence de positions ouvertes et d'obligations en cours. Fintex Capital peut suspendre ou résilier le compte en cas de manquement aux présentes conditions.",
       "Les présentes conditions sont soumises au droit chypriote. Tout litige relève des tribunaux compétents de Limassol, après tentative de résolution amiable avec le service client.",

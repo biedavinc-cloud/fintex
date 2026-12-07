@@ -1,16 +1,20 @@
+import { t } from "@/i18n/core";
 import { useCallback, useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { Loader2 } from "lucide-react";
 import { adminListPayments } from "@/lib/admin-fns";
-import PaymentReviewList from "@/components/admin/PaymentReviewList";
+import PaymentReviewList, { isActionable } from "@/components/admin/PaymentReviewList";
 
 export const Route = createFileRoute("/_authed/admin/paiements")({
-  head: () => ({ meta: [{ title: "Paiements · Back-office Fintex" }] }),
+  head: () => ({ meta: [{ title: t("Paiements · Back-office Fintex") }] }),
   component: PaymentsPage,
 });
 
 const FILTERS = [
-  { key: "queue", label: "À valider" },
+  { key: "queue", label: "À traiter" },
+  { key: "deposit", label: "Dépôts" },
+  { key: "withdrawal", label: "Retraits" },
+  { key: "approved", label: "À payer" },
   { key: "completed", label: "Traités" },
   { key: "rejected", label: "Refusés" },
   { key: "all", label: "Tous" },
@@ -30,7 +34,8 @@ function PaymentsPage() {
 
   const visible = (orders ?? []).filter((order) => {
     if (filter === "all") return true;
-    if (filter === "queue") return ["pending", "awaiting_review"].includes(order.status);
+    if (filter === "queue") return isActionable(order);
+    if (filter === "deposit" || filter === "withdrawal") return order.type === filter && isActionable(order);
     return order.status === filter;
   });
 
@@ -39,7 +44,8 @@ function PaymentsPage() {
       <p className="text-[9.5px] font-semibold uppercase tracking-[0.2em] text-[#C8A96A]">Trésorerie</p>
       <h1 className="mt-1 font-display text-[22px] font-bold text-[#F9FAFB]">Dépôts & retraits</h1>
       <p className="mt-1 text-[11px] text-[#9CA3AF]">
-        Vérifiez la réception des fonds (USDT, PayUnit, PayPal, virement) avant de créditer le compte du client. Un
+        Ouvrez une opération pour voir le dossier du client et les contrôles automatiques. Un dépôt n'est crédité
+        qu'après vérification des fonds reçus ; un retrait est approuvé, puis marqué payé avec la référence d'envoi. Un
         retrait refusé est automatiquement recrédité.
       </p>
 
@@ -47,7 +53,8 @@ function PaymentsPage() {
         {FILTERS.map((item) => {
           const count = (orders ?? []).filter((order) => {
             if (item.key === "all") return true;
-            if (item.key === "queue") return ["pending", "awaiting_review"].includes(order.status);
+            if (item.key === "queue") return isActionable(order);
+            if (item.key === "deposit" || item.key === "withdrawal") return order.type === item.key && isActionable(order);
             return order.status === item.key;
           }).length;
           return (

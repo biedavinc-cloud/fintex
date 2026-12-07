@@ -1,12 +1,13 @@
+import { t } from "@/i18n/core";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { Loader2, Mail, Send } from "lucide-react";
 import { db } from "@/api/client";
 import { adminReplySupportTicket } from "@/lib/admin-fns";
 
 export const Route = createFileRoute("/_authed/admin/support-tickets")({
-  head: () => ({ meta: [{ title: "Support · Back-office Fintex" }] }),
+  head: () => ({ meta: [{ title: t("Support · Back-office Fintex") }] }),
   component: SupportTicketsPage,
 });
 

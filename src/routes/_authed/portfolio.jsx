@@ -1,3 +1,4 @@
+import { t } from "@/i18n/core";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { INSTRUMENTS, formatMoney, formatPrice, getInstrument, positionPnl, requiredMargin } from "@/lib/instruments";
 import { useLivePrices } from "@/hooks/useLivePrices";
@@ -9,7 +10,7 @@ import StatCard from "@/components/app/StatCard";
 import AccountBar from "@/components/terminal/AccountBar";
 
 export const Route = createFileRoute("/_authed/portfolio")({
-  head: () => ({ meta: [{ title: "Portefeuille · Fintex Capital" }] }),
+  head: () => ({ meta: [{ title: t("Portefeuille · Fintex Capital") }] }),
   component: PortfolioPage,
 });
 

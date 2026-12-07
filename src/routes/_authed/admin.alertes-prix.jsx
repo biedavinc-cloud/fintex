@@ -1,11 +1,13 @@
+import { t } from "@/i18n/core";
+import { uiLocale } from "@/i18n/core";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { Bell, Loader2 } from "lucide-react";
 import { db } from "@/api/client";
 
 export const Route = createFileRoute("/_authed/admin/alertes-prix")({
-  head: () => ({ meta: [{ title: "Alertes de prix · Back-office Fintex" }] }),
+  head: () => ({ meta: [{ title: t("Alertes de prix · Back-office Fintex") }] }),
   component: PriceAlertsPage,
 });
 
@@ -128,7 +130,7 @@ function PriceAlertsPage() {
                       </span>
                     </td>
                     <td className="px-3 py-2 text-[10px] text-[#6B7280]">
-                      {alert.created_date ? new Date(alert.created_date).toLocaleDateString("fr-FR") : "—"}
+                      {alert.created_date ? new Date(alert.created_date).toLocaleDateString(uiLocale()) : "—"}
                     </td>
                     <td className="px-3 py-2 text-right">
                       {alert.status === "active" && (

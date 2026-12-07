@@ -1,3 +1,4 @@
+import { t } from "@/i18n/core";
 import { useCallback, useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowUpRight, Loader2 } from "lucide-react";
@@ -6,7 +7,7 @@ import { formatMoney } from "@/lib/instruments";
 import { Badge } from "@/components/app/ui";
 
 export const Route = createFileRoute("/_authed/admin/")({
-  head: () => ({ meta: [{ title: "Vue d'ensemble · Back-office Fintex" }] }),
+  head: () => ({ meta: [{ title: t("Vue d'ensemble · Back-office Fintex") }] }),
   component: AdminOverview,
 });
 
@@ -105,8 +106,8 @@ function AdminOverview() {
                   </p>
                   <p className="truncate text-[9.5px] text-[#6B7280]">{order.client_name} · {order.reference}</p>
                 </div>
-                <Badge tone={order.status === "awaiting_review" ? "info" : "warn"}>
-                  {order.status === "awaiting_review" ? "À valider" : "En attente"}
+                <Badge tone={order.status === "pending" ? "warn" : "info"}>
+                  {order.status === "awaiting_review" ? "À valider" : order.status === "approved" ? "À payer" : "En attente"}
                 </Badge>
               </div>
             ))

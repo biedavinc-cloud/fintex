@@ -1,6 +1,7 @@
+import { t } from "@/i18n/core";
 import { useCallback, useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { Loader2 } from "lucide-react";
 import { adminGetSettings, adminSaveSettings, adminTestCrm } from "@/lib/admin-fns";
 import { PrimaryButton, SelectField, TextAreaField, TextField } from "@/components/app/ui";
@@ -9,7 +10,7 @@ import { requiredLotsForBonus, wageringLabel } from "@/lib/wagering";
 import { PROVIDERS } from "@/lib/psp";
 
 export const Route = createFileRoute("/_authed/admin/parametres")({
-  head: () => ({ meta: [{ title: "Paramètres & CRM · Back-office Fintex" }] }),
+  head: () => ({ meta: [{ title: t("Paramètres & CRM · Back-office Fintex") }] }),
   component: SettingsPage,
 });
 
@@ -30,6 +31,7 @@ const EMPTY = {
   withdrawal_note: "",
   min_deposit: 10,
   min_withdrawal: 10,
+  dual_approval_threshold: 0,
   welcome_bonus_enabled: false,
   welcome_bonus_percent: 0,
   bonus_type: "percent",
@@ -86,6 +88,7 @@ function SettingsPage() {
           ...form,
           min_deposit: Number(form.min_deposit) || 10,
           min_withdrawal: Number(form.min_withdrawal) || 10,
+          dual_approval_threshold: Math.max(0, Number(form.dual_approval_threshold) || 0),
           welcome_bonus_percent: Number(form.welcome_bonus_percent) || 0,
           bonus_fixed: Number(form.bonus_fixed) || 0,
           bonus_min_deposit: Number(form.bonus_min_deposit) || 0,
@@ -196,6 +199,13 @@ function SettingsPage() {
           <div className="mt-2 grid gap-2 sm:grid-cols-2">
             <TextField label="Dépôt minimum (USD)" type="number" value={form.min_deposit} onChange={set("min_deposit")} />
             <TextField label="Retrait minimum (USD)" type="number" value={form.min_withdrawal} onChange={set("min_withdrawal")} />
+            <TextField
+              label="Double validation à partir de (USD, 0 = désactivée)"
+              type="number"
+              value={form.dual_approval_threshold}
+              onChange={set("dual_approval_threshold")}
+              className="sm:col-span-2"
+            />
             <TextField label="E-mail support" value={form.support_email} onChange={set("support_email")} placeholder="support@fintexcapital.ae" className="sm:col-span-2" />
             <TextAreaField label="Note affichée sur les dépôts" value={form.deposit_note} onChange={set("deposit_note")} className="sm:col-span-2" />
             <TextAreaField label="Note affichée sur les retraits" value={form.withdrawal_note} onChange={set("withdrawal_note")} className="sm:col-span-2" />

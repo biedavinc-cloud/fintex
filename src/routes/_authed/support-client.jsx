@@ -1,6 +1,7 @@
+import { t } from "@/i18n/core";
 import { useCallback, useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { db } from "@/api/client";
 import { useAuth } from "@/lib/AuthContext";
 import { useTradingState } from "@/hooks/useTradingState";
@@ -13,7 +14,7 @@ import { Badge, PrimaryButton, SelectField, TextAreaField, TextField } from "@/c
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 
 export const Route = createFileRoute("/_authed/support-client")({
-  head: () => ({ meta: [{ title: "Support client · Fintex Capital" }] }),
+  head: () => ({ meta: [{ title: t("Support client · Fintex Capital") }] }),
   component: SupportPage,
 });
 
@@ -37,11 +38,11 @@ const FAQS = [
   },
   {
     q: "Comment sont calculés les retraits ?",
-    a: "Un retrait ne peut pas dépasser le solde disponible. Le montant minimum est de 10 $. Les positions ouvertes immobilisent une marge qui n'est pas retirable tant qu'elles restent ouvertes.",
+    a: "Un retrait ne peut pas dépasser le solde disponible. Le montant minimum est fixé par le desk (affiché dans Gestion des fonds). Les positions ouvertes immobilisent une marge qui n'est pas retirable tant qu'elles restent ouvertes.",
   },
   {
     q: "Les prix affichés sont-ils réels ?",
-    a: "Cette plateforme est un environnement de démonstration : les prix sont simulés en continu par un moteur de marché, avec des spreads réalistes par instrument. Aucun fonds réel n'est engagé.",
+    a: "Oui. Les cotations proviennent de flux de marché en direct (Binance et Kraken pour la crypto, Twelve Data pour le Forex, les métaux, les indices et les énergies). Le spread de votre niveau de compte s'ajoute au prix du marché. Un ordre au marché est refusé si le marché est fermé.",
   },
 ];
 

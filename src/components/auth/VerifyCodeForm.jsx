@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { AuthError, SubmitButton, errorMessage } from "@/components/auth/parts";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { resendVerification, verifyEmail } from "@/lib/auth-fns";

@@ -1,12 +1,13 @@
+import { t } from "@/i18n/core";
 import { useCallback, useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { Loader2, ShieldAlert, ShieldCheck, UserPlus, UserX } from "lucide-react";
 import { inviteStaff, listStaff, removeStaff, setStaffRole } from "@/lib/staff-fns";
 import { SelectField, TextField } from "@/components/app/ui";
 
 export const Route = createFileRoute("/_authed/admin/equipe")({
-  head: () => ({ meta: [{ title: "Équipe & rôles · Back-office Fintex" }] }),
+  head: () => ({ meta: [{ title: t("Équipe & rôles · Back-office Fintex") }] }),
   component: TeamPage,
 });
 

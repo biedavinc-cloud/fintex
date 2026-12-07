@@ -1,4 +1,6 @@
+import { t } from "@/i18n/core";
 import { useEffect, useMemo, useState } from "react";
+import OrderProgress, { clientStatus } from "@/components/funds/OrderProgress";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Loader2 } from "lucide-react";
 import { getFinancialHistory } from "@/lib/account-fns";
@@ -12,17 +14,10 @@ import StatCard from "@/components/app/StatCard";
 import { Badge } from "@/components/app/ui";
 
 export const Route = createFileRoute("/_authed/historique-financier")({
-  head: () => ({ meta: [{ title: "Historique dépôts & retraits · Fintex Capital" }] }),
+  head: () => ({ meta: [{ title: t("Historique dépôts & retraits · Fintex Capital") }] }),
   component: FinancialHistoryPage,
 });
 
-const STATUS = {
-  pending: { tone: "warn", label: "En attente" },
-  awaiting_review: { tone: "info", label: "En validation" },
-  completed: { tone: "up", label: "Validé" },
-  rejected: { tone: "down", label: "Refusé" },
-  cancelled: { tone: "neutral", label: "Annulé" },
-};
 
 function FinancialHistoryPage() {
   const [data, setData] = useState(null);
@@ -40,9 +35,9 @@ function FinancialHistoryPage() {
     const completedDeposits = orders.filter((order) => order.type === "deposit" && order.status === "completed");
     const completedWithdrawals = orders.filter((order) => order.type === "withdrawal" && order.status === "completed");
     return {
-      deposits: completedDeposits.reduce((sum, order) => sum + order.amount, 0),
+      deposits: completedDeposits.reduce((sum, order) => sum + Number(order.credited_amount ?? order.amount), 0),
       withdrawals: completedWithdrawals.reduce((sum, order) => sum + order.amount, 0),
-      pending: orders.filter((order) => ["pending", "awaiting_review"].includes(order.status)).length,
+      pending: orders.filter((order) => ["pending", "awaiting_review", "approved"].includes(order.status)).length,
     };
   }, [orders]);
 
@@ -99,7 +94,7 @@ function FinancialHistoryPage() {
             <p className="px-4 py-10 text-center text-[11.5px] text-[#6B7280]">Aucune opération enregistrée.</p>
           ) : (
             rows.map((order) => {
-              const status = STATUS[order.status] ?? STATUS.pending;
+              const status = clientStatus(order);
               return (
                 <div key={order.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1F2937]/70 px-4 py-2.5 last:border-0">
                   <div className="min-w-0">
@@ -107,14 +102,16 @@ function FinancialHistoryPage() {
                       <span className={order.type === "deposit" ? "text-[#10B981]" : "text-[#EF4444]"}>
                         {order.type === "deposit" ? "Dépôt" : "Retrait"}
                       </span>
-                      <span className="tnum">${formatMoney(order.amount)}</span>
+                      <span className="tnum">${formatMoney(order.credited_amount ?? order.amount)}</span>
                       <span className="font-normal text-[#6B7280]">{providerLabel(order.provider)}</span>
                     </p>
                     <p className="truncate text-[9.5px] text-[#6B7280]">
                       {order.reference} · {formatDateTime(order.created_date)}
                       {order.external_ref && ` · réf. ${order.external_ref}`}
                     </p>
-                    {order.admin_note && <p className="text-[9.5px] text-[#9CA3AF]">{order.admin_note}</p>}
+                    {order.admin_note && <p className="text-[9.5px] text-[#F59E0B]">Motif : {order.admin_note}</p>}
+                    {order.payout_ref && <p className="truncate text-[9.5px] text-[#6B7280]">Réf. d'envoi : {order.payout_ref}</p>}
+                    <OrderProgress order={order} />
                   </div>
                   <div className="flex items-center gap-2">
                     <Badge tone={status.tone}>{status.label}</Badge>

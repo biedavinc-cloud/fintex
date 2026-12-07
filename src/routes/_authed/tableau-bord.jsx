@@ -1,3 +1,5 @@
+import { t } from "@/i18n/core";
+import { uiLocale } from "@/i18n/core";
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Bell, Wallet } from "lucide-react";
@@ -15,7 +17,7 @@ import StatCard from "@/components/app/StatCard";
 import { Badge } from "@/components/app/ui";
 
 export const Route = createFileRoute("/_authed/tableau-bord")({
-  head: () => ({ meta: [{ title: "Tableau de bord · Fintex Capital" }] }),
+  head: () => ({ meta: [{ title: t("Tableau de bord · Fintex Capital") }] }),
   component: DashboardPage,
 });
 
@@ -45,7 +47,7 @@ function DashboardPage() {
   }, []);
 
   useEffect(() => {
-    setToday(new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Dubai" }));
+    setToday(new Date().toLocaleDateString(uiLocale(), { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Dubai" }));
   }, []);
 
   const balance = account?.balance ?? 0;

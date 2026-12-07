@@ -1,6 +1,7 @@
+import { t } from "@/i18n/core";
 import { useCallback, useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { INSTRUMENTS, bidAsk, formatMoney, formatPrice, getInstrument, positionPnl, requiredMargin } from "@/lib/instruments";
 import { useLivePrices } from "@/hooks/useLivePrices";
 import { useRiskEngine, useTradingState } from "@/hooks/useTradingState";
@@ -14,7 +15,7 @@ import PriceChart from "@/components/terminal/PriceChart";
 
 export const Route = createFileRoute("/_authed/details-position")({
   validateSearch: (search) => ({ id: typeof search.id === "string" ? search.id : undefined }),
-  head: () => ({ meta: [{ title: "Détails de position · Fintex Capital" }] }),
+  head: () => ({ meta: [{ title: t("Détails de position · Fintex Capital") }] }),
   component: PositionDetailPage,
 });
 

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { SlidersHorizontal, X } from "lucide-react";
 import { adminClosePosition, adminUpdatePosition } from "@/lib/admin-fns";
 import { formatMoney, formatPrice, getInstrument, positionPnl } from "@/lib/instruments";
@@ -143,7 +143,7 @@ export default function TradeRow({ position, price }) {
           </div>
 
           <div className="mt-1 flex items-center justify-between border border-[#1F2937] bg-[#111827] px-3 py-2">
-            <span className="text-[10px] uppercase tracking-[0.12em] text-[#6B7280]">P&L simulé</span>
+            <span className="text-[10px] uppercase tracking-[0.12em] text-[#6B7280]">P&L estimé</span>
             <span className={`tnum text-[12px] font-semibold ${draftPnl >= 0 ? "text-[#10B981]" : "text-[#EF4444]"}`}>
               {draftPnl >= 0 ? "+" : "−"}${formatMoney(Math.abs(draftPnl))}
             </span>

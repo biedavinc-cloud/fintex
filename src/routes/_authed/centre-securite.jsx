@@ -1,6 +1,8 @@
+import { t } from "@/i18n/core";
+import { uiLocale } from "@/i18n/core";
 import { useCallback, useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { KeyRound, Laptop, LogOut, ShieldCheck } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
 import { changePassword, listMySessions, signOutEverywhere } from "@/lib/auth-fns";
@@ -11,7 +13,7 @@ import { Badge, GhostButton, PrimaryButton, TextField } from "@/components/app/u
 import { errorMessage } from "@/components/auth/parts";
 
 export const Route = createFileRoute("/_authed/centre-securite")({
-  head: () => ({ meta: [{ title: "Centre de sécurité · Fintex Capital" }] }),
+  head: () => ({ meta: [{ title: t("Centre de sécurité · Fintex Capital") }] }),
   component: SecurityPage,
 });
 
@@ -41,7 +43,7 @@ function describeDevice(agent) {
 }
 
 const formatDate = (value) =>
-  value ? new Date(value).toLocaleString("fr-FR", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Dubai" }) : "—";
+  value ? new Date(value).toLocaleString(uiLocale(), { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Dubai" }) : "—";
 
 function SecurityPage() {
   const { user, logout } = useAuth();

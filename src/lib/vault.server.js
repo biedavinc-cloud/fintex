@@ -9,7 +9,24 @@ export const vaultReady = () => Boolean(getEnv().VAULT_KEY);
 
 const mask = (value) => (value.length <= 4 ? "••••" : `••••${value.slice(-4)}`);
 
+// Moves values deposited in vault_import into the encrypted vault (and deletes the plaintext rows).
+let lastImportCheck = 0;
+export async function absorbVaultImports() {
+  if (!vaultReady() || Date.now() - lastImportCheck < 15_000) return 0;
+  lastImportCheck = Date.now();
+  const rows = await query("select provider, field, value from vault_import");
+  for (const row of rows) {
+    const vault = getVault(row.provider);
+    const field = vault?.fields.find((f) => f.key === row.field);
+    if (field) await saveVaultFields(row.provider, { [row.field]: row.value }, "import");
+    await query("delete from vault_import where provider = $1 and field = $2", [row.provider, row.field]);
+  }
+  if (rows.length) console.log("vault_import", rows.map((r) => `${r.provider}.${r.field}`).join(","));
+  return rows.length;
+}
+
 export async function vaultStatus() {
+  await absorbVaultImports();
   const rows = await query("select provider, field, hint, updated_by, updated_at from vault_secrets");
   return rows.map((row) => ({
     provider: row.provider,
@@ -60,6 +77,7 @@ export async function clearVaultField(providerId, fieldKey) {
 // Decrypted credentials for server-side PSP calls. Never return this to a browser.
 export async function getPspCredentials(providerId) {
   const key = requireEnv("VAULT_KEY");
+  await absorbVaultImports();
   const rows = await query("select field, ciphertext, iv from vault_secrets where provider = $1", [providerId]);
   const out = {};
   for (const row of rows) out[row.field] = await decryptSecret(key, row, `${providerId}:${row.field}`);

@@ -1,3 +1,4 @@
+import { t } from "@/i18n/core";
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Loader2 } from "lucide-react";
@@ -9,7 +10,7 @@ import PageHeader from "@/components/app/PageHeader";
 import { Badge } from "@/components/app/ui";
 
 export const Route = createFileRoute("/_authed/blog/")({
-  head: () => ({ meta: [{ title: "Blog · Fintex Capital" }] }),
+  head: () => ({ meta: [{ title: t("Blog · Fintex Capital") }] }),
   component: BlogIndexPage,
 });
 

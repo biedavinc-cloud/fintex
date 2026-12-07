@@ -1,3 +1,4 @@
+import { clientOrderView } from "@/lib/orders";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
@@ -71,7 +72,7 @@ export const getFinancialHistory = createServerFn({ method: "GET" })
       db.entities.PaymentOrder.filter({ created_by_id: userId }, { sort: "-created_date", limit: 100 }),
       db.entities.Transaction.filter({ created_by_id: userId }, { sort: "-created_date", limit: 100 }),
     ]);
-    return { orders: asList(orderRows), transactions: asList(transactionRows) };
+    return { orders: asList(orderRows).map(clientOrderView), transactions: asList(transactionRows) };
   });
 
 export const listNotifications = createServerFn({ method: "GET" })

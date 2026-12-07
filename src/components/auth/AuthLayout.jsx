@@ -1,3 +1,4 @@
+import { LanguageSwitch } from "@/components/i18n/LanguageSwitch";
 import AuthBackdrop from "@/components/auth/AuthBackdrop";
 import { FintexMark } from "@/components/brand/FintexLogo";
 
@@ -8,6 +9,7 @@ export function AuthLayout({ title, subtitle, footer, children }) {
   return (
     <div className="auth-shell dark relative flex min-h-screen items-center justify-center overflow-hidden bg-[#060D18] px-4 py-10 text-foreground">
       <AuthBackdrop />
+      <LanguageSwitch className="absolute right-4 top-4 z-10" />
 
       <div className="relative w-full max-w-[420px]">
         <div className="mb-6 text-center">

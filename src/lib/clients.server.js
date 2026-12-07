@@ -87,7 +87,7 @@ export async function getDepositState(db, userId) {
   );
   const completed = orders
     .filter((order) => order.status === "completed")
-    .reduce((sum, order) => sum + (order.amount || 0), 0);
+    .reduce((sum, order) => sum + Number(order.credited_amount ?? order.amount ?? 0), 0);
   const open = orders.some(
     (order) => order.status === "pending" || order.status === "awaiting_review",
   );

@@ -1,3 +1,4 @@
+import { t } from "@/i18n/core";
 import { useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Search } from "lucide-react";
@@ -6,7 +7,7 @@ import PageHeader from "@/components/app/PageHeader";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 
 export const Route = createFileRoute("/_authed/faq-trading")({
-  head: () => ({ meta: [{ title: "FAQ trading · Fintex Capital" }] }),
+  head: () => ({ meta: [{ title: t("FAQ trading · Fintex Capital") }] }),
   component: FaqPage,
 });
 

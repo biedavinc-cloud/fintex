@@ -1,3 +1,4 @@
+import { t } from "@/i18n/core";
 import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { CheckCircle2, Loader2 } from "lucide-react";
@@ -9,7 +10,7 @@ import DepositStep from "@/components/onboarding/DepositStep";
 import QuestionnaireStep from "@/components/onboarding/QuestionnaireStep";
 
 export const Route = createFileRoute("/_authed/onboarding")({
-  head: () => ({ meta: [{ title: "Ouverture de compte · Fintex Capital" }] }),
+  head: () => ({ meta: [{ title: t("Ouverture de compte · Fintex Capital") }] }),
   component: OnboardingPage,
 });
 

@@ -1,3 +1,4 @@
+import { t } from "@/i18n/core";
 import { useCallback, useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { Loader2 } from "lucide-react";
@@ -5,7 +6,7 @@ import { adminListKyc } from "@/lib/admin-fns";
 import KycReviewList from "@/components/admin/KycReviewList";
 
 export const Route = createFileRoute("/_authed/admin/kyc")({
-  head: () => ({ meta: [{ title: "Vérifications KYC · Back-office Fintex" }] }),
+  head: () => ({ meta: [{ title: t("Vérifications KYC · Back-office Fintex") }] }),
   component: KycPage,
 });
 

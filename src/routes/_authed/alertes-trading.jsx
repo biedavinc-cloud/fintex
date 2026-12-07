@@ -1,6 +1,7 @@
+import { t } from "@/i18n/core";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { db } from "@/api/client";
 import { useAuth } from "@/lib/AuthContext";
 import { INSTRUMENTS, formatPrice, getInstrument } from "@/lib/instruments";
@@ -15,7 +16,7 @@ import { Badge, GhostButton, PrimaryButton, SelectField, TextField } from "@/com
 
 export const Route = createFileRoute("/_authed/alertes-trading")({
   validateSearch: (search) => ({ symbol: typeof search.symbol === "string" ? search.symbol : undefined }),
-  head: () => ({ meta: [{ title: "Alertes & notifications · Fintex Capital" }] }),
+  head: () => ({ meta: [{ title: t("Alertes & notifications · Fintex Capital") }] }),
   component: AlertsPage,
 });
 

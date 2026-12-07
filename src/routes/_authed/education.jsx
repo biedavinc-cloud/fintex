@@ -1,3 +1,4 @@
+import { t } from "@/i18n/core";
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { CheckCircle2, Circle, Clock, GraduationCap } from "lucide-react";
@@ -10,7 +11,7 @@ import { Badge } from "@/components/app/ui";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 
 export const Route = createFileRoute("/_authed/education")({
-  head: () => ({ meta: [{ title: "Guide de trading · Fintex Capital" }] }),
+  head: () => ({ meta: [{ title: t("Guide de trading · Fintex Capital") }] }),
   component: EducationPage,
 });
 
@@ -18,10 +19,10 @@ const MODULES = [
   {
     level: "Débutant",
     tone: "up",
-    title: "Comprendre les CFD",
+    title: t("Comprendre les CFD"),
     lessons: [
       {
-        title: "Qu'est-ce qu'un CFD ?",
+        title: t("Qu'est-ce qu'un CFD ?"),
         duration: "6 min",
         points: [
           "Un CFD (Contract for Difference) est un accord entre vous et le courtier sur la variation de prix d'un actif, sans détention de l'actif.",
@@ -30,7 +31,7 @@ const MODULES = [
         ],
       },
       {
-        title: "Lots, pips et valeur du pip",
+        title: t("Lots, pips et valeur du pip"),
         duration: "8 min",
         points: [
           "Le volume se mesure en lots : 1 lot forex standard représente 100 000 unités de devise de base.",
@@ -39,7 +40,7 @@ const MODULES = [
         ],
       },
       {
-        title: "Spread, bid et ask",
+        title: t("Spread, bid et ask"),
         duration: "5 min",
         points: [
           "Le bid est le prix auquel vous vendez, l'ask le prix auquel vous achetez.",
@@ -52,10 +53,10 @@ const MODULES = [
   {
     level: "Intermédiaire",
     tone: "info",
-    title: "Marge et effet de levier",
+    title: t("Marge et effet de levier"),
     lessons: [
       {
-        title: "Calcul de la marge requise",
+        title: t("Calcul de la marge requise"),
         duration: "7 min",
         points: [
           "La marge est la garantie immobilisée pour ouvrir une position : notionnel × taux de marge.",
@@ -64,7 +65,7 @@ const MODULES = [
         ],
       },
       {
-        title: "Niveau de marge et appels",
+        title: t("Niveau de marge et appels"),
         duration: "6 min",
         points: [
           "Le niveau de marge est le rapport entre les fonds propres et la marge utilisée.",
@@ -73,7 +74,7 @@ const MODULES = [
         ],
       },
       {
-        title: "Dimensionner une position",
+        title: t("Dimensionner une position"),
         duration: "9 min",
         points: [
           "Définissez d'abord le risque en devise (par exemple 1 % du capital).",
@@ -86,10 +87,10 @@ const MODULES = [
   {
     level: "Avancé",
     tone: "warn",
-    title: "Stratégie et discipline",
+    title: t("Stratégie et discipline"),
     lessons: [
       {
-        title: "Construire un plan de trading",
+        title: t("Construire un plan de trading"),
         duration: "10 min",
         points: [
           "Un plan définit les instruments suivis, les horaires, les conditions d'entrée et de sortie.",
@@ -98,7 +99,7 @@ const MODULES = [
         ],
       },
       {
-        title: "Analyse technique appliquée",
+        title: t("Analyse technique appliquée"),
         duration: "12 min",
         points: [
           "Les supports et résistances délimitent des zones où la probabilité de réaction augmente.",
@@ -107,7 +108,7 @@ const MODULES = [
         ],
       },
       {
-        title: "Journal de trading",
+        title: t("Journal de trading"),
         duration: "8 min",
         points: [
           "Notez chaque trade : thèse, entrée, sortie, résultat et émotion ressentie.",

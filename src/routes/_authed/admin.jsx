@@ -1,9 +1,10 @@
+import { t } from "@/i18n/core";
 import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
 import { ShieldAlert } from "lucide-react";
 import AdminShell from "@/components/admin/AdminShell";
 
 export const Route = createFileRoute("/_authed/admin")({
-  head: () => ({ meta: [{ title: "Back-office · Fintex Capital" }] }),
+  head: () => ({ meta: [{ title: t("Back-office · Fintex Capital") }] }),
   component: AdminLayout,
 });
 

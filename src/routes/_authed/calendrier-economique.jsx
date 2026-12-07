@@ -1,3 +1,5 @@
+import { t } from "@/i18n/core";
+import { uiLocale } from "@/i18n/core";
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight } from "lucide-react";
@@ -9,7 +11,7 @@ import Panel from "@/components/app/Panel";
 import { Badge, GhostButton } from "@/components/app/ui";
 
 export const Route = createFileRoute("/_authed/calendrier-economique")({
-  head: () => ({ meta: [{ title: "Calendrier économique · Fintex Capital" }] }),
+  head: () => ({ meta: [{ title: t("Calendrier économique · Fintex Capital") }] }),
   component: CalendarPage,
 });
 
@@ -145,7 +147,7 @@ function CalendarPage() {
                   className="grid grid-cols-[64px_1fr] items-start gap-3 border-b border-[#1F2937]/70 px-4 py-2.5 last:border-0 md:grid-cols-[64px_56px_1fr_90px_120px] md:items-center"
                 >
                   <span className="tnum text-[11px] font-semibold text-[#F9FAFB]">
-                    {event.date.toLocaleTimeString("fr-FR", { timeZone: "Asia/Dubai", hour: "2-digit", minute: "2-digit" })}
+                    {event.date.toLocaleTimeString(uiLocale(), { timeZone: "Asia/Dubai", hour: "2-digit", minute: "2-digit" })}
                   </span>
                   <span className="hidden text-[10px] font-bold uppercase tracking-[0.1em] text-[#9CA3AF] md:block">
                     {event.currency}

@@ -1,3 +1,5 @@
+import { LanguageSwitch } from "@/components/i18n/LanguageSwitch";
+import { t } from "@/i18n/core";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { Activity, ArrowLeft, Bell, KeyRound, LayoutDashboard, MessageSquare, Newspaper, Settings, ShieldCheck, UserCog, Users, Wallet } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
@@ -90,12 +92,15 @@ export default function AdminShell({ children }) {
                         : "text-[#6B7280]"
                     }`}
                   >
-                    {item.label.split(" ")[0]}
+                    {t(item.label).split(" ")[0]}
                   </Link>
                 ))}
               </nav>
             </div>
-            <span className="hidden shrink-0 text-[10px] text-[#6B7280] sm:block">{user?.email}</span>
+            <div className="flex shrink-0 items-center gap-2">
+              <LanguageSwitch tone="app" />
+              <span className="hidden text-[10px] text-[#6B7280] sm:block">{user?.email}</span>
+            </div>
           </header>
           <main className="px-3 py-4 lg:px-6 lg:py-5">{children}</main>
         </div>

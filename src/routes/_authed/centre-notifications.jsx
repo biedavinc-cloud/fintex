@@ -1,6 +1,7 @@
+import { t } from "@/i18n/core";
 import { useCallback, useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { BellOff, CheckCheck, Loader2 } from "lucide-react";
 import { listNotifications, markAllNotificationsRead, markNotificationRead } from "@/lib/account-fns";
 import { formatDateTime } from "@/lib/format";
@@ -9,7 +10,7 @@ import PageHeader from "@/components/app/PageHeader";
 import { Badge, GhostButton } from "@/components/app/ui";
 
 export const Route = createFileRoute("/_authed/centre-notifications")({
-  head: () => ({ meta: [{ title: "Centre de notifications · Fintex Capital" }] }),
+  head: () => ({ meta: [{ title: t("Centre de notifications · Fintex Capital") }] }),
   component: NotificationsPage,
 });
 

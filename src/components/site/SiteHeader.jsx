@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import FintexLogo from "@/components/brand/FintexLogo";
 import ThemeToggle from "@/components/site/ThemeToggle";
+import { LanguageSwitch } from "@/components/i18n/LanguageSwitch";
 
 const NAV = [
   { label: "Marchés", to: "/markets" },
@@ -77,6 +78,7 @@ export default function SiteHeader() {
         </div>
 
         <div className="flex items-center gap-2">
+          <LanguageSwitch className="hidden sm:inline-flex" tone="light" />
           <ThemeToggle />
           {user ? (
             <>
@@ -151,6 +153,7 @@ export default function SiteHeader() {
                 >
                   Contact
                 </Link>
+                <div className="px-3 py-3"><LanguageSwitch tone="light" /></div>
                 {user && (
                   <Link
                     to="/tableau-bord"

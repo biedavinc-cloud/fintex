@@ -1,6 +1,7 @@
+import { t } from "@/i18n/core";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { INSTRUMENTS, bidAsk, formatMoney, formatPrice, getInstrument, positionPnl, requiredMargin } from "@/lib/instruments";
 import { useLivePrices, useMarketQuotes } from "@/hooks/useLivePrices";
 import { useOnboarding } from "@/hooks/useOnboarding";
@@ -22,7 +23,7 @@ export const Route = createFileRoute("/_authed/terminal")({
   validateSearch: (search) => ({
     symbol: typeof search.symbol === "string" ? search.symbol : undefined,
   }),
-  head: () => ({ meta: [{ title: "Terminal · Fintex Capital" }] }),
+  head: () => ({ meta: [{ title: t("Terminal · Fintex Capital") }] }),
   component: TerminalPage,
 });
 

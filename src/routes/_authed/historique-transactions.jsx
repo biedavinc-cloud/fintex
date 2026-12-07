@@ -1,3 +1,4 @@
+import { t } from "@/i18n/core";
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useTradingState } from "@/hooks/useTradingState";
@@ -10,7 +11,7 @@ import StatCard from "@/components/app/StatCard";
 import { Badge } from "@/components/app/ui";
 
 export const Route = createFileRoute("/_authed/historique-transactions")({
-  head: () => ({ meta: [{ title: "Historique des transactions · Fintex Capital" }] }),
+  head: () => ({ meta: [{ title: t("Historique des transactions · Fintex Capital") }] }),
   component: HistoryPage,
 });
 

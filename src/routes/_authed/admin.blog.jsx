@@ -1,6 +1,7 @@
+import { t } from "@/i18n/core";
 import { useCallback, useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { Eye, EyeOff, Loader2, PenLine, Plus, Trash2 } from "lucide-react";
 import { db } from "@/api/client";
 import { useAuth } from "@/lib/AuthContext";
@@ -10,7 +11,7 @@ import BlogEditor from "@/components/admin/BlogEditor";
 import { Badge, GhostButton } from "@/components/app/ui";
 
 export const Route = createFileRoute("/_authed/admin/blog")({
-  head: () => ({ meta: [{ title: "Blog & contenus · Back-office Fintex" }] }),
+  head: () => ({ meta: [{ title: t("Blog & contenus · Back-office Fintex") }] }),
   component: AdminBlogPage,
 });
 

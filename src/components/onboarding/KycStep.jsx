@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { ArrowRight, FileCheck2, Upload } from "lucide-react";
 import { db } from "@/api/client";
 import { submitKycDocument } from "@/lib/onboarding-fns";

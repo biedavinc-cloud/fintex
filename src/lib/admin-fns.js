@@ -4,11 +4,13 @@ import { requireUser } from "@/lib/auth-middleware";
 import { loadAccount, round2 } from "@/lib/clients.server";
 import { dispatchCrmEvent, getPlatformSettings } from "@/lib/crm.server";
 import { notifyUser } from "@/lib/notify.server";
-import { getInstrument } from "@/lib/instruments";
+import { getInstrument, requiredMargin } from "@/lib/instruments";
 import { bonusLabel, computeBonus } from "@/lib/bonus";
 import { requiredLotsForBonus } from "@/lib/wagering";
 import { settlePosition } from "@/lib/trading.server";
 import { audit, query } from "@/lib/db.server";
+import { providerLabel } from "@/lib/psp";
+import { getPspCredentials } from "@/lib/vault.server";
 
 
 const asList = (result) => (Array.isArray(result) ? result : result?.items ?? []);
@@ -61,7 +63,9 @@ export const adminOverview = createServerFn({ method: "GET" })
       }));
 
     const paymentQueue = orders
-      .filter((order) => order.status === "awaiting_review" || order.status === "pending")
+      .filter((order) =>
+        order.type === "deposit" ? ["pending", "awaiting_review"].includes(order.status) : ["pending", "approved"].includes(order.status)
+      )
       .map((order) => ({
         ...order,
         client_name: profilesByUser.get(order.created_by_id)?.full_name ?? order.client_name ?? "—",
@@ -265,13 +269,26 @@ export const adminListPayments = createServerFn({ method: "GET" })
     }));
   });
 
+// Deposit and withdrawal workflow (back-office, finance role).
+//
+//   Deposit     pending ──client declares ref──▶ awaiting_review ──credit──▶ completed
+//                                                      └──────reject─────▶ rejected
+//   Withdrawal  pending (funds held) ──approve──▶ approved ──mark paid (payout ref)──▶ completed
+//                    └──────────────reject (funds returned)──────────────▶ rejected
+//
+// Above the desk's dual-approval threshold, crediting a deposit or approving a withdrawal needs a second
+// staff member: the first validation is recorded, the second (by someone else) executes it.
 export const adminReviewPayment = createServerFn({ method: "POST" })
   .middleware([requireUser])
   .validator(
     z.object({
       orderId: z.string().min(1).max(64),
-      status: z.enum(["completed", "rejected"]),
+      action: z.enum(["credit", "approve", "pay", "reject"]).optional(),
+      // Legacy shape (status completed / rejected) still accepted.
+      status: z.enum(["completed", "rejected"]).optional(),
       note: z.string().max(300).optional(),
+      credited_amount: z.number().positive().max(1000000).optional(),
+      payout_ref: z.string().trim().min(3).max(160).optional(),
     })
   )
   .handler(async ({ data, context }) => {
@@ -279,31 +296,89 @@ export const adminReviewPayment = createServerFn({ method: "POST" })
     const db = context.getDb();
     const service = db.asServiceRole;
     const order = await service.entities.PaymentOrder.get(data.orderId);
-    if (!["pending", "awaiting_review"].includes(order.status)) {
-      throw new Error("Cette opération a déjà été traitée.");
-    }
-    const now = new Date().toISOString();
-
-    // Claim the order first (compare-and-set on its current status): a double click or two reviewers
-    // can never credit the same deposit twice.
-    await service.entities.PaymentOrder.update(
-      order.id,
-      { status: data.status, admin_note: data.note ?? "", reviewed_by: context.user.email, reviewed_at: now },
-      { where: { status: order.status } }
-    );
-
-    const account = await loadAccount(service, order.created_by_id);
+    const action = data.action ?? (data.status === "rejected" ? "reject" : order.type === "deposit" ? "credit" : "pay");
     const owner = order.created_by_id;
+    const now = new Date().toISOString();
+    const settings = await getPlatformSettings(db);
+    const threshold = Number(settings?.dual_approval_threshold ?? 0);
+    const me = context.user.email;
 
-    if (data.status === "completed" && order.type === "deposit") {
-      const settings = await getPlatformSettings(db);
+    const needsSecond = (amount) => threshold > 0 && amount >= threshold;
+    const firstApproval = async (amount) => {
+      if (!needsSecond(amount)) return false;
+      if (!order.first_approved_by) {
+        await service.entities.PaymentOrder.update(
+          order.id,
+          { first_approved_by: me, first_approved_at: now, first_credited_amount: data.credited_amount ?? null },
+          { where: { status: order.status } }
+        );
+        await audit(context.user, "payment.first_approval", order.id, { amount });
+        return true;
+      }
+      if (order.first_approved_by === me) {
+        throw new Error("Montant au-dessus du seuil de double validation : un autre membre de l'équipe doit confirmer.");
+      }
+      return false;
+    };
+
+    // ---- reject ----------------------------------------------------------------------------------
+    if (action === "reject") {
+      const allowed = order.type === "deposit" ? ["pending", "awaiting_review"] : ["pending", "approved"];
+      if (!allowed.includes(order.status)) throw new Error("Cette opération a déjà été traitée.");
+      if (!data.note?.trim()) throw new Error("Indiquez le motif du refus : il est communiqué au client.");
+      await service.entities.PaymentOrder.update(
+        order.id,
+        { status: "rejected", admin_note: data.note.trim(), reviewed_by: me, reviewed_at: now },
+        { where: { status: order.status } }
+      );
+      if (order.type === "withdrawal") {
+        const account = await loadAccount(service, owner);
+        await service.entities.TradingAccount.increment(account.id, "balance", round2(order.amount));
+      }
+      await updateOrderTransaction(service, order, "failed", data.note.trim());
+      await audit(context.user, "payment.rejected", order.id, { type: order.type, amount: order.amount, client: owner });
+      await notifyUser(db, owner, {
+        title: order.type === "deposit" ? "Dépôt refusé" : "Retrait refusé",
+        message:
+          order.type === "deposit"
+            ? `Votre dépôt ${order.reference} n'a pas pu être validé. Motif : ${data.note.trim()}`
+            : `Votre retrait ${order.reference} a été refusé et $${formatUsd(order.amount)} ont été recrédités sur votre compte. Motif : ${data.note.trim()}`,
+        category: "payment",
+        severity: "warning",
+        link: "/historique-financier",
+      });
+      return { ok: true, status: "rejected" };
+    }
+
+    // ---- credit a deposit ------------------------------------------------------------------------
+    if (action === "credit") {
+      if (order.type !== "deposit") throw new Error("Action réservée aux dépôts.");
+      if (!["pending", "awaiting_review"].includes(order.status)) throw new Error("Cette opération a déjà été traitée.");
+      const credited = round2(data.credited_amount ?? order.first_credited_amount ?? order.amount);
+      if (credited > round2(order.amount * 1.2)) {
+        throw new Error("Le montant crédité dépasse de plus de 20 % le montant annoncé : vérifiez la saisie.");
+      }
+      if (await firstApproval(credited)) return { ok: true, pendingSecondApproval: true };
+
+      await service.entities.PaymentOrder.update(
+        order.id,
+        {
+          status: "completed",
+          credited_amount: credited,
+          internal_note: data.note ?? "",
+          reviewed_by: me,
+          reviewed_at: now,
+        },
+        { where: { status: order.status } }
+      );
+
+      const account = await loadAccount(service, owner);
       const priorDeposits = asList(
         await service.entities.PaymentOrder.filter({ created_by_id: owner, type: "deposit", status: "completed" })
       ).filter((row) => row.id !== order.id);
-      const bonus = computeBonus(settings, order.amount, priorDeposits.length === 0);
+      const bonus = computeBonus(settings, credited, priorDeposits.length === 0);
       const requiredLots = requiredLotsForBonus(bonus, settings);
-
-      await service.entities.TradingAccount.increment(account.id, "balance", round2(order.amount + bonus), {
+      await service.entities.TradingAccount.increment(account.id, "balance", round2(credited + bonus), {
         patch: {
           account_type: "real",
           ...(bonus > 0
@@ -314,7 +389,6 @@ export const adminReviewPayment = createServerFn({ method: "POST" })
             : {}),
         },
       });
-
       if (bonus > 0) {
         await service.entities.Transaction.create({
           created_by_id: owner,
@@ -328,67 +402,245 @@ export const adminReviewPayment = createServerFn({ method: "POST" })
         });
         await notifyUser(db, owner, {
           title: "Bonus de bienvenue crédité",
-          message: `Votre dépôt est complété par un bonus de $${bonus.toLocaleString("en-US", {
-            minimumFractionDigits: 2,
-          })} (${bonusLabel(settings)}). Ce bonus devient retirable après ${requiredLots} lot(s) négocié(s).`,
+          message: `Votre dépôt est complété par un bonus de $${formatUsd(bonus)} (${bonusLabel(settings)}). Ce bonus devient retirable après ${requiredLots} lot(s) négocié(s).`,
           category: "payment",
           severity: "success",
           link: "/historique-financier",
         });
       }
-
       const profiles = asList(await service.entities.ClientProfile.filter({ created_by_id: owner }));
-      if (profiles[0]) await service.entities.ClientProfile.increment(profiles[0].id, "deposit_total", round2(order.amount));
-    } else if (data.status === "rejected" && order.type === "withdrawal") {
-      // The amount was debited when the withdrawal was requested: give it back.
-      await service.entities.TradingAccount.increment(account.id, "balance", round2(order.amount));
-    }
+      if (profiles[0]) await service.entities.ClientProfile.increment(profiles[0].id, "deposit_total", credited);
 
-    const transactions = asList(await service.entities.Transaction.filter({ reference: order.reference, created_by_id: owner }));
-    if (transactions[0]) {
-      await service.entities.Transaction.update(transactions[0].id, {
-        status: data.status === "completed" ? "completed" : "failed",
-        note:
-          data.status === "completed"
-            ? `${order.type === "deposit" ? "Dépôt" : "Retrait"} validé par le desk`
-            : data.note || "Refusé par le desk",
-      });
-    }
-
-    await audit(context.user, `payment.${data.status}`, order.id, {
-      type: order.type,
-      amount: order.amount,
-      reference: order.reference,
-      client: owner,
-    });
-
-    if (data.status === "completed") {
-      const profiles = asList(await service.entities.ClientProfile.filter({ created_by_id: owner }));
-      await dispatchCrmEvent(db, order.type === "deposit" ? "deposit.completed" : "withdrawal.completed", {
+      await updateOrderTransaction(service, order, "completed", "Dépôt validé par le desk", credited);
+      await audit(context.user, "payment.completed", order.id, { type: "deposit", amount: credited, declared: order.amount, client: owner });
+      await dispatchCrmEvent(db, "deposit.completed", {
         client: { email: profiles[0]?.email ?? order.client_email, name: profiles[0]?.full_name ?? order.client_name },
-        payment: { reference: order.reference, amount: order.amount, provider: order.provider },
+        payment: { reference: order.reference, amount: credited, provider: order.provider },
       });
       await notifyUser(db, owner, {
-        title: order.type === "deposit" ? "Dépôt crédité" : "Retrait exécuté",
+        title: "Dépôt crédité",
         message:
-          order.type === "deposit"
-            ? `Votre dépôt de $${order.amount.toLocaleString("en-US")} a été crédité sur votre compte.`
-            : `Votre retrait de $${order.amount.toLocaleString("en-US")} a été exécuté.`,
+          credited === round2(order.amount)
+            ? `Votre dépôt de $${formatUsd(credited)} a été crédité sur votre compte.`
+            : `Votre dépôt ${order.reference} a été crédité de $${formatUsd(credited)} (montant reçu, annoncé : $${formatUsd(order.amount)}).`,
         category: "payment",
         severity: "success",
         link: "/historique-financier",
       });
-    } else {
+      return { ok: true, status: "completed" };
+    }
+
+    // ---- approve a withdrawal (funds already held) ------------------------------------------------
+    if (action === "approve") {
+      if (order.type !== "withdrawal") throw new Error("Action réservée aux retraits.");
+      if (order.status !== "pending") throw new Error("Cette opération a déjà été traitée.");
+      if (await firstApproval(order.amount)) return { ok: true, pendingSecondApproval: true };
+      await service.entities.PaymentOrder.update(
+        order.id,
+        { status: "approved", approved_by: me, approved_at: now, internal_note: data.note ?? "" },
+        { where: { status: "pending" } }
+      );
+      await audit(context.user, "payment.approved", order.id, { type: "withdrawal", amount: order.amount, client: owner });
       await notifyUser(db, owner, {
-        title: order.type === "deposit" ? "Dépôt refusé" : "Retrait refusé",
-        message: data.note || "L'opération n'a pas pu être validée par le desk. Contactez le support.",
+        title: "Retrait approuvé",
+        message: `Votre retrait de $${formatUsd(order.amount)} est approuvé : le paiement vers ${providerLabel(order.provider)} est en cours.`,
         category: "payment",
-        severity: "warning",
+        severity: "info",
         link: "/historique-financier",
       });
+      return { ok: true, status: "approved" };
     }
-    return { ok: true };
+
+    // ---- mark a withdrawal as paid ---------------------------------------------------------------
+    if (order.type !== "withdrawal") throw new Error("Action réservée aux retraits.");
+    if (order.status === "pending" && needsSecond(order.amount)) {
+      throw new Error("Ce retrait doit d'abord être approuvé (double validation).");
+    }
+    if (!["pending", "approved"].includes(order.status)) throw new Error("Cette opération a déjà été traitée.");
+    if (!data.payout_ref) throw new Error("Saisissez la référence du paiement envoyé (hash, identifiant PayPal, virement…).");
+    await service.entities.PaymentOrder.update(
+      order.id,
+      {
+        status: "completed",
+        payout_ref: data.payout_ref,
+        paid_by: me,
+        paid_at: now,
+        approved_by: order.approved_by ?? me,
+        approved_at: order.approved_at ?? now,
+        reviewed_by: me,
+        reviewed_at: now,
+      },
+      { where: { status: order.status } }
+    );
+    await updateOrderTransaction(service, order, "completed", `Retrait exécuté · réf. ${data.payout_ref}`);
+    await audit(context.user, "payment.paid", order.id, { type: "withdrawal", amount: order.amount, payout_ref: data.payout_ref, client: owner });
+    const profiles = asList(await service.entities.ClientProfile.filter({ created_by_id: owner }));
+    await dispatchCrmEvent(db, "withdrawal.completed", {
+      client: { email: profiles[0]?.email ?? order.client_email, name: profiles[0]?.full_name ?? order.client_name },
+      payment: { reference: order.reference, amount: order.amount, provider: order.provider },
+    });
+    await notifyUser(db, owner, {
+      title: "Retrait exécuté",
+      message: `Votre retrait de $${formatUsd(order.amount)} a été envoyé (réf. ${data.payout_ref}).`,
+      category: "payment",
+      severity: "success",
+      link: "/historique-financier",
+    });
+    return { ok: true, status: "completed" };
   });
+
+const formatUsd = (value) => Number(value).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+async function updateOrderTransaction(service, order, status, note, amount) {
+  const rows = asList(await service.entities.Transaction.filter({ reference: order.reference, created_by_id: order.created_by_id }));
+  if (rows[0]) {
+    await service.entities.Transaction.update(rows[0].id, {
+      status,
+      note,
+      ...(amount !== undefined ? { amount } : {}),
+    });
+  }
+}
+
+// Everything the reviewer needs next to one order: the client's file, balances, history and automatic checks.
+export const adminPaymentContext = createServerFn({ method: "GET" })
+  .middleware([requireUser])
+  .validator(z.object({ orderId: z.string().min(1).max(64) }))
+  .handler(async ({ data, context }) => {
+    assertAdmin(context, FINANCE);
+    const service = context.getDb().asServiceRole;
+    const order = await service.entities.PaymentOrder.get(data.orderId);
+    const owner = order.created_by_id;
+    const [user, profiles, account, orders, open] = await Promise.all([
+      service.entities.User.get(owner).catch(() => null),
+      service.entities.ClientProfile.filter({ created_by_id: owner }, { limit: 1 }),
+      loadAccount(service, owner),
+      service.entities.PaymentOrder.filter({ created_by_id: owner }, { sort: "-created_date", limit: 100 }),
+      service.entities.Position.filter({ created_by_id: owner, status: "open" }, { limit: 200 }),
+    ]);
+    const profile = asList(profiles)[0] ?? null;
+    const history = asList(orders);
+    const sum = (type) =>
+      round2(
+        history
+          .filter((row) => row.type === type && row.status === "completed")
+          .reduce((total, row) => total + Number(row.credited_amount ?? row.amount), 0)
+      );
+    const usedMargin = round2(asList(open).reduce((total, p) => total + requiredMargin(p.symbol, p.lots, p.entry_price), 0));
+    const deposits = sum("deposit");
+    const withdrawals = sum("withdrawal");
+    const duplicateRef = order.external_ref
+      ? asList(await service.entities.PaymentOrder.filter({ external_ref: order.external_ref }, { limit: 5 })).some(
+          (row) => row.id !== order.id && ["awaiting_review", "completed"].includes(row.status)
+        )
+      : false;
+    const settings = await getPlatformSettings(context.getDb());
+    const depositMethods = [...new Set(history.filter((row) => row.type === "deposit" && row.status === "completed").map((row) => row.provider))];
+
+    const checks = [
+      { key: "kyc", ok: profile?.kyc_status === "approved", label: "KYC validé" },
+      { key: "active", ok: !profile?.account_status || profile.account_status === "active", label: "Compte actif" },
+    ];
+    if (order.type === "deposit") {
+      checks.push({ key: "ref", ok: Boolean(order.external_ref), label: "Référence de paiement déclarée" });
+      checks.push({ key: "unique", ok: !duplicateRef, label: "Référence jamais utilisée ailleurs" });
+    } else {
+      checks.push({ key: "funds", ok: order.amount <= deposits + 0.01 || deposits === 0, label: "Retrait ≤ total déposé" });
+      checks.push({
+        key: "method",
+        ok: !depositMethods.length || depositMethods.includes(order.provider),
+        label: "Même moyen que les dépôts",
+      });
+      checks.push({ key: "margin", ok: usedMargin === 0, label: "Aucune marge mobilisée" });
+    }
+    return {
+      order,
+      client: {
+        id: owner,
+        email: user?.email ?? order.client_email ?? "—",
+        name: profile?.full_name ?? user?.full_name ?? order.client_name ?? "—",
+        country: profile?.country ?? "",
+        kyc_status: profile?.kyc_status ?? "not_started",
+        account_status: profile?.account_status ?? "active",
+        created_date: user?.created_date ?? null,
+      },
+      account: {
+        balance: Number(account.balance ?? 0),
+        bonus_balance: Number(account.bonus_balance ?? 0),
+        account_type: account.account_type ?? "real",
+        used_margin: usedMargin,
+        open_positions: asList(open).length,
+      },
+      totals: { deposits, withdrawals, net: round2(deposits - withdrawals) },
+      history: history.slice(0, 12).map((row) => ({
+        id: row.id,
+        type: row.type,
+        amount: Number(row.credited_amount ?? row.amount),
+        status: row.status,
+        provider: row.provider,
+        reference: row.reference,
+        created_date: row.created_date,
+      })),
+      checks,
+      dual_approval_threshold: Number(settings?.dual_approval_threshold ?? 0),
+      settings: { usdt_address: settings?.usdt_address ?? "" },
+    };
+  });
+
+// On-chain check of a USDT (TRC20) deposit: finds the declared transaction among the transfers received by
+// the desk's address (TronGrid, with the vault key when configured) and compares amount and recipient.
+export const adminVerifyDeposit = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.object({ orderId: z.string().min(1).max(64) }))
+  .handler(async ({ data, context }) => {
+    assertAdmin(context, FINANCE);
+    const service = context.getDb().asServiceRole;
+    const order = await service.entities.PaymentOrder.get(data.orderId);
+    if (order.type !== "deposit" || !["usdt_trc20", "izichange_usdt"].includes(order.provider)) {
+      return { ok: false, message: "Vérification automatique disponible pour les dépôts USDT (TRC20) uniquement." };
+    }
+    const hash = String(order.external_ref ?? "").trim().replace(/^0x/i, "");
+    if (!/^[0-9a-fA-F]{64}$/.test(hash)) return { ok: false, message: "La référence déclarée n'est pas un hash de transaction TRON (64 caractères hexadécimaux)." };
+    const settings = await getPlatformSettings(context.getDb());
+    const address = settings?.usdt_address;
+    if (!address) return { ok: false, message: "Renseignez l'adresse de dépôt USDT dans Paramètres." };
+
+    let headers = { Accept: "application/json" };
+    try {
+      const creds = await getPspCredentials("trongrid");
+      if (creds.api_key) headers = { ...headers, "TRON-PRO-API-KEY": creds.api_key };
+    } catch {
+      // Public TronGrid access (rate limited) when no key is stored.
+    }
+    const url = `https://api.trongrid.io/v1/accounts/${encodeURIComponent(address)}/transactions/trc20?only_to=true&only_confirmed=true&limit=200&contract_address=${USDT_TRC20}`;
+    const response = await fetch(url, { headers, signal: AbortSignal.timeout(8000) });
+    if (!response.ok) return { ok: false, message: `TronGrid indisponible (HTTP ${response.status}).` };
+    const body = await response.json();
+    const tx = (body.data ?? []).find((row) => String(row.transaction_id).toLowerCase() === hash.toLowerCase());
+    if (!tx) {
+      return { ok: false, message: "Transaction introuvable parmi les 200 derniers transferts USDT confirmés reçus par l'adresse du desk." };
+    }
+    const decimals = Number(tx.token_info?.decimals ?? 6);
+    const amount = round2(Number(tx.value) / 10 ** decimals);
+    const result = {
+      ok: true,
+      amount,
+      from: tx.from,
+      to: tx.to,
+      at: new Date(Number(tx.block_timestamp)).toISOString(),
+      matches: Math.abs(amount - Number(order.amount)) < 0.01,
+    };
+    await service.entities.PaymentOrder.update(order.id, { chain_check: result });
+    await audit(context.user, "payment.chain_check", order.id, { amount, matches: result.matches });
+    return {
+      ...result,
+      message: result.matches
+        ? `Transaction confirmée : ${amount} USDT reçus le ${new Date(result.at).toUTCString()}.`
+        : `Transaction confirmée mais montant différent : ${amount} USDT reçus pour $${formatUsd(order.amount)} annoncés.`,
+    };
+  });
+
+const USDT_TRC20 = "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t";
 
 export const adminAdjustBalance = createServerFn({ method: "POST" })
   .middleware([requireUser])
@@ -492,6 +744,7 @@ export const adminSaveSettings = createServerFn({ method: "POST" })
       withdrawal_note: z.string().max(400).optional(),
       min_deposit: z.number().min(1).max(100000).optional(),
       min_withdrawal: z.number().min(1).max(100000).optional(),
+      dual_approval_threshold: z.number().min(0).max(10000000).optional(),
       welcome_bonus_enabled: z.boolean().optional(),
       welcome_bonus_percent: z.number().min(0).max(100).optional(),
       bonus_type: z.enum(["percent", "fixed"]).optional(),

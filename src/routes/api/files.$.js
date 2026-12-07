@@ -3,7 +3,7 @@
 //   GET  /api/files/<key>    streams the file to its owner or to back-office staff
 import { createFileRoute } from "@tanstack/react-router";
 import { requireUserRoute } from "@/lib/auth-middleware";
-import { getEnv } from "@/lib/env.server";
+import { getFilesBucket } from "@/lib/env.server";
 
 const MAX_BYTES = 10 * 1024 * 1024;
 const ALLOWED = {
@@ -32,7 +32,7 @@ export const Route = createFileRoute("/api/files/$")({
         const ext = ALLOWED[file.type];
         if (!ext) return json({ error: "Format non accepté : JPG, PNG, WEBP, HEIC ou PDF." }, 415);
 
-        const bucket = getEnv().FILES;
+        const bucket = getFilesBucket();
         if (!bucket) {
           console.error("files_upload", "binding R2 FILES absent");
           return json({ error: "Le stockage des documents n'est pas encore activé. Réessayez plus tard ou contactez le support." }, 503);
@@ -51,7 +51,7 @@ export const Route = createFileRoute("/api/files/$")({
         if (!match) return json({ error: "Introuvable" }, 404);
         if (match[1] !== context.user.id && context.user.role !== "admin") return json({ error: "Accès refusé" }, 403);
 
-        const bucket = getEnv().FILES;
+        const bucket = getFilesBucket();
         if (!bucket) return json({ error: "Stockage indisponible" }, 503);
         const object = await bucket.get(key);
         if (!object) return json({ error: "Introuvable" }, 404);

@@ -1,3 +1,4 @@
+import { t } from "@/i18n/core";
 import { useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Search } from "lucide-react";
@@ -10,7 +11,7 @@ import Panel from "@/components/app/Panel";
 
 
 export const Route = createFileRoute("/_authed/selection-actifs")({
-  head: () => ({ meta: [{ title: "Sélection d'actifs · Fintex Capital" }] }),
+  head: () => ({ meta: [{ title: t("Sélection d'actifs · Fintex Capital") }] }),
   component: AssetSelectionPage,
 });
 

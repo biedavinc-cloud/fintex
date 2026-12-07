@@ -87,13 +87,63 @@ async function twelveConfig() {
       console.error("market_data", "symbol_map JSON invalide dans le coffre twelvedata");
     }
   }
-  const value = {
-    apiKey: creds.api_key || null,
-    refresh: Math.max(5, Number(creds.refresh_seconds) || DEFAULT_TWELVE_REFRESH_S),
-    map,
-  };
+  const apiKey = creds.api_key || null;
+  const requested = Math.max(5, Number(creds.refresh_seconds) || DEFAULT_TWELVE_REFRESH_S);
+  const plan = apiKey ? await twelvePlan(apiKey) : null;
+  const meta = apiKey ? await readTwelveMeta() : { blocked: [] };
+  const tickers = [...new Set(Object.entries(map).filter(([desk]) => getInstrument(desk) && !isCrypto(desk)).map(([, t]) => t))];
+  const available = tickers.filter((ticker) => !meta.blocked.includes(ticker));
+  // Each /quote symbol costs one credit. Stay within the plan's per-minute and daily credits: fetch at most
+  // `batch` symbols per call (rotating through the list) and space calls so the day's usage stays under 90 %.
+  const batch = Math.max(1, Math.min(available.length || 1, plan?.minute || available.length || 1));
+  let refresh = requested;
+  if (plan?.minute && batch >= plan.minute) refresh = Math.max(refresh, 60);
+  if (plan?.daily) refresh = Math.max(refresh, Math.ceil((86400 * batch) / (plan.daily * 0.9)));
+  const cycle = refresh * Math.max(1, Math.ceil(available.length / batch));
+  const value = { apiKey, requested, refresh, cycle, batch, plan, map, blocked: meta.blocked, available };
   configCache = { at: Date.now(), value };
   return value;
+}
+
+// Plan limits (credits per minute / per day) from Twelve Data's free usage endpoint, cached for an hour.
+let planCache = { key: null, at: 0, value: null };
+async function twelvePlan(apiKey) {
+  if (planCache.key === apiKey && Date.now() - planCache.at < 3_600_000) return planCache.value;
+  let value = null;
+  try {
+    const body = await fetchJson(`${TWELVE}/api_usage?apikey=${encodeURIComponent(apiKey)}`, 5000);
+    if (body?.status !== "error") {
+      value = {
+        category: body.plan_category ?? null,
+        minute: Number(body.plan_limit) || null,
+        daily: Number(body.plan_daily_limit) || null,
+      };
+    }
+  } catch (error) {
+    console.warn("market_data_plan", error?.message ?? error);
+  }
+  planCache = { key: apiKey, at: Date.now(), value };
+  return value;
+}
+
+// Symbols the plan refuses (HTTP 403 per symbol) and the rotation cursor, kept in market_feed_state.
+async function readTwelveMeta() {
+  const row = await queryOne("select last_error from market_feed_state where source = 'twelvedata_meta'");
+  try {
+    const meta = JSON.parse(row?.last_error ?? "{}");
+    const fresh = meta.blocked_at && Date.now() - Date.parse(meta.blocked_at) < 6 * 3_600_000;
+    return { blocked: fresh && Array.isArray(meta.blocked) ? meta.blocked : [], cursor: Number(meta.cursor) || 0, blocked_at: meta.blocked_at };
+  } catch {
+    return { blocked: [], cursor: 0 };
+  }
+}
+
+async function writeTwelveMeta(meta) {
+  await query(
+    `insert into market_feed_state (source, last_attempt, last_error) values ('twelvedata_meta', now(), $1)
+     on conflict (source) do update set last_error = excluded.last_error`,
+    [JSON.stringify(meta)]
+  );
 }
 
 export function clearMarketConfigCache() {
@@ -167,19 +217,29 @@ async function fetchCryptoQuotes() {
 }
 
 async function fetchTwelveQuotes(config) {
-  const entries = Object.entries(config.map).filter(([desk]) => getInstrument(desk) && !isCrypto(desk));
-  if (!entries.length) return [];
-  const tickers = [...new Set(entries.map(([, ticker]) => ticker))];
+  if (!config.available.length) return [];
+  const meta = await readTwelveMeta();
+  const start = meta.cursor % config.available.length;
+  const tickers = [...config.available.slice(start), ...config.available.slice(0, start)].slice(0, config.batch);
+  const entries = Object.entries(config.map).filter(([desk, ticker]) => getInstrument(desk) && !isCrypto(desk) && tickers.includes(ticker));
   const url = `${TWELVE}/quote?symbol=${encodeURIComponent(tickers.join(","))}&apikey=${encodeURIComponent(config.apiKey)}`;
   const body = await fetchJson(url, 8000);
-  if (body?.status === "error") throw new Error(body.message || "Twelve Data a refusé la requête");
   // One symbol → the quote object itself; several → an object keyed by ticker.
   const byTicker = tickers.length === 1 ? { [tickers[0]]: body } : body;
+  if (tickers.length === 1 && body?.status === "error" && body.code !== 403) throw new Error(body.message || "Twelve Data a refusé la requête");
+  if (tickers.length > 1 && body?.status === "error") throw new Error(body.message || "Twelve Data a refusé la requête");
+  const refused = tickers.filter((ticker) => byTicker?.[ticker]?.code === 403);
+  await writeTwelveMeta({
+    cursor: start + tickers.length,
+    blocked: [...new Set([...meta.blocked, ...refused])],
+    blocked_at: refused.length ? new Date().toISOString() : meta.blocked_at ?? null,
+  });
+  if (refused.length) clearMarketConfigCache();
   const out = [];
   for (const [desk, ticker] of entries) {
     const quote = byTicker?.[ticker];
     if (!quote || quote.status === "error") {
-      if (quote?.message) console.error("market_data_symbol", desk, ticker, quote.message);
+      if (quote?.message && quote.code !== 403) console.error("market_data_symbol", desk, ticker, quote.message);
       continue;
     }
     const mid = num(quote.close);
@@ -286,7 +346,7 @@ export async function getMarketSnapshot() {
 // A quote can be traded on if its market is open and it is recent for its source.
 function isTradable(quote, config) {
   if (!quote || !quote.market_open) return false;
-  const maxAge = quote.source === "twelvedata" ? Math.max(90, config.refresh * 3) : 20;
+  const maxAge = quote.source === "twelvedata" ? Math.max(90, config.cycle * 1.5) : 20;
   return quote.age <= maxAge;
 }
 
@@ -380,13 +440,20 @@ export async function getCandles(symbol, timeframe, count = 72) {
 // Feed health for the back-office.
 export async function marketFeedStatus() {
   const [states, config, counts] = await Promise.all([
-    query("select source, last_attempt, last_error from market_feed_state"),
+    query("select source, last_attempt, last_error from market_feed_state where source <> 'twelvedata_meta'"),
     twelveConfig(),
     query("select source, count(*)::int as n, max(fetched_at) as last from market_quotes group by source"),
   ]);
   return {
     multiAssetConfigured: Boolean(config.apiKey),
     refreshSeconds: config.refresh,
+    requestedSeconds: config.requested,
+    cycleSeconds: config.cycle,
+    batch: config.batch,
+    plan: config.plan,
+    unavailable: Object.entries(config.map)
+      .filter(([desk, ticker]) => getInstrument(desk) && config.blocked?.includes(ticker))
+      .map(([desk]) => desk),
     sources: states.map((s) => {
       const members = counts.filter((c) => (s.source === "crypto" ? ["binance", "kraken"].includes(c.source) : c.source === s.source));
       const last = members.map((c) => new Date(c.last).getTime()).sort((a, b) => b - a)[0];

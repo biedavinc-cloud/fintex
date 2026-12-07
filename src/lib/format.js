@@ -1,6 +1,7 @@
+import { uiLocale } from "@/i18n/core";
 export function formatDateTime(value) {
   if (!value) return "—";
-  return new Date(value).toLocaleString("fr-FR", {
+  return new Date(value).toLocaleString(uiLocale(), {
     timeZone: "Asia/Dubai",
     day: "2-digit",
     month: "2-digit",
@@ -12,7 +13,7 @@ export function formatDateTime(value) {
 
 export function formatDate(value) {
   if (!value) return "—";
-  return new Date(value).toLocaleDateString("fr-FR", {
+  return new Date(value).toLocaleDateString(uiLocale(), {
     timeZone: "Asia/Dubai",
     day: "2-digit",
     month: "short",
@@ -22,7 +23,7 @@ export function formatDate(value) {
 
 export function formatTime(value) {
   if (!value) return "—";
-  return new Date(value).toLocaleTimeString("fr-FR", {
+  return new Date(value).toLocaleTimeString(uiLocale(), {
     timeZone: "Asia/Dubai",
     hour: "2-digit",
     minute: "2-digit",
@@ -30,7 +31,7 @@ export function formatTime(value) {
 }
 
 export function formatDayLabel(value) {
-  return new Date(value).toLocaleDateString("fr-FR", {
+  return new Date(value).toLocaleDateString(uiLocale(), {
     timeZone: "Asia/Dubai",
     weekday: "long",
     day: "numeric",

@@ -1,7 +1,13 @@
 // Worker entry (Workers and Pages advanced mode): TanStack Start's request handler, security headers,
 // static-asset fallback for Pages, and the risk engine (Cron Trigger on Workers, piggybacked on traffic too).
 import { createStartHandler, defaultStreamHandler } from "@tanstack/react-start/server";
+import { AsyncLocalStorage } from "node:async_hooks";
+import { langFromCookieHeader } from "@/i18n/core";
 import { setRuntimeEnv } from "@/lib/env.server";
+
+// The visitor's language for the whole request (server rendering, server functions), from the fx_lang cookie.
+const languageStore = new AsyncLocalStorage();
+globalThis.__fxGetLang = () => languageStore.getStore() ?? "fr";
 
 const handler = createStartHandler((ctx) => {
   for (const match of ctx.router.state.matches) {
@@ -33,20 +39,24 @@ function maybeSweep(ctx) {
   );
 }
 
-export default {
-  async fetch(request, env, ctx) {
-    setRuntimeEnv(env);
-    const url = new URL(request.url);
-    if (env?.ASSETS && STATIC.test(url.pathname)) {
-      const asset = await env.ASSETS.fetch(request);
-      if (asset.status !== 404) return asset;
-    }
-    if (env?.DATABASE_URL) maybeSweep(ctx);
+async function serve(request, env, ctx) {
+  setRuntimeEnv(env);
+  const url = new URL(request.url);
+  if (env?.ASSETS && STATIC.test(url.pathname)) {
+    const asset = await env.ASSETS.fetch(request);
+    if (asset.status !== 404) return asset;
+  }
+  if (env?.DATABASE_URL) maybeSweep(ctx);
 
-    const response = await handler(request);
-    const headers = new Headers(response.headers);
-    for (const [name, value] of Object.entries(SECURITY_HEADERS)) if (!headers.has(name)) headers.set(name, value);
-    return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+  const response = await handler(request);
+  const headers = new Headers(response.headers);
+  for (const [name, value] of Object.entries(SECURITY_HEADERS)) if (!headers.has(name)) headers.set(name, value);
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+}
+
+export default {
+  fetch(request, env, ctx) {
+    return languageStore.run(langFromCookieHeader(request.headers.get("cookie")), () => serve(request, env, ctx));
   },
 
   async scheduled(_event, env, ctx) {

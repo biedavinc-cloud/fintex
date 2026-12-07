@@ -1,3 +1,4 @@
+import { t } from "@/i18n/core";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useTradingState } from "@/hooks/useTradingState";
 import { useOnboarding } from "@/hooks/useOnboarding";
@@ -10,7 +11,7 @@ import StatCard from "@/components/app/StatCard";
 import { Badge } from "@/components/app/ui";
 
 export const Route = createFileRoute("/_authed/gestion-compte")({
-  head: () => ({ meta: [{ title: "Gestion du compte · Fintex Capital" }] }),
+  head: () => ({ meta: [{ title: t("Gestion du compte · Fintex Capital") }] }),
   component: AccountManagementPage,
 });
 

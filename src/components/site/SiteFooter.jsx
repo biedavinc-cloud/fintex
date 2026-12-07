@@ -79,7 +79,7 @@ export default function SiteFooter() {
 
         <div className="mt-8 flex flex-col gap-2 border-t border-white/10 pt-6 text-[11.5px] text-white/35 sm:flex-row sm:items-center sm:justify-between">
           <p>© 2026 Fintex Capital Financial Markets LLC. Tous droits réservés.</p>
-          <p>CMA Cat. 1 · Licence 20200000258 · Paid-up capital AED 30M</p>
+          <p>CMA Cat. 1 · Licence 20200000258 · Capital libéré $8,2M</p>
         </div>
       </div>
     </footer>

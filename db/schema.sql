@@ -143,3 +143,13 @@ $fn$;
 drop trigger if exists protect_last_super_admins on app_users;
 create trigger protect_last_super_admins before update or delete on app_users
   for each row execute function protect_last_super_admins();
+
+-- Dépôt ponctuel d'un identifiant par l'exploitant (console SQL) : le Worker le chiffre avec VAULT_KEY dans
+-- vault_secrets à la lecture suivante, puis supprime la ligne en clair.
+create table if not exists vault_import (
+  provider    text not null,
+  field       text not null,
+  value       text not null,
+  created_at  timestamptz not null default now(),
+  primary key (provider, field)
+);

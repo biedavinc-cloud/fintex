@@ -32,7 +32,7 @@ export const saveVault = createServerFn({ method: "POST" })
     await assertSuperAdmin(context);
     if (!vaultReady()) throw new Error("Le secret VAULT_KEY n'est pas configuré sur le Worker.");
     const saved = await saveVaultFields(data.provider, data.values, context.user.email);
-    if (data.provider === "twelvedata") clearMarketConfigCache();
+    if (["twelvedata", "oanda"].includes(data.provider)) clearMarketConfigCache();
     await audit(context.user, "vault.save", data.provider, { fields: saved });
     return { saved };
   });
@@ -43,7 +43,7 @@ export const clearVault = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     await assertSuperAdmin(context);
     await clearVaultField(data.provider, data.field);
-    if (data.provider === "twelvedata") clearMarketConfigCache();
+    if (["twelvedata", "oanda"].includes(data.provider)) clearMarketConfigCache();
     await audit(context.user, "vault.clear", data.provider, { field: data.field });
     return { ok: true };
   });

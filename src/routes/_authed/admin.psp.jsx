@@ -84,7 +84,7 @@ function VaultsPage() {
   );
 }
 
-const SOURCE_LABEL = { fx: "Forex majeur · Kraken (sans clé)", crypto: "Crypto · Binance / Kraken (sans clé)", binance: "Binance · crypto (sans clé)", twelvedata: "Twelve Data · FX, métaux, indices, énergies" };
+const SOURCE_LABEL = { oanda: "OANDA · temps réel (FX, métaux, indices, énergies)", metals: "Métaux · gold-api.com (sans clé, temps réel)", yahoo: "USD/JPY · Yahoo Finance (sans clé)", delayed: "Indices & énergies · Yahoo Finance (différé ~10 min, non négociable)", fx: "Forex majeur · Kraken (sans clé)", crypto: "Crypto · Binance / Kraken (sans clé)", binance: "Binance · crypto (sans clé)", twelvedata: "Twelve Data · FX, métaux, indices, énergies" };
 
 function MarketFeedPanel() {
   const [feed, setFeed] = useState(null);
@@ -129,8 +129,9 @@ function MarketFeedPanel() {
         <div className="mt-2 space-y-1.5">
           {!feed.multiAssetConfigured && (
             <p className="border border-[#F59E0B]/40 bg-[#F59E0B]/10 px-3 py-2 text-[11px] text-[#FCD34D]">
-              Forex, métaux, indices et énergies sont inactifs : renseignez la clé du coffre « Twelve Data » ci-dessous
-              (plan payant requis pour un usage commercial). La crypto est déjà en direct.
+              Crypto, Forex majeur, USD/JPY et métaux sont en direct gratuitement. Les indices et l'énergie sont
+              affichés en différé (~10 min) et ne sont pas négociables : renseignez le coffre « OANDA » (compte démo
+              gratuit) ou un plan Twelve Data payant pour les passer en temps réel.
             </p>
           )}
           {feed.sources.map((source) => (
@@ -146,7 +147,7 @@ function MarketFeedPanel() {
               </span>
             </div>
           ))}
-          {feed.multiAssetConfigured && (
+          {feed.multiAssetConfigured && !feed.oanda && (
             <div className="space-y-1 text-[10px] text-[#6B7280]">
               <p>
                 Twelve Data : {feed.batch} symbole(s) toutes les {feed.refreshSeconds} s · chaque cotation est actualisée

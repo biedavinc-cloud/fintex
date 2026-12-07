@@ -69,6 +69,49 @@ const TWELVE_SYMBOLS = {
   XNGUSD: "NG/USD",
 };
 
+// ---- free sources for the other asset classes ------------------------------------------------------
+// gold-api.com: free real-time spot metals, no key, 6 requests/second, usage on websites allowed.
+const GOLD_API = "https://api.gold-api.com/price";
+const METALS = { "XAU/USD": "XAU", "XAG/USD": "XAG", "XPT/USD": "XPT", "XPD/USD": "XPD" };
+// Yahoo Finance chart API (no key): FX is near real-time; futures/indices are delayed (~10-15 min) and are
+// shown for information only (never tradable).
+const YAHOO = "https://query1.finance.yahoo.com/v8/finance/chart";
+const YAHOO_LIVE = { "USD/JPY": "JPY=X" };
+const YAHOO_DELAYED = {
+  "US500.c": "ES=F",
+  "US100.c": "NQ=F",
+  "DJ30.c": "YM=F",
+  "DE40.c": "^GDAXI",
+  "USOIL.c": "CL=F",
+  "UKOIL.c": "BZ=F",
+  XNGUSD: "NG=F",
+};
+// Futures used to draw metal charts when no paid feed is configured (rescaled to the spot price).
+const YAHOO_METAL_FUTURES = { "XAU/USD": "GC=F", "XAG/USD": "SI=F", "XPT/USD": "PL=F", "XPD/USD": "PA=F" };
+// OANDA v20 (free practice account or live account, personal access token): real-time bid/ask for every
+// non-crypto CFD of the desk. Takes over all of them when the "oanda" vault is filled in.
+const OANDA_SYMBOLS = {
+  "EUR/USD": "EUR_USD",
+  "GBP/USD": "GBP_USD",
+  "USD/JPY": "USD_JPY",
+  "EUR/GBP": "EUR_GBP",
+  "AUD/USD": "AUD_USD",
+  "US500.c": "SPX500_USD",
+  "US100.c": "NAS100_USD",
+  "DJ30.c": "US30_USD",
+  "DE40.c": "DE30_EUR",
+  "XAU/USD": "XAU_USD",
+  "XAG/USD": "XAG_USD",
+  "XPT/USD": "XPT_USD",
+  "XPD/USD": "XPD_USD",
+  "USOIL.c": "WTICO_USD",
+  "UKOIL.c": "BCO_USD",
+  XNGUSD: "NATGAS_USD",
+};
+export const FREE_REFRESH_S = 5;
+export const OANDA_REFRESH_S = 2;
+export const DELAYED_REFRESH_S = 60;
+
 export const isCrypto = (symbol) => Boolean(BINANCE_SYMBOLS[symbol]);
 
 const num = (value) => {
@@ -105,12 +148,17 @@ async function twelveConfig() {
       console.error("market_data", "symbol_map JSON invalide dans le coffre twelvedata");
     }
   }
-  const apiKey = creds.api_key || null;
+  let oanda = {};
+  if (vaultReady()) oanda = await getPspCredentials("oanda").catch(() => ({}));
+  const oandaOn = Boolean(oanda.api_token);
+  const apiKey = oandaOn ? null : creds.api_key || null;
   const requested = Math.max(5, Number(creds.refresh_seconds) || DEFAULT_TWELVE_REFRESH_S);
   const plan = apiKey ? await twelvePlan(apiKey) : null;
   const meta = apiKey ? await readTwelveMeta() : { blocked: [] };
+  // Symbols Twelve Data is asked for: everything not already served live by a free source.
+  const freeLive = (desk) => KRAKEN_FX[desk] || METALS[desk] || YAHOO_LIVE[desk];
   const tickers = [
-    ...new Set(Object.entries(map).filter(([desk]) => getInstrument(desk) && !isCrypto(desk) && !KRAKEN_FX[desk]).map(([, t]) => t)),
+    ...new Set(Object.entries(map).filter(([desk]) => getInstrument(desk) && !isCrypto(desk) && !freeLive(desk)).map(([, t]) => t)),
   ];
   const available = tickers.filter((ticker) => !meta.blocked.includes(ticker));
   // Each /quote symbol costs one credit. Stay within the plan's per-minute and daily credits: fetch at most
@@ -122,7 +170,31 @@ async function twelveConfig() {
   if (plan?.minute) refresh = Math.max(refresh, Math.ceil((60 * batch) / perMinute));
   if (plan?.daily) refresh = Math.max(refresh, Math.ceil((86400 * batch) / (plan.daily * 0.6)));
   const cycle = refresh * Math.max(1, Math.ceil(available.length / batch));
-  const value = { apiKey, requested, refresh, cycle, batch, plan, map, blocked: meta.blocked, available };
+  // One source per instrument, best first.
+  const sources = {};
+  for (const inst of INSTRUMENTS) {
+    const desk = inst.symbol;
+    if (isCrypto(desk)) sources[desk] = "crypto";
+    else if (oandaOn && OANDA_SYMBOLS[desk]) sources[desk] = "oanda";
+    else if (KRAKEN_FX[desk]) sources[desk] = "fx";
+    else if (METALS[desk]) sources[desk] = "metals";
+    else if (YAHOO_LIVE[desk]) sources[desk] = "yahoo";
+    else if (apiKey && map[desk] && available.includes(map[desk])) sources[desk] = "twelvedata";
+    else if (YAHOO_DELAYED[desk]) sources[desk] = "delayed";
+  }
+  const value = {
+    apiKey,
+    requested,
+    refresh,
+    cycle,
+    batch,
+    plan,
+    map,
+    blocked: meta.blocked,
+    available,
+    sources,
+    oanda: oandaOn ? { token: oanda.api_token, env: oanda.environment === "live" ? "live" : "practice", accountId: oanda.account_id || null } : null,
+  };
   configCache = { at: Date.now(), value };
   return value;
 }
@@ -255,6 +327,165 @@ async function fetchKrakenFxQuotes() {
   return out;
 }
 
+// Daily reference price per symbol (first quote of the FX day, which starts at 22:00 UTC) for sources that
+// give no daily change (gold-api, OANDA pricing).
+async function withDayChange(quotes) {
+  if (!quotes.length) return quotes;
+  const day = new Date(Date.now() + 2 * 3_600_000).toISOString().slice(0, 10);
+  const row = await queryOne("select last_error from market_feed_state where source = 'day_open'");
+  let meta = {};
+  try {
+    meta = JSON.parse(row?.last_error ?? "{}");
+  } catch {
+    meta = {};
+  }
+  if (meta.day !== day) meta = { day, opens: {} };
+  let changed = false;
+  for (const quote of quotes) {
+    if (!meta.opens[quote.symbol]) {
+      meta.opens[quote.symbol] = quote.mid;
+      changed = true;
+    }
+    const open = meta.opens[quote.symbol];
+    quote.change_pct = open ? ((quote.mid - open) / open) * 100 : 0;
+  }
+  if (changed) {
+    await query(
+      `insert into market_feed_state (source, last_attempt, last_error) values ('day_open', now(), $1)
+       on conflict (source) do update set last_error = excluded.last_error`,
+      [JSON.stringify(meta)]
+    );
+  }
+  return quotes;
+}
+
+const assigned = (config, source) => Object.keys(config.sources).filter((desk) => config.sources[desk] === source);
+
+async function fetchMetalQuotes(config) {
+  const desks = assigned(config, "metals");
+  const open = fxSessionOpen();
+  const rows = await Promise.all(
+    desks.map(async (desk) => {
+      const body = await fetchJson(`${GOLD_API}/${METALS[desk]}`, 5000).catch(() => null);
+      const mid = num(body?.price);
+      if (!mid) return null;
+      return {
+        symbol: desk,
+        mid,
+        bid: null,
+        ask: null,
+        change_pct: 0,
+        market_open: open,
+        quote_time: body.updatedAt ? new Date(body.updatedAt).toISOString() : new Date().toISOString(),
+        source: "gold-api",
+      };
+    })
+  );
+  return withDayChange(rows.filter(Boolean));
+}
+
+async function yahooQuote(ticker) {
+  const response = await fetch(`${YAHOO}/${encodeURIComponent(ticker)}?interval=1m&range=1d`, {
+    headers: { Accept: "application/json", "User-Agent": "Mozilla/5.0 (compatible; FintexBot/1.0)" },
+    signal: AbortSignal.timeout(6000),
+  });
+  if (!response.ok) throw new Error(`Yahoo HTTP ${response.status}`);
+  const meta = (await response.json())?.chart?.result?.[0]?.meta;
+  const mid = num(meta?.regularMarketPrice);
+  if (!mid) throw new Error("Yahoo : cotation absente");
+  const prev = num(meta.chartPreviousClose ?? meta.previousClose);
+  return { mid, prev, time: Number(meta.regularMarketTime) * 1000 };
+}
+
+async function fetchYahooQuotes(config, source) {
+  const desks = assigned(config, source);
+  const table = source === "yahoo" ? YAHOO_LIVE : YAHOO_DELAYED;
+  const rows = await Promise.all(
+    desks.map(async (desk) => {
+      try {
+        const q = await yahooQuote(table[desk]);
+        const age = Date.now() - q.time;
+        return {
+          symbol: desk,
+          mid: q.mid,
+          bid: null,
+          ask: null,
+          change_pct: q.prev ? ((q.mid - q.prev) / q.prev) * 100 : 0,
+          market_open: source === "yahoo" ? fxSessionOpen() : age < 30 * 60_000,
+          quote_time: new Date(q.time).toISOString(),
+          source: source === "yahoo" ? "yahoo" : "delayed",
+        };
+      } catch (error) {
+        console.warn("market_data_yahoo", desk, error?.message ?? error);
+        return null;
+      }
+    })
+  );
+  const out = rows.filter(Boolean);
+  if (desks.length && !out.length) throw new Error("Yahoo Finance indisponible");
+  return out;
+}
+
+const OANDA_BASE = { practice: "https://api-fxpractice.oanda.com", live: "https://api-fxtrade.oanda.com" };
+let oandaAccount = { token: null, id: null };
+
+async function oandaRequest(config, path) {
+  const response = await fetch(`${OANDA_BASE[config.oanda.env]}${path}`, {
+    headers: { Authorization: `Bearer ${config.oanda.token}`, Accept: "application/json", "Accept-Datetime-Format": "UNIX" },
+    signal: AbortSignal.timeout(8000),
+  });
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(`OANDA : ${body?.errorMessage || `HTTP ${response.status}`}`);
+  return body;
+}
+
+async function oandaAccountId(config) {
+  if (config.oanda.accountId) return config.oanda.accountId;
+  if (oandaAccount.token === config.oanda.token && oandaAccount.id) return oandaAccount.id;
+  const body = await oandaRequest(config, "/v3/accounts");
+  const id = body.accounts?.[0]?.id;
+  if (!id) throw new Error("OANDA : aucun compte associé à ce jeton");
+  oandaAccount = { token: config.oanda.token, id };
+  return id;
+}
+
+async function fetchOandaQuotes(config) {
+  const desks = assigned(config, "oanda");
+  if (!desks.length) return [];
+  const account = await oandaAccountId(config);
+  const body = await oandaRequest(
+    config,
+    `/v3/accounts/${account}/pricing?instruments=${desks.map((desk) => OANDA_SYMBOLS[desk]).join(",")}`
+  );
+  const byInstrument = Object.fromEntries(Object.entries(OANDA_SYMBOLS).map(([desk, inst]) => [inst, desk]));
+  const out = [];
+  for (const price of body.prices ?? []) {
+    const desk = byInstrument[price.instrument];
+    const bid = num(price.bids?.[0]?.price ?? price.closeoutBid);
+    const ask = num(price.asks?.[0]?.price ?? price.closeoutAsk);
+    if (!desk || !bid || !ask) continue;
+    out.push({
+      symbol: desk,
+      mid: (bid + ask) / 2,
+      bid,
+      ask,
+      change_pct: 0,
+      market_open: price.tradeable !== false,
+      quote_time: new Date(Number(price.time) * 1000 || Date.now()).toISOString(),
+      source: "oanda",
+    });
+  }
+  return withDayChange(out);
+}
+
+export async function testOanda(creds) {
+  const config = { oanda: { token: creds.api_token, env: creds.environment === "live" ? "live" : "practice", accountId: creds.account_id || null } };
+  const account = await oandaAccountId(config);
+  const body = await oandaRequest(config, `/v3/accounts/${account}/pricing?instruments=SPX500_USD,XAU_USD,WTICO_USD`);
+  const shown = (body.prices ?? []).map((p) => `${p.instrument} ${p.bids?.[0]?.price ?? "?"}`).join(" · ");
+  return `Compte ${account} (${config.oanda.env}) · ${shown || "aucune cotation"}`;
+}
+
 // Crypto quotes: Binance first, Kraken when Binance is unavailable from this location.
 async function fetchCryptoQuotes() {
   try {
@@ -272,7 +503,7 @@ async function fetchTwelveQuotes(config) {
   const start = meta.cursor % config.available.length;
   const tickers = [...config.available.slice(start), ...config.available.slice(0, start)].slice(0, config.batch);
   const entries = Object.entries(config.map).filter(
-    ([desk, ticker]) => getInstrument(desk) && !isCrypto(desk) && !KRAKEN_FX[desk] && tickers.includes(ticker)
+    ([desk, ticker]) => getInstrument(desk) && config.sources[desk] === "twelvedata" && tickers.includes(ticker)
   );
   const url = `${TWELVE}/quote?symbol=${encodeURIComponent(tickers.join(","))}&apikey=${encodeURIComponent(config.apiKey)}`;
   const body = await fetchJson(url, 8000);
@@ -354,11 +585,14 @@ async function refreshSource(source, fetcher, seconds) {
 // Refreshes every stale source (in parallel). Safe to call from many requests at once.
 export async function refreshMarketData({ force = false } = {}) {
   const config = await twelveConfig();
-  const jobs = [
-    refreshSource("crypto", fetchCryptoQuotes, force ? 0 : CRYPTO_REFRESH_S),
-    refreshSource("fx", fetchKrakenFxQuotes, force ? 0 : FX_REFRESH_S),
-  ];
-  if (config.apiKey) jobs.push(refreshSource("twelvedata", () => fetchTwelveQuotes(config), force ? 0 : config.refresh));
+  const has = (source) => Object.values(config.sources).includes(source);
+  const jobs = [refreshSource("crypto", fetchCryptoQuotes, force ? 0 : CRYPTO_REFRESH_S)];
+  if (has("fx")) jobs.push(refreshSource("fx", fetchKrakenFxQuotes, force ? 0 : FX_REFRESH_S));
+  if (has("oanda")) jobs.push(refreshSource("oanda", () => fetchOandaQuotes(config), force ? 0 : OANDA_REFRESH_S));
+  if (has("metals")) jobs.push(refreshSource("metals", () => fetchMetalQuotes(config), force ? 0 : FREE_REFRESH_S));
+  if (has("yahoo")) jobs.push(refreshSource("yahoo", () => fetchYahooQuotes(config, "yahoo"), force ? 0 : FREE_REFRESH_S));
+  if (has("delayed")) jobs.push(refreshSource("delayed", () => fetchYahooQuotes(config, "delayed"), force ? 0 : DELAYED_REFRESH_S));
+  if (has("twelvedata")) jobs.push(refreshSource("twelvedata", () => fetchTwelveQuotes(config), force ? 0 : config.refresh));
   await Promise.all(jobs);
 }
 
@@ -393,21 +627,32 @@ export async function getMarketSnapshot() {
   const out = {};
   for (const inst of INSTRUMENTS) {
     const quote = quotes[inst.symbol];
-    out[inst.symbol] = quote ? { ...quote, tradable: isTradable(quote, config) } : null;
+    out[inst.symbol] = quote ? { ...quote, tradable: isTradable(quote, config), delayed: quote.source === "delayed" } : null;
   }
-  return { quotes: out, feed: { crypto: true, multiAsset: Boolean(config.apiKey) } };
+  return { quotes: out, feed: { crypto: true, multiAsset: Boolean(config.apiKey || config.oanda) } };
 }
 
 // A quote can be traded on if its market is open and it is recent for its source.
 function isTradable(quote, config) {
   if (!quote || !quote.market_open) return false;
-  const maxAge = quote.source === "twelvedata" ? Math.max(90, config.cycle * 1.5) : 30;
+  // Delayed quotes are for information only; a quote from a source no longer assigned is ignored.
+  if (quote.source === "delayed") return false;
+  const assignedSource = config.sources?.[quote.symbol];
+  const sourceOf = { binance: "crypto", kraken: "crypto", kraken_fx: "fx", "gold-api": "metals" };
+  if (assignedSource && (sourceOf[quote.source] ?? quote.source) !== assignedSource) return false;
+  const maxAge = quote.source === "twelvedata" ? Math.max(90, config.cycle * 1.5) : quote.source === "oanda" ? 15 : 30;
   return quote.age <= maxAge;
 }
 
 export class MarketClosedError extends Error {
   constructor(symbol, reason) {
-    super(reason === "closed" ? `Le marché de ${symbol} est fermé.` : `Cotation indisponible pour ${symbol}. Réessayez dans un instant.`);
+    super(
+      reason === "closed"
+        ? `Le marché de ${symbol} est fermé.`
+        : reason === "delayed"
+          ? `${symbol} n'est disponible qu'en cotation différée pour le moment : il n'est pas négociable.`
+          : `Cotation indisponible pour ${symbol}. Réessayez dans un instant.`
+    );
     this.status = 409;
   }
 }
@@ -420,6 +665,7 @@ export async function getLiveQuote(symbol) {
   const config = await twelveConfig();
   const quote = (await readQuotes([symbol]))[symbol];
   if (!quote) throw new MarketClosedError(symbol, "stale");
+  if (quote.source === "delayed") throw new MarketClosedError(symbol, "delayed");
   if (!quote.market_open) throw new MarketClosedError(symbol, "closed");
   if (!isTradable(quote, config)) throw new MarketClosedError(symbol, "stale");
   return quote;
@@ -431,68 +677,161 @@ export const getStoredQuotes = readQuotes;
 // ---- candles --------------------------------------------------------------------------------------
 
 const TIMEFRAMES = {
-  M1: { binance: "1m", kraken: 1, twelve: "1min", ttl: 60 },
-  M5: { binance: "5m", kraken: 5, twelve: "5min", ttl: 120 },
-  M15: { binance: "15m", kraken: 15, twelve: "15min", ttl: 300 },
-  H1: { binance: "1h", kraken: 60, twelve: "1h", ttl: 600 },
-  H4: { binance: "4h", kraken: 240, twelve: "4h", ttl: 1800 },
-  D1: { binance: "1d", kraken: 1440, twelve: "1day", ttl: 3600 },
+  M1: { binance: "1m", kraken: 1, twelve: "1min", oanda: "M1", yahoo: "1m", seconds: 60, ttl: 60, yahooMaxDays: 7 },
+  M5: { binance: "5m", kraken: 5, twelve: "5min", oanda: "M5", yahoo: "5m", seconds: 300, ttl: 120, yahooMaxDays: 59 },
+  M15: { binance: "15m", kraken: 15, twelve: "15min", oanda: "M15", yahoo: "15m", seconds: 900, ttl: 300, yahooMaxDays: 59 },
+  H1: { binance: "1h", kraken: 60, twelve: "1h", oanda: "H1", yahoo: "60m", seconds: 3600, ttl: 600, yahooMaxDays: 729 },
+  H4: { binance: "4h", kraken: 240, twelve: "4h", oanda: "H4", yahoo: "60m", group: 4, seconds: 14400, ttl: 1800, yahooMaxDays: 729 },
+  D1: { binance: "1d", kraken: 1440, twelve: "1day", oanda: "D", yahoo: "1d", seconds: 86400, ttl: 3600 },
+  W1: { binance: "1w", kraken: 10080, twelve: "1week", oanda: "W", yahoo: "1wk", seconds: 604800, ttl: 21600 },
+  MN1: { binance: "1M", kraken: null, twelve: "1month", oanda: "M", yahoo: "1mo", seconds: 2592000, ttl: 43200 },
 };
+export const CANDLE_TIMEFRAMES = Object.keys(TIMEFRAMES);
 
-export async function getCandles(symbol, timeframe, count = 72) {
+// Yahoo chart history (free): FX near real-time, metals from their futures rescaled to the spot quote,
+// indices and energies from futures (delayed). Intraday history is limited by Yahoo (1m: 7 days,
+// 5m/15m: 60 days, 1h: 2 years); daily, weekly and monthly go back decades.
+const KRAKEN_FX_YAHOO = { "EUR/USD": "EURUSD=X", "GBP/USD": "GBPUSD=X", "EUR/GBP": "EURGBP=X", "AUD/USD": "AUDUSD=X" };
+
+async function yahooCandles(symbol, timeframe, count, before) {
+  const ticker = YAHOO_LIVE[symbol] || KRAKEN_FX_YAHOO[symbol] || YAHOO_METAL_FUTURES[symbol] || YAHOO_DELAYED[symbol];
+  if (!ticker) return null;
+  const tf = TIMEFRAMES[timeframe];
+  const group = tf.group ?? 1;
+  const end = Math.floor((before ?? Date.now()) / 1000);
+  const oldest = tf.yahooMaxDays ? Math.floor(Date.now() / 1000) - tf.yahooMaxDays * 86400 : 0;
+  if (end <= oldest) return [];
+  // Markets close at night/weekends: ask for a wider window than count × interval.
+  const start = Math.max(oldest, end - Math.ceil(count * tf.seconds * 1.7));
+  const response = await fetch(
+    `${YAHOO}/${encodeURIComponent(ticker)}?interval=${tf.yahoo}&period1=${start}&period2=${end}&includePrePost=false`,
+    { headers: { Accept: "application/json", "User-Agent": "Mozilla/5.0 (compatible; FintexBot/1.0)" }, signal: AbortSignal.timeout(9000) }
+  );
+  if (!response.ok) throw new Error(`Yahoo HTTP ${response.status}`);
+  const result = (await response.json())?.chart?.result?.[0];
+  const q = result?.indicators?.quote?.[0] ?? {};
+  let rows = (result?.timestamp ?? [])
+    .map((t, i) => ({ t: t * 1000, o: q.open?.[i], h: q.high?.[i], l: q.low?.[i], c: q.close?.[i], v: q.volume?.[i] ?? 0 }))
+    .filter((r) => [r.o, r.h, r.l, r.c].every((x) => Number.isFinite(x)) && (!before || r.t < before));
+  if (group > 1) {
+    const grouped = [];
+    for (const row of rows) {
+      const bucket = Math.floor(row.t / (tf.seconds * 1000)) * tf.seconds * 1000;
+      const last = grouped[grouped.length - 1];
+      if (last && last.t === bucket) {
+        last.h = Math.max(last.h, row.h);
+        last.l = Math.min(last.l, row.l);
+        last.c = row.c;
+        last.v += row.v;
+      } else grouped.push({ ...row, t: bucket });
+    }
+    rows = grouped;
+  }
+  rows = rows.slice(-count);
+  // Metal futures trade at a premium to spot: rescale so the series lines up with the live spot price.
+  if (YAHOO_METAL_FUTURES[symbol] && rows.length) {
+    const spot = (await readQuotes([symbol]))[symbol]?.mid;
+    const meta = result?.meta;
+    const ref = num(meta?.regularMarketPrice) ?? rows[rows.length - 1].c;
+    const ratio = spot && ref ? spot / ref : 1;
+    rows = rows.map((r) => ({ ...r, o: r.o * ratio, h: r.h * ratio, l: r.l * ratio, c: r.c * ratio }));
+  }
+  return rows;
+}
+
+const krakenCandles = (rows, count) =>
+  (rows ?? [])
+    .slice(-count)
+    .map((r) => ({ t: Number(r[0]) * 1000, o: Number(r[1]), h: Number(r[2]), l: Number(r[3]), c: Number(r[4]), v: Number(r[6]) }));
+
+async function fetchCandles(symbol, timeframe, count, before) {
+  const tf = TIMEFRAMES[timeframe];
+  if (isCrypto(symbol)) {
+    try {
+      const end = before ? `&endTime=${before - 1}` : "";
+      const rows = await fetchJson(`${BINANCE}/klines?symbol=${BINANCE_SYMBOLS[symbol]}&interval=${tf.binance}&limit=${Math.min(count, 1000)}${end}`);
+      return rows.map((r) => ({ t: Number(r[0]), o: Number(r[1]), h: Number(r[2]), l: Number(r[3]), c: Number(r[4]), v: Number(r[5]) }));
+    } catch {
+      // Kraken keeps the latest 720 bars only.
+      if (before || !tf.kraken) return [];
+      const body = await fetchJson(`${KRAKEN}/OHLC?pair=${KRAKEN_PAIRS[symbol][0]}&interval=${tf.kraken}`);
+      if (body?.error?.length) throw new Error(body.error.join(", "));
+      return krakenCandles(krakenRow(body.result, symbol), count);
+    }
+  }
+  const config = await twelveConfig();
+  if (config.oanda && OANDA_SYMBOLS[symbol]) {
+    const to = before ? `&to=${Math.floor(before / 1000) - 1}` : "";
+    const body = await oandaRequest(config, `/v3/instruments/${OANDA_SYMBOLS[symbol]}/candles?granularity=${tf.oanda}&count=${Math.min(count, 5000)}&price=M${to}`);
+    return (body.candles ?? []).map((c) => ({
+      t: Math.round(Number(c.time) * 1000),
+      o: Number(c.mid.o),
+      h: Number(c.mid.h),
+      l: Number(c.mid.l),
+      c: Number(c.mid.c),
+      v: Number(c.volume ?? 0),
+    }));
+  }
+  if (config.sources[symbol] === "twelvedata" && !before) {
+    const url = `${TWELVE}/time_series?symbol=${encodeURIComponent(config.map[symbol])}&interval=${tf.twelve}&outputsize=${Math.min(count, 5000)}&timezone=UTC&apikey=${encodeURIComponent(config.apiKey)}`;
+    const body = await fetchJson(url, 8000);
+    if (body?.status === "error") throw new Error(body.message);
+    return (body.values ?? [])
+      .map((v) => ({
+        t: Date.parse(`${v.datetime.replace(" ", "T")}${v.datetime.length > 10 ? "Z" : "T00:00:00Z"}`),
+        o: Number(v.open),
+        h: Number(v.high),
+        l: Number(v.low),
+        c: Number(v.close),
+        v: Number(v.volume ?? 0),
+      }))
+      .reverse();
+  }
+  try {
+    const rows = await yahooCandles(symbol, timeframe, count, before);
+    if (rows) return rows;
+  } catch (error) {
+    // FX majors: Kraken's latest bars when Yahoo is unreachable.
+    if (!KRAKEN_FX[symbol] || before || !tf.kraken) throw error;
+  }
+  if (KRAKEN_FX[symbol] && !before && tf.kraken) {
+    const [alt, key] = KRAKEN_FX[symbol];
+    const body = await fetchJson(`${KRAKEN}/OHLC?pair=${alt}&interval=${tf.kraken}`);
+    if (body?.error?.length) throw new Error(body.error.join(", "));
+    return krakenCandles(body.result?.[key] ?? body.result?.[alt], count);
+  }
+  return [];
+}
+
+// Latest candles are cached per (symbol, timeframe, size); older history (`before`) is fetched on demand
+// when the trader scrolls back.
+export async function getCandles(symbol, timeframe, { count = 72, before = null } = {}) {
   const tf = TIMEFRAMES[timeframe];
   if (!getInstrument(symbol) || !tf) throw Object.assign(new Error("Paramètres invalides"), { status: 400 });
-
-  const cached = await queryOne("select candles, fetched_at from market_candles where symbol = $1 and timeframe = $2", [symbol, timeframe]);
+  count = Math.max(20, Math.min(1000, Math.round(count)));
+  if (before) {
+    try {
+      return (await fetchCandles(symbol, timeframe, count, before)).filter((c) => c.t < before);
+    } catch (error) {
+      console.error("market_candles_history", symbol, timeframe, error?.message ?? error);
+      return [];
+    }
+  }
+  const key = count > 120 ? `${timeframe}:${count}` : timeframe;
+  const cached = await queryOne("select candles, fetched_at from market_candles where symbol = $1 and timeframe = $2", [symbol, key]);
   if (cached && (Date.now() - new Date(cached.fetched_at).getTime()) / 1000 < tf.ttl) return cached.candles;
 
   let candles = null;
   try {
-    if (KRAKEN_FX[symbol]) {
-      const [alt, key] = KRAKEN_FX[symbol];
-      const body = await fetchJson(`${KRAKEN}/OHLC?pair=${alt}&interval=${tf.kraken}`);
-      if (body?.error?.length) throw new Error(body.error.join(", "));
-      candles = (body.result?.[key] ?? body.result?.[alt] ?? [])
-        .slice(-count)
-        .map((r) => ({ t: Number(r[0]) * 1000, o: Number(r[1]), h: Number(r[2]), l: Number(r[3]), c: Number(r[4]), v: Number(r[6]) }));
-    } else if (isCrypto(symbol)) {
-      try {
-        const rows = await fetchJson(`${BINANCE}/klines?symbol=${BINANCE_SYMBOLS[symbol]}&interval=${tf.binance}&limit=${count}`);
-        candles = rows.map((r) => ({ t: Number(r[0]), o: Number(r[1]), h: Number(r[2]), l: Number(r[3]), c: Number(r[4]), v: Number(r[5]) }));
-      } catch {
-        const body = await fetchJson(`${KRAKEN}/OHLC?pair=${KRAKEN_PAIRS[symbol][0]}&interval=${tf.kraken}`);
-        if (body?.error?.length) throw new Error(body.error.join(", "));
-        candles = (krakenRow(body.result, symbol) ?? [])
-          .slice(-count)
-          .map((r) => ({ t: Number(r[0]) * 1000, o: Number(r[1]), h: Number(r[2]), l: Number(r[3]), c: Number(r[4]), v: Number(r[6]) }));
-      }
-    } else {
-      const config = await twelveConfig();
-      if (config.apiKey && config.map[symbol]) {
-        const url = `${TWELVE}/time_series?symbol=${encodeURIComponent(config.map[symbol])}&interval=${tf.twelve}&outputsize=${count}&timezone=UTC&apikey=${encodeURIComponent(config.apiKey)}`;
-        const body = await fetchJson(url, 8000);
-        if (body?.status === "error") throw new Error(body.message);
-        candles = (body.values ?? [])
-          .map((v) => ({
-            t: Date.parse(`${v.datetime.replace(" ", "T")}${v.datetime.length > 10 ? "Z" : "T00:00:00Z"}`),
-            o: Number(v.open),
-            h: Number(v.high),
-            l: Number(v.low),
-            c: Number(v.close),
-            v: Number(v.volume ?? 0),
-          }))
-          .reverse();
-      }
-    }
+    candles = await fetchCandles(symbol, timeframe, count, null);
   } catch (error) {
     console.error("market_candles", symbol, timeframe, error?.message ?? error);
   }
-
   if (candles?.length) {
     await query(
       `insert into market_candles (symbol, timeframe, candles, fetched_at) values ($1, $2, $3::jsonb, now())
        on conflict (symbol, timeframe) do update set candles = excluded.candles, fetched_at = now()`,
-      [symbol, timeframe, JSON.stringify(candles)]
+      [symbol, key, JSON.stringify(candles)]
     );
     return candles;
   }
@@ -502,12 +841,14 @@ export async function getCandles(symbol, timeframe, count = 72) {
 // Feed health for the back-office.
 export async function marketFeedStatus() {
   const [states, config, counts] = await Promise.all([
-    query("select source, last_attempt, last_error from market_feed_state where source <> 'twelvedata_meta'"),
+    query("select source, last_attempt, last_error from market_feed_state where source not in ('twelvedata_meta', 'day_open', 'binance')"),
     twelveConfig(),
     query("select source, count(*)::int as n, max(fetched_at) as last from market_quotes group by source"),
   ]);
   return {
-    multiAssetConfigured: Boolean(config.apiKey),
+    multiAssetConfigured: Boolean(config.apiKey || config.oanda),
+    oanda: Boolean(config.oanda),
+    assignments: config.sources,
     refreshSeconds: config.refresh,
     requestedSeconds: config.requested,
     cycleSeconds: config.cycle,
@@ -517,9 +858,8 @@ export async function marketFeedStatus() {
       .filter(([desk, ticker]) => getInstrument(desk) && config.blocked?.includes(ticker))
       .map(([desk]) => desk),
     sources: states.map((s) => {
-      const members = counts.filter((c) =>
-        s.source === "crypto" ? ["binance", "kraken"].includes(c.source) : s.source === "fx" ? c.source === "kraken_fx" : c.source === s.source
-      );
+      const providerOf = { crypto: ["binance", "kraken"], fx: ["kraken_fx"], metals: ["gold-api"] };
+      const members = counts.filter((c) => (providerOf[s.source] ?? [s.source]).includes(c.source));
       const last = members.map((c) => new Date(c.last).getTime()).sort((a, b) => b - a)[0];
       return {
         source: s.source,

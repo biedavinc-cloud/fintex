@@ -132,6 +132,15 @@ export async function testProvider(providerId, settings = {}) {
     return { ok: true, message: `Clé Twelve Data valide · EUR/USD ${body.close} (${body.is_market_open ? "marché ouvert" : "marché fermé"}).` };
   }
 
+  if (providerId === "oanda") {
+    try {
+      const { testOanda } = await import("@/lib/market-data.server");
+      return { ok: true, message: await testOanda(creds) };
+    } catch (error) {
+      return { ok: false, message: error?.message || "OANDA a refusé le jeton." };
+    }
+  }
+
   if (providerId === "trongrid") {
     const address = settings.usdt_address || "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t";
     const response = await fetch(`https://api.trongrid.io/v1/accounts/${encodeURIComponent(address)}`, {

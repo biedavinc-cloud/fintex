@@ -13,7 +13,7 @@ import PageHeader from "@/components/app/PageHeader";
 import { Badge } from "@/components/app/ui";
 import AccountBar from "@/components/terminal/AccountBar";
 import MarketWatch from "@/components/terminal/MarketWatch";
-import PriceChart from "@/components/terminal/PriceChart";
+import ChartPanel from "@/components/terminal/ChartPanel";
 import OrderTicket from "@/components/terminal/OrderTicket";
 import PendingOrdersPanel from "@/components/terminal/PendingOrdersPanel";
 import PositionsTable from "@/components/terminal/PositionsTable";
@@ -244,7 +244,7 @@ function TerminalPage() {
         </div>
 
         <div className="min-w-0 space-y-3">
-          <PriceChart instrument={instrument} price={price} height="clamp(320px, 58vh, 660px)" />
+          <ChartPanel instrument={instrument} price={price} height="clamp(380px, 64vh, 760px)" />
           <div className="hidden lg:block">
             <PositionsTable positions={open} prices={prices} onClose={handleClose} busyId={busyId} loading={loading} />
           </div>

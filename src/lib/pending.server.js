@@ -7,7 +7,7 @@ export async function executePendingOrder(db, user, orderId) {
   if (order.created_by_id !== user.id) throw new Error("Ordre introuvable");
   if (order.status !== "pending") return { skipped: true };
   const quote = (await getStoredQuotes([order.symbol]))[order.symbol];
-  if (!quote?.market_open || !pendingReached(order, quote.mid)) return { skipped: true };
+  if (!quote?.market_open || quote.source === "delayed" || !pendingReached(order, quote.mid)) return { skipped: true };
 
   // Claim the order first so a concurrent trigger cannot open a second position.
   try {

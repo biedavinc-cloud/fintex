@@ -4,6 +4,7 @@ import { requireUser } from "@/lib/auth-middleware";
 import { getInstrument } from "@/lib/instruments";
 import { getProfile, isFunded } from "@/lib/clients.server";
 import { executePendingOrder } from "@/lib/pending.server";
+import { getStoredQuotes } from "@/lib/market-data.server";
 
 const asList = (result) => (Array.isArray(result) ? result : result?.items ?? []);
 
@@ -32,6 +33,10 @@ export const createPendingOrder = createServerFn({ method: "POST" })
     }
     if (!(await isFunded(db, context.user.id))) {
       throw new Error("Effectuez un dépôt pour activer votre compte.");
+    }
+    const stored = (await getStoredQuotes([instrument.symbol]))[instrument.symbol];
+    if (!stored || stored.source === "delayed") {
+      throw new Error(`${instrument.symbol} n'est disponible qu'en cotation différée pour le moment : il n'est pas négociable.`);
     }
 
     return db.entities.PendingOrder.create({

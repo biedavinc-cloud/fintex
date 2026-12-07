@@ -20,7 +20,8 @@ export default function OrderTicket({ instrument, price, side, onSideChange, onS
   const { quotes } = useMarketQuotes();
   const quote = quotes[instrument.symbol];
   // Instant orders need a live, open market; pending orders can be placed at any time.
-  const marketBlocked = orderType === "market" && !quote?.tradable;
+  const delayed = Boolean(quote?.delayed);
+  const marketBlocked = delayed || (orderType === "market" && !quote?.tradable);
   const { bid, ask } = price ? bidAsk(instrument.symbol, price, tier) : { bid: null, ask: null };
   const triggerPrice = Number(trigger) || price;
   const margin = requiredMargin(instrument.symbol, lots, orderType === "market" ? price : triggerPrice);
@@ -212,7 +213,9 @@ export default function OrderTicket({ instrument, price, side, onSideChange, onS
           {busy
             ? "Envoi…"
             : marketBlocked
-              ? quote && !quote.market_open
+              ? delayed
+                ? "Cotation différée · non négociable"
+                : quote && !quote.market_open
                 ? "Marché fermé"
                 : "Cotation en attente…"
               : orderType === "market"
@@ -220,7 +223,12 @@ export default function OrderTicket({ instrument, price, side, onSideChange, onS
               : `Placer l'ordre ${orderType === "limit" ? "limite" : "stop"}`}
         </button>
         {tooBig && <p className="text-center text-[10px] text-[#EF4444]">Marge libre insuffisante pour ce volume</p>}
-        {marketBlocked && quote && !quote.market_open && (
+        {delayed && (
+          <p className="text-center text-[10px] text-[#F59E0B]">
+            Ce marché n'est disponible qu'en cotation différée (~10 min) : il sera négociable dès que le flux temps réel est activé par le desk.
+          </p>
+        )}
+        {!delayed && marketBlocked && quote && !quote.market_open && (
           <p className="text-center text-[10px] text-[#F59E0B]">
             Ce marché est fermé : passez un ordre limite ou stop, il sera exécuté à la réouverture.
           </p>

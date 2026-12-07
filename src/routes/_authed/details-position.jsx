@@ -11,7 +11,7 @@ import AppShell from "@/components/app/AppShell";
 import PageHeader from "@/components/app/PageHeader";
 import Panel from "@/components/app/Panel";
 import { Badge, DangerButton, GhostButton, PrimaryButton, TextField } from "@/components/app/ui";
-import PriceChart from "@/components/terminal/PriceChart";
+import ChartPanel from "@/components/terminal/ChartPanel";
 
 export const Route = createFileRoute("/_authed/details-position")({
   validateSearch: (search) => ({ id: typeof search.id === "string" ? search.id : undefined }),
@@ -167,7 +167,7 @@ function PositionDetailPage() {
 
       <div className="grid gap-3 lg:grid-cols-[1.6fr_1fr]">
         <div className="space-y-3">
-          <PriceChart instrument={instrument} price={price} />
+          <ChartPanel instrument={instrument} price={price} height="clamp(320px, 52vh, 600px)" />
           <Panel title="Caractéristiques" bodyClassName="grid grid-cols-2 gap-x-4 gap-y-3 p-4 lg:grid-cols-2">
             {info.map((row) => (
               <div key={row.label} className="flex items-center justify-between gap-2 border-b border-[#1F2937]/60 pb-1.5">

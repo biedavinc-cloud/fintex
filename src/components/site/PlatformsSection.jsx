@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRight, Globe, Monitor, Smartphone } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import PriceChart from "@/components/terminal/PriceChart";
+import ProChart from "@/components/terminal/ProChart";
 import { useLivePrices } from "@/hooks/useLivePrices";
 import { getInstrument } from "@/lib/instruments";
 import { LEVERAGE_LABEL, eurusdSpread } from "@/lib/tiers";
@@ -99,7 +99,7 @@ export default function PlatformsSection() {
                 ))}
               </div>
             </div>
-            <PriceChart instrument={instrument} price={prices[symbol]} />
+            <ProChart instrument={instrument} height="clamp(360px, 54vh, 540px)" />
           </div>
         </div>
       </div>

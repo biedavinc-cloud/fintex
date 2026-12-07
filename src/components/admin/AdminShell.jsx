@@ -76,32 +76,32 @@ export default function AdminShell({ children }) {
 
         <div className="min-w-0 flex-1">
           <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-[#1F2937] bg-[#0B111C]/95 px-3 backdrop-blur lg:px-6">
-            <div className="flex items-center gap-2 overflow-x-auto">
+            <div className="flex min-w-0 items-center gap-2">
               <span className="shrink-0 text-[9.5px] font-semibold uppercase tracking-[0.18em] text-[#C8A96A]">
                 Back-office
               </span>
-              <span className="h-3 w-px shrink-0 bg-[#1F2937]" />
-              <nav className="flex items-center gap-1 lg:hidden">
-                {nav.map((item) => (
-                  <Link
-                    key={item.to}
-                    to={item.to}
-                    className={`shrink-0 px-2 py-1 text-[10px] font-semibold ${
-                      (item.to === "/admin" ? pathname === "/admin" : pathname.startsWith(item.to))
-                        ? "bg-[#182234] text-[#F9FAFB]"
-                        : "text-[#6B7280]"
-                    }`}
-                  >
-                    {t(item.label).split(" ")[0]}
-                  </Link>
-                ))}
-              </nav>
             </div>
             <div className="flex shrink-0 items-center gap-2">
               <LanguageSwitch tone="app" />
               <span className="hidden text-[10px] text-[#6B7280] sm:block">{user?.email}</span>
             </div>
           </header>
+          {/* Mobile: full-width scrollable section bar under the header */}
+          <nav className="sticky top-14 z-20 flex gap-1 overflow-x-auto border-b border-[#1F2937] bg-[#0B111C]/95 px-3 py-1.5 backdrop-blur [scrollbar-width:none] lg:hidden">
+            {nav.map((item) => (
+              <Link
+                key={item.to}
+                to={item.to}
+                className={`shrink-0 whitespace-nowrap px-2.5 py-1.5 text-[10.5px] font-semibold ${
+                  (item.to === "/admin" ? pathname === "/admin" : pathname.startsWith(item.to))
+                    ? "bg-[#182234] text-[#F9FAFB]"
+                    : "text-[#6B7280]"
+                }`}
+              >
+                {item.label}
+              </Link>
+            ))}
+          </nav>
           <main className="px-3 py-4 lg:px-6 lg:py-5">{children}</main>
         </div>
       </div>

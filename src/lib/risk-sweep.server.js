@@ -21,7 +21,7 @@ export async function runRiskSweep() {
   for (const position of open) {
     if (!position.stop_loss && !position.take_profit) continue;
     const quote = quotes[position.symbol];
-    if (!quote?.market_open) continue;
+    if (!quote?.market_open || quote.source === "delayed") continue;
     const reason = riskTrigger(position, exitFromQuote(position, quote));
     if (!reason) continue;
     try {
@@ -49,7 +49,7 @@ export async function runRiskSweep() {
   const users = new Map();
   for (const order of pending) {
     const quote = quotes[order.symbol];
-    if (!quote?.market_open || !pendingReached(order, quote.mid)) continue;
+    if (!quote?.market_open || quote.source === "delayed" || !pendingReached(order, quote.mid)) continue;
     try {
       if (!users.has(order.created_by_id)) users.set(order.created_by_id, await service.entities.User.get(order.created_by_id));
       const user = users.get(order.created_by_id);

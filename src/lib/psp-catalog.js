@@ -98,6 +98,30 @@ export const PSP_VAULTS = [
   },
 ];
 
+// OANDA v20 — https://developer.oanda.com/rest-live-v20/introduction/ : free practice (demo) account or live
+//   account, personal access token from the Account Management Portal (« Manage API Access »). Pricing:
+//   GET /v3/accounts/{id}/pricing; candles: GET /v3/instruments/{instrument}/candles. Real-time bid/ask for
+//   FX, metals, indices and energies. Use is subject to OANDA's API licence (check it covers your use).
+PSP_VAULTS.push({
+  id: "oanda",
+  label: "OANDA v20 (temps réel : FX, métaux, indices, énergies)",
+  docs: "https://developer.oanda.com/rest-live-v20/introduction/",
+  covers: [],
+  fields: [
+    { key: "environment", label: "Environnement", type: "select", options: ["practice", "live"], secret: false, required: true },
+    { key: "api_token", label: "Jeton d'accès personnel", secret: true, required: true, max: 200 },
+    {
+      key: "account_id",
+      label: "Identifiant de compte (optionnel)",
+      secret: false,
+      required: false,
+      max: 40,
+      placeholder: "101-004-1234567-001",
+      hint: "Détecté automatiquement si vide.",
+    },
+  ],
+});
+
 // Live market feed for FX, metals, indices and energies (crypto comes from Binance public data, no key).
 PSP_VAULTS.push({
   id: "twelvedata",

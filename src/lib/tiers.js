@@ -1,6 +1,7 @@
 // Account tiers — the single source of truth for the landing page, the fee schedule, the deposit form and
-// the back-office. Every tier trades every instrument with no commission and no subscription: the tier sets
-// the spread (see `spreads` on each instrument) and the service level. Minimum deposits unlock a tier.
+// the back-office. Every tier trades every instrument with no subscription: the tier sets the spread and the
+// commission (lib/pricing.js, editable in the back-office) and the service level. Minimum deposits unlock a tier.
+// Prime and Pro are spread-only; Elite is a raw-spread account with a commission per lot.
 import { getInstrument } from "@/lib/instruments";
 import { spreadPips } from "@/lib/pricing";
 
@@ -18,14 +19,14 @@ export const TIERS = [
     minDeposit: 500,
     audience: "Traders actifs",
     highlight: true,
-    perks: ["Spreads réduits", "Traitement prioritaire", "Desk dédié"],
+    perks: ["Spreads réduits, sans commission", "Traitement prioritaire", "Desk dédié"],
   },
   {
     key: "elite",
     name: "Elite",
     minDeposit: 5000,
     audience: "Gros volumes",
-    perks: ["Spreads les plus serrés", "Retraits prioritaires", "Gestionnaire de compte"],
+    perks: ["Spreads bruts + commission par lot", "Retraits prioritaires", "Gestionnaire de compte"],
   },
 ];
 

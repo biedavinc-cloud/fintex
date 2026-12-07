@@ -278,6 +278,7 @@ function TerminalPage() {
             busy={busy}
             freeMargin={freeMargin}
             tier={tierKey}
+            swapFree={Boolean(account?.swap_free)}
           />
         </div>
       </div>
@@ -329,6 +330,7 @@ function TerminalPage() {
               busy={busy}
               freeMargin={freeMargin}
               tier={tierKey}
+              swapFree={Boolean(account?.swap_free)}
             />
           </div>
         </DrawerContent>

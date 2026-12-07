@@ -95,8 +95,12 @@ async function runSwaps(service, quotes, summary) {
   const day = now.toISOString().slice(0, 10);
   const rollover = Date.parse(`${day}T${String(ROLLOVER_HOUR_UTC).padStart(2, "0")}:00:00Z`);
   const open = asList(await service.entities.Position.filter({ status: "open" }, { limit: 1000 }));
+  const accounts = new Map();
   for (const position of open) {
     if (position.swap_date === day) continue;
+    if (!accounts.has(position.created_by_id)) accounts.set(position.created_by_id, await loadAccount(service, position.created_by_id));
+    // Swap-free (Islamic) accounts: no overnight financing.
+    if (accounts.get(position.created_by_id)?.swap_free) continue;
     if (Date.parse(position.opened_at ?? position.created_date) >= rollover) continue;
     const nights = swapNights(position.symbol, now);
     const price = quotes[position.symbol]?.mid ?? position.entry_price;
@@ -109,7 +113,7 @@ async function runSwaps(service, quotes, summary) {
         { where: { status: "open", swap_date: position.swap_date ?? null } }
       );
       if (amount) {
-        const account = await loadAccount(service, position.created_by_id);
+        const account = accounts.get(position.created_by_id);
         await chargeCost(service, account.id, position.created_by_id, amount, "swap", position, `Swap (${nights} nuit${nights > 1 ? "s" : ""})`);
         summary.swaps = (summary.swaps ?? 0) + 1;
       }

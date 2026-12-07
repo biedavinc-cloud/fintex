@@ -18,10 +18,12 @@ const DEFAULT_SWAP_BY_CLASS = {
 };
 
 export const DEFAULT_PRICING = {
-  // Minimum spread: the cost of the spread at opening is at least this share of the margin of the trade.
-  min_spread_margin_pct: 30,
-  // Commission in USD per lot, charged at opening and at closing (per side), by tier.
-  commission: { prime: 0, pro: 0, elite: 0 },
+  // Minimum spread: the cost of the spread at opening is at least this share of the margin of the trade
+  // (0 = off; a safety net the desk can raise).
+  min_spread_margin_pct: 0,
+  // Commission in USD per lot, charged at opening and at closing (per side), by tier. Prime and Pro are
+  // spread-only accounts; Elite is a raw-spread account with a commission, as on the main retail brokers.
+  commission: { prime: 0, pro: 0, elite: 3.5 },
   // Spreads per instrument and tier (pips / points), overriding the instrument defaults.
   spreads: {},
   // Swaps per instrument: { long, short } in % per year of the notional (positive = charged to the client).

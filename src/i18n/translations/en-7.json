@@ -167,5 +167,21 @@
  "Swap ({} nuits)": "Swap ({} nights)",
  "{} · {} lot(s) {}": "{} · {} lot(s) {}",
  "Choisissez un niveau : chaque instrument se met à jour instantanément, au prix du marché en direct.": "Pick a tier: every instrument updates instantly, at the live market price.",
- "Spread actuel": "Current spread"
+ "Spread actuel": "Current spread",
+ "Spreads réduits, sans commission": "Tighter spreads, no commission",
+ "Spreads bruts + commission par lot": "Raw spreads + commission per lot",
+ "Swaps réactivés pour ce client": "Swaps re-enabled for this client",
+ "Compte sans swap activé": "Swap-free account enabled",
+ "Compte sans swap désactivé": "Swap-free account disabled",
+ "Modification impossible": "Change failed",
+ "Compte islamique : aucun swap prélevé": "Islamic account: no swap charged",
+ "Sans swap ✓": "Swap-free ✓",
+ "Activer sans swap": "Enable swap-free",
+ "Sans swap": "Swap-free",
+ "Votre compte est désormais sans swap (islamique) : aucun financement overnight n'est prélevé sur vos positions.": "Your account is now swap-free (Islamic): no overnight financing is charged on your positions.",
+ "Les swaps (financement overnight) s'appliquent de nouveau à vos positions gardées la nuit.": "Swaps (overnight financing) apply again to positions held overnight.",
+ "Compte sans swap (islamique)": "Swap-free account (Islamic)",
+ "Sur demande": "On request",
+ "Aucun swap prélevé : demandez l'activation au support, sur tous les types de compte.": "No swap charged: ask support to enable it, available on every account type.",
+ "$3.50 / lot": "$3.50 / lot"
 }

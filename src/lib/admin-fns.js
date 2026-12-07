@@ -1019,3 +1019,25 @@ export const adminSavePricing = createServerFn({ method: "POST" })
     await ensurePricing({ force: true });
     return { pricing: getPricing() };
   });
+
+// Swap-free (Islamic) account: no overnight financing on the client's positions.
+export const adminSetSwapFree = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.object({ userId: z.string().min(1).max(64), swap_free: z.boolean() }))
+  .handler(async ({ data, context }) => {
+    assertAdmin(context, FINANCE);
+    const service = context.getDb().asServiceRole;
+    const account = await loadAccount(service, data.userId);
+    const updated = await service.entities.TradingAccount.update(account.id, { swap_free: data.swap_free });
+    await audit(context.user, "account.swap_free", account.id, { client: data.userId, swap_free: data.swap_free });
+    await notifyUser(context.getDb(), data.userId, {
+      title: data.swap_free ? "Compte sans swap activé" : "Compte sans swap désactivé",
+      message: data.swap_free
+        ? "Votre compte est désormais sans swap (islamique) : aucun financement overnight n'est prélevé sur vos positions."
+        : "Les swaps (financement overnight) s'appliquent de nouveau à vos positions gardées la nuit.",
+      category: "account",
+      severity: "info",
+      link: "/tableau-frais",
+    });
+    return { swap_free: Boolean(updated.swap_free) };
+  });

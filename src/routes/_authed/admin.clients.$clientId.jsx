@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft, Loader2 } from "lucide-react";
 import { toast } from "@/lib/toast";
-import { adminCreditAccount, adminGetClient, adminSetTier } from "@/lib/admin-fns";
+import { adminCreditAccount, adminGetClient, adminSetSwapFree, adminSetTier } from "@/lib/admin-fns";
 import { TIERS, tierOf } from "@/lib/tiers";
 import { formatMoney } from "@/lib/instruments";
 import { formatDate, formatDateTime } from "@/lib/format";
@@ -105,6 +105,24 @@ function ClientDetail() {
             <Badge tone={account?.account_type === "demo" ? "warn" : "up"}>
               {account?.account_type === "demo" ? "Compte démo" : "Compte réel"}
             </Badge>
+            <button
+              type="button"
+              onClick={async () => {
+                try {
+                  await adminSetSwapFree({ data: { userId: clientId, swap_free: !account?.swap_free } });
+                  toast.success(account?.swap_free ? "Swaps réactivés pour ce client" : "Compte sans swap activé");
+                  load();
+                } catch (err) {
+                  toast.error(err?.message || "Modification impossible");
+                }
+              }}
+              className={`border px-2 py-0.5 text-[9.5px] font-semibold uppercase tracking-[0.12em] ${
+                account?.swap_free ? "border-[#10B981]/50 text-[#10B981]" : "border-[#1F2937] text-[#9CA3AF] hover:text-[#F9FAFB]"
+              }`}
+              title="Compte islamique : aucun swap prélevé"
+            >
+              {account?.swap_free ? "Sans swap ✓" : "Activer sans swap"}
+            </button>
           </div>
         </div>
         <div className="text-right">

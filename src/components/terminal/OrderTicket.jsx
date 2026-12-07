@@ -11,7 +11,7 @@ const TYPES = [
   { id: "stop", label: "Stop" },
 ];
 
-export default function OrderTicket({ instrument, price, side, onSideChange, onSubmit, busy, freeMargin, tier = "prime" }) {
+export default function OrderTicket({ instrument, price, side, onSideChange, onSubmit, busy, freeMargin, tier = "prime", swapFree = false }) {
   const [lots, setLots] = useState(0.1);
   const [orderType, setOrderType] = useState("market");
   const [trigger, setTrigger] = useState("");
@@ -31,7 +31,7 @@ export default function OrderTicket({ instrument, price, side, onSideChange, onS
   // Costs shown before the order: spread (applied in the price), commission (per side) and one night of swap.
   const spreadCost = execPrice ? (spreadPrice(instrument.symbol, tier, execPrice) / instrument.pipSize) * instrument.pipValue * lots : 0;
   const commission = commissionPerLot(tier) * lots;
-  const swapNight = execPrice ? swapPerLotPerNight(instrument.symbol, side, execPrice) * lots : 0;
+  const swapNight = execPrice && !swapFree ? swapPerLotPerNight(instrument.symbol, side, execPrice) * lots : 0;
 
   const setVolume = (value) => {
     const next = Math.min(50, Math.max(0.01, Math.round(value * 100) / 100));
@@ -196,7 +196,10 @@ export default function OrderTicket({ instrument, price, side, onSideChange, onS
           {[
             { label: "Spread", value: `${formatSpread(instrument.symbol, tier, execPrice)} · $${formatMoney(spreadCost)}` },
             ...(commission > 0 ? [{ label: "Commission (par côté)", value: `$${formatMoney(commission)}` }] : []),
-            { label: "Swap / nuit", value: `${swapNight > 0 ? "−" : swapNight < 0 ? "+" : ""}$${formatMoney(Math.abs(swapNight))}` },
+            {
+              label: "Swap / nuit",
+              value: swapFree ? "Sans swap" : `${swapNight > 0 ? "−" : swapNight < 0 ? "+" : ""}$${formatMoney(Math.abs(swapNight))}`,
+            },
             { label: "Valeur du pip / lot", value: `$${formatMoney(instrument.pipValue)}` },
             { label: "Marge requise", value: `$${formatMoney(margin)}` },
             { label: "Levier", value: `1:${Math.round(1 / instrument.marginRate)}` },

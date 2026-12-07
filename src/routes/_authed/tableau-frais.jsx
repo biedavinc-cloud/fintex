@@ -33,6 +33,7 @@ const OTHER_FEES = [
   ["Inactivité", "Gratuit", "Aucun frais appliqué en l'absence de négociation."],
   ["Conversion de devise", "Gratuit", "Dépôt PayUnit réglé en XAF au taux du jour, sans frais Fintex : le montant en USD est crédité intégralement."],
   ["Financement overnight (swap)", "Variable", "Prélevé chaque nuit au rollover de 22:00 UTC selon l'instrument et le sens de la position (voir le tableau). Triple swap une nuit par semaine, crypto tous les jours."],
+  ["Compte sans swap (islamique)", "Sur demande", "Aucun swap prélevé : demandez l'activation au support, sur tous les types de compte."],
 ];
 
 function FeesPage() {

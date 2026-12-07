@@ -15,6 +15,9 @@ import { query, queryOne } from "@/lib/db.server";
 const OWNED = { owner: "created_by_id", read: "owner", create: "user", update: "owner", delete: "owner" };
 
 export const ENTITY_RULES = {
+  // Bots and protections are written by the server only (lib/bots-fns.js, lib/automation.server.js).
+  Bot: { owner: "created_by_id", read: "owner", create: "admin", update: "admin", delete: "admin" },
+  Protection: { owner: "created_by_id", read: "owner", create: "admin", update: "admin", delete: "admin" },
   BlogPost: { owner: "created_by_id", read: "all", create: "admin", update: "admin", delete: "admin" },
   ClientProfile: { ...OWNED, delete: "admin" },
   KycDocument: OWNED,
@@ -214,10 +217,16 @@ export function createStore({ user = null, service = false } = {}) {
 
 const USER_COLUMNS = new Set(["full_name", "role", "staff_role", "email_verified", "disabled"]);
 
+// The staff second-factor secret (data.mfa) is never part of a user object: only lib/staff-mfa-fns.js reads it.
+const withoutMfa = (data) => {
+  const { mfa: _mfa, ...rest } = data ?? {};
+  return rest;
+};
+
 export const toUser = (row) =>
   row
     ? {
-        ...(row.data ?? {}),
+        ...withoutMfa(row.data),
         id: row.id,
         email: row.email,
         full_name: row.full_name ?? "",

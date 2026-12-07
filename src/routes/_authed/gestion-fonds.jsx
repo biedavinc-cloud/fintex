@@ -16,6 +16,7 @@ import {
 import { MIN_DEPOSIT, MIN_WITHDRAWAL, PROVIDERS, WITHDRAWAL_PROVIDERS, declarationCopy, isTronHash, providerLabel } from "@/lib/psp";
 import { TIERS, tierOf, tierRank } from "@/lib/tiers";
 import TierPicker from "@/components/funds/TierPicker";
+import ProtectionOptIn from "@/components/funds/ProtectionOptIn";
 import PayoutDetailsForm from "@/components/funds/PayoutDetailsForm";
 import { PAYOUT_METHODS, replaceOnPaste, stripInvisible, validatePayout } from "@/lib/payouts";
 import { bonusLabel } from "@/lib/bonus";
@@ -45,6 +46,7 @@ function FundsPage() {
   const [provider, setProvider] = useState(PROVIDERS[0].id);
   const [withdrawProvider, setWithdrawProvider] = useState("usdt_trc20");
   const [amount, setAmount] = useState("500");
+  const [protect, setProtect] = useState(false);
   const [created, setCreated] = useState(null);
   const [externalRef, setExternalRef] = useState("");
   const [withdrawAmount, setWithdrawAmount] = useState("100");
@@ -140,7 +142,7 @@ function FundsPage() {
     }
     setBusy("deposit");
     try {
-      const order = await createDepositOrder({ data: { amount: value, provider, tier: tier ?? undefined } });
+      const order = await createDepositOrder({ data: { amount: value, provider, tier: tier ?? undefined, protection: protect } });
       if (order.checkout_url) {
         toast.success("Redirection vers la page de paiement sécurisée…");
         window.location.assign(order.checkout_url);
@@ -365,6 +367,13 @@ function FundsPage() {
                 </button>
               ))}
             </div>
+            <ProtectionOptIn
+              protection={limits.protection}
+              firstDepositDone={limits.first_deposit_done ?? true}
+              amount={amount}
+              checked={protect}
+              onChange={setProtect}
+            />
             <PrimaryButton className="w-full" disabled={busy === "deposit" || !kycStarted || !depositProviders.length} onClick={createDeposit}>
               {busy === "deposit" ? "Génération…" : provider === "payunit" || (provider === "paypal_checkout" && limits.paypal_api) ? "Payer maintenant" : "Générer les instructions"}
             </PrimaryButton>

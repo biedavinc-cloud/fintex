@@ -29,7 +29,7 @@ import {
   Settings,
   ShieldCheck,
   UserRound,
-  Wallet, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+  Wallet, PanelLeftClose, PanelLeftOpen, Bot } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
 import { FintexMark } from "@/components/brand/FintexLogo";
 import { useOnboarding } from "@/hooks/useOnboarding";
@@ -48,6 +48,7 @@ const NAV_GROUPS = [
     items: [
       { to: "/tableau-bord", label: "Tableau de bord", icon: LayoutDashboard },
       { to: "/terminal", label: "Terminal", icon: CandlestickChart },
+      { to: "/bots", label: "Bots & protection", icon: Bot },
       { to: "/portfolio", label: "Portefeuille", icon: Wallet },
       { to: "/selection-actifs", label: "Sélection d'actifs", icon: LayoutGrid },
     ],

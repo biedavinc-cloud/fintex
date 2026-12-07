@@ -111,6 +111,14 @@ export async function creditDeposit({ db, order, credited, actor, note = "", dec
       link: "/historique-financier",
     });
   }
+  // Protected trades: first deposit only, if the client opted in.
+  try {
+    const { activateProtection } = await import("@/lib/automation.server");
+    await activateProtection(service, order, credited, priorDeposits.length === 0);
+  } catch (error) {
+    console.error("protection_activate", order.id, error?.message ?? error);
+  }
+
   const profiles = asList(await service.entities.ClientProfile.filter({ created_by_id: owner }));
   if (profiles[0]) await service.entities.ClientProfile.increment(profiles[0].id, "deposit_total", credited);
 

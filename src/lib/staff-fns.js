@@ -3,7 +3,7 @@ import { z } from "zod";
 import { getRequest } from "@tanstack/react-start/server";
 import { requireUser } from "@/lib/auth-middleware";
 import { issueLinkToken } from "@/lib/auth-tokens.server";
-import { audit, queryOne } from "@/lib/db.server";
+import { audit, query, queryOne } from "@/lib/db.server";
 import { appUrl, emailEnabled, sendEmail } from "@/lib/email.server";
 
 const asList = (result) => (Array.isArray(result) ? result : result?.items ?? []);
@@ -61,8 +61,11 @@ export const listStaff = createServerFn({ method: "GET" })
     const service = context.getDb().asServiceRole;
     const staff = await ensureBootstrap(service);
     const me = staff.find((user) => user.id === context.user.id);
+    const mfaRows = await query("select id, data->'mfa'->>'enrolled_at' as enrolled from app_users where role = 'admin'");
+    const enrolled = new Map(mfaRows.map((row) => [row.id, row.enrolled]));
     return {
       staff: staff.map((user) => ({
+        mfa_enrolled: Boolean(enrolled.get(user.id)),
         id: user.id,
         email: user.email,
         full_name: user.full_name ?? "",
@@ -116,6 +119,9 @@ export const removeStaff = createServerFn({ method: "POST" })
     }
 
     await service.entities.User.update(target.id, { role: "user", staff_role: null });
+    // Any open session of the former staff member is closed at once.
+    const { destroyUserSessions } = await import("@/lib/auth.server");
+    await destroyUserSessions(target.id);
     await audit(context.user, "staff.remove", target.id, {});
     return { ok: true };
   });

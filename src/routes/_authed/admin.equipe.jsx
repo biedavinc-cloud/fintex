@@ -4,6 +4,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { toast } from "@/lib/toast";
 import { Loader2, ShieldAlert, ShieldCheck, UserPlus, UserX } from "lucide-react";
 import { inviteStaff, listStaff, removeStaff, setStaffRole } from "@/lib/staff-fns";
+import { resetStaffMfa } from "@/lib/staff-mfa-fns";
 import { SelectField, TextField } from "@/components/app/ui";
 
 export const Route = createFileRoute("/_authed/admin/equipe")({
@@ -207,6 +208,34 @@ function TeamPage() {
                 ))}
               </select>
 
+              <span
+                className={`border px-2 py-1 text-[9.5px] font-semibold uppercase tracking-[0.1em] ${
+                  member.mfa_enrolled ? "border-[#10B981]/40 text-[#10B981]" : "border-[#F59E0B]/40 text-[#F59E0B]"
+                }`}
+              >
+                {member.mfa_enrolled ? "2FA active" : "2FA à configurer"}
+              </span>
+              {data.can_manage && member.mfa_enrolled && !member.is_self && (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    setBusy(member.id);
+                    try {
+                      await resetStaffMfa({ data: { userId: member.id } });
+                      toast.success(`${member.email} · authentificateur réinitialisé`);
+                      await load();
+                    } catch (err) {
+                      toast.error(err?.message || "Réinitialisation impossible");
+                    } finally {
+                      setBusy(null);
+                    }
+                  }}
+                  disabled={busy === member.id}
+                  className="border border-[#1F2937] px-2 py-1.5 text-[9.5px] font-semibold uppercase tracking-[0.1em] text-[#9CA3AF] hover:text-[#F9FAFB] disabled:opacity-30"
+                >
+                  Réinitialiser 2FA
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => revoke(member)}

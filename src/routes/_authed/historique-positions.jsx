@@ -26,7 +26,7 @@ const TABS = [
   { id: "closed", label: "Clôturées" },
 ];
 
-const REASONS = { stop_loss: "Stop-loss", take_profit: "Take-profit", admin: "Desk", manual: "Manuel", demo_reset: "Fin du compte démo", stop_out: "Stop-out" };
+const REASONS = { stop_loss: "Stop-loss", take_profit: "Take-profit", admin: "Desk", manual: "Manuel", demo_reset: "Fin du compte démo", stop_out: "Stop-out", bot: "Bot" };
 
 function OrdersPage() {
   const { account, open, pending, closed, loading, reload } = useTradingState();

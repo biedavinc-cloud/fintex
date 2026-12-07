@@ -11,6 +11,10 @@ import { authQuery } from "@/lib/AuthContext";
 export async function requireSignedIn({ context, location }) {
   // A /me outage is not a sign-out: it rejects here and reaches the error boundary ("Réessayer").
   const { user } = await context.queryClient.ensureQueryData(authQuery);
+  // Back-office staff must confirm their authenticator code before anything else.
+  if (user?.role === "staff_pending_mfa" && location.pathname !== "/verification-staff") {
+    throw redirect({ to: "/verification-staff" });
+  }
   if (user) return { user };
   throw redirect({ to: "/login", search: { returnTo: location.href } });
 }

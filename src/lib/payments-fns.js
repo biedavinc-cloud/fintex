@@ -1,7 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
-import { getProfile, loadAccount, round2 } from "@/lib/clients.server";
+import { getDepositState, getProfile, loadAccount, round2 } from "@/lib/clients.server";
+import { normalizeAutomation } from "@/lib/automation";
 import { dispatchCrmEvent, getPlatformSettings } from "@/lib/crm.server";
 import {
   MIN_DEPOSIT,
@@ -60,6 +61,8 @@ export const getFundsSettings = createServerFn({ method: "GET" })
       disabled_providers: Array.isArray(settings?.disabled_providers) ? settings.disabled_providers : [],
       deposit_providers: PROVIDERS.filter((p) => isProviderAvailable(settings, p.id, vaults)).map((p) => p.id),
       paypal_api: vaults.has("paypal"),
+      protection: normalizeAutomation(settings?.automation ?? null).protection,
+      first_deposit_done: (await getDepositState(context.getDb().asServiceRole, context.user.id)).completed > 0,
     };
   });
 
@@ -76,7 +79,13 @@ export const listMyOrders = createServerFn({ method: "GET" })
 export const createDepositOrder = createServerFn({ method: "POST" })
   .middleware([requireUser])
   .validator(
-    z.object({ amount: z.number().min(1).max(250000), provider: PROVIDER, tier: z.enum(["prime", "pro", "elite"]).optional() })
+    z.object({
+      amount: z.number().min(1).max(250000),
+      provider: PROVIDER,
+      tier: z.enum(["prime", "pro", "elite"]).optional(),
+      // Opt-in to protected trades (first deposit only, checked again when the deposit is credited).
+      protection: z.boolean().optional(),
+    })
   )
   .handler(async ({ data, context }) => {
     const db = context.getDb();
@@ -106,6 +115,7 @@ export const createDepositOrder = createServerFn({ method: "POST" })
       status: "pending",
       reference,
       requested_tier: upgrade?.key ?? null,
+      protection_requested: Boolean(data.protection),
       instructions: buildInstructions(data.provider, data.amount, reference, settings ?? {}),
       client_name: profile.full_name,
       client_email: context.user.email,

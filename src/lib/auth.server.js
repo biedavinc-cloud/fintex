@@ -21,14 +21,21 @@ export function sessionCookieOptions(request) {
   return { httpOnly: true, secure, sameSite: "lax", path: "/", maxAge: SESSION_DAYS * 24 * 3600 };
 }
 
+// Back-office staff sessions are short (12 h) and only become staff sessions once the authenticator code has
+// been checked (sessions.mfa_at): until then the user is "staff_pending_mfa" and every admin check fails.
+export const STAFF_SESSION_HOURS = 12;
+export const PENDING_MFA = "staff_pending_mfa";
+
 export async function createSession(userId, request) {
   const token = randomToken(32);
+  const staff = await queryOne("select role from app_users where id = $1", [userId]);
+  const hours = staff?.role === "admin" ? STAFF_SESSION_HOURS : SESSION_DAYS * 24;
   await query(
-    "insert into sessions (token_hash, user_id, expires_at, ip, user_agent) values ($1, $2, now() + make_interval(days => $3), $4, $5)",
+    "insert into sessions (token_hash, user_id, expires_at, ip, user_agent) values ($1, $2, now() + make_interval(hours => $3), $4, $5)",
     [
       await sha256(token),
       userId,
-      SESSION_DAYS,
+      hours,
       request?.headers?.get("cf-connecting-ip") ?? null,
       (request?.headers?.get("user-agent") ?? "").slice(0, 300),
     ]
@@ -62,11 +69,26 @@ async function lookup(request) {
   const token = readCookie(request, SESSION_COOKIE);
   if (!token || token.length > 200) return null;
   const row = await queryOne(
-    `select u.* from sessions s join app_users u on u.id = s.user_id
+    `select u.*, s.mfa_at as session_mfa_at from sessions s join app_users u on u.id = s.user_id
       where s.token_hash = $1 and s.expires_at > now() and u.disabled = false`,
     [await sha256(token)]
   );
-  return toUser(row);
+  const clean = toUser(row);
+  if (!clean) return null;
+  const mfaAt = row.session_mfa_at;
+  // Strict back-office isolation: a staff account without a verified second factor in this session is not an
+  // administrator anywhere (entity rules, server functions, routes all test role === "admin").
+  if (clean.role === "admin" && !mfaAt) return { ...clean, role: PENDING_MFA, mfa_pending: true };
+  return clean;
+}
+
+// Marks the current session as verified with the second factor.
+export async function markSessionMfa(request) {
+  const token = readCookie(request, SESSION_COOKIE);
+  if (!token) return false;
+  await query("update sessions set mfa_at = now() where token_hash = $1", [await sha256(token)]);
+  perRequest.delete(request);
+  return true;
 }
 
 // Public shape of the signed-in user sent to the browser.

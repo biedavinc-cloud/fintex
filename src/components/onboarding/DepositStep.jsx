@@ -7,6 +7,7 @@ import { MIN_DEPOSIT, PROVIDERS, declarationCopy, isTronHash, providerLabel } fr
 import { replaceOnPaste, stripInvisible } from "@/lib/payouts";
 import { TIERS, tierOf, tierRank } from "@/lib/tiers";
 import TierPicker from "@/components/funds/TierPicker";
+import ProtectionOptIn from "@/components/funds/ProtectionOptIn";
 import { formatMoney } from "@/lib/instruments";
 import { Badge, GhostButton, PrimaryButton, TextField } from "@/components/app/ui";
 
@@ -15,6 +16,9 @@ const QUICK = [100, 500, 1000, 5000];
 export default function DepositStep({ state, onSaved, onNext }) {
   const [provider, setProvider] = useState(PROVIDERS[0].id);
   const [amount, setAmount] = useState("500");
+  const [protection, setProtection] = useState(null);
+  const [firstDone, setFirstDone] = useState(true);
+  const [protect, setProtect] = useState(false);
   const [order, setOrder] = useState(state.orders.find((item) => item.type === "deposit" && item.status !== "cancelled") ?? null);
   const [externalRef, setExternalRef] = useState("");
   const [busy, setBusy] = useState(false);
@@ -39,6 +43,8 @@ export default function DepositStep({ state, onSaved, onNext }) {
         setMinDeposit(settings.min_deposit);
         setAvailable(settings.deposit_providers ?? []);
         setPaypalApi(Boolean(settings.paypal_api));
+        setProtection(settings.protection ?? null);
+        setFirstDone(Boolean(settings.first_deposit_done));
       })
       .catch(() => setAvailable([]));
   }, []);
@@ -60,7 +66,7 @@ export default function DepositStep({ state, onSaved, onNext }) {
     }
     setBusy(true);
     try {
-      const created = await createDepositOrder({ data: { amount: value, provider, tier } });
+      const created = await createDepositOrder({ data: { amount: value, provider, tier, protection: protect } });
       if (created.checkout_url) {
         toast.success("Redirection vers la page de paiement sécurisée…");
         window.location.assign(created.checkout_url);
@@ -176,6 +182,9 @@ export default function DepositStep({ state, onSaved, onNext }) {
                 </button>
               ))}
             </div>
+          </div>
+          <div className="mt-3 max-w-[520px]">
+            <ProtectionOptIn protection={protection} firstDepositDone={firstDone} amount={amount} checked={protect} onChange={setProtect} />
           </div>
 
           {error && <p className="mt-3 text-[11px] text-[#EF4444]">{error}</p>}

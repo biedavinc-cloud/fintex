@@ -25,6 +25,8 @@ create table if not exists sessions (
   user_agent  text
 );
 create index if not exists sessions_user_idx on sessions (user_id);
+-- Second factor checked in this session (back-office staff): until then the staff member has no admin rights.
+alter table sessions add column if not exists mfa_at timestamptz;
 create index if not exists sessions_expiry_idx on sessions (expires_at);
 
 -- Codes à usage unique : vérification d'e-mail, réinitialisation, invitation.

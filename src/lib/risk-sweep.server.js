@@ -159,6 +159,13 @@ export async function runRiskSweep() {
   }
 
   await runSwaps(service, quotes, summary);
+  try {
+    const { runBots, runProtections } = await import("@/lib/automation.server");
+    await runBots(service, quotes);
+    await runProtections(service);
+  } catch (error) {
+    console.error("automation_sweep", error?.message ?? error);
+  }
   await runStopOut(service, quotes, summary);
 
   const pending = asList(await service.entities.PendingOrder.filter({ status: "pending" }, { limit: 1000 }));

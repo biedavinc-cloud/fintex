@@ -84,6 +84,8 @@ export async function placeMarketOrder(db, user, data) {
     account_tier: account.tier,
     commission: commission * 2,
     swap: 0,
+    // Set by the bot engine only (never from a client request).
+    ...(data.extra ? { bot_id: data.extra.bot_id ?? null, copy_of: data.extra.copy_of ?? null, source: data.extra.source ?? null } : {}),
   });
   if (commission > 0) await chargeCost(db.asServiceRole ?? db, account.id, user.id, commission, "commission", position, "Commission d'ouverture");
 
@@ -150,6 +152,8 @@ export async function settlePosition(service, position, { reason = "manual", not
           ? " (take-profit)"
           : reason === "stop_out"
             ? " (stop-out)"
+            : reason === "bot"
+              ? " par le bot"
             : reason === "admin"
               ? " par le desk"
               : ""
@@ -170,6 +174,11 @@ export async function settlePosition(service, position, { reason = "manual", not
       reference: `NBP-${position.id.slice(0, 8).toUpperCase()}`,
       note: "Solde négatif remis à zéro (protection contre le solde négatif)",
     });
+  }
+
+  if (position.bot_id) {
+    const { onBotTradeClosed } = await import("@/lib/automation.server");
+    await onBotTradeClosed(service, position, pnl).catch((error) => console.error("bot_trade_closed", position.id, error?.message ?? error));
   }
 
   if (notify) await notifyUser(service, position.created_by_id, notify({ pnl, price }));

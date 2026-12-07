@@ -7,6 +7,10 @@ import { MIN_DEPOSIT, MIN_WITHDRAWAL, WITHDRAWAL_PROVIDERS, buildInstructions, i
 import { bonusState } from "@/lib/wagering";
 import { requiredMargin } from "@/lib/instruments";
 import { clientOrderView } from "@/lib/orders";
+import { getRequest } from "@tanstack/react-start/server";
+import { appUrl } from "@/lib/email.server";
+import { confirmPayunitOrder } from "@/lib/deposits.server";
+import { payunitInitialize, usdToXafRate } from "@/lib/payunit.server";
 
 const asList = (result) => (Array.isArray(result) ? result : result?.items ?? []);
 const PROVIDER = z.enum(["paypal_checkout", "izichange_usdt", "usdt_trc20", "payunit", "paypal", "bank_transfer"]);
@@ -86,7 +90,52 @@ export const createDepositOrder = createServerFn({ method: "POST" })
       client: { email: context.user.email, name: profile.full_name },
       payment: { reference, amount: data.amount, provider: data.provider },
     });
-    return order;
+    if (data.provider === "payunit") return startPayunitCheckout(db, order);
+    return clientOrderView(order);
+  });
+
+// PayUnit: hosted checkout in XAF. The client is redirected to PayUnit and the deposit is credited
+// automatically once PayUnit confirms the payment (webhook, return page or cron sweep).
+async function startPayunitCheckout(db, order) {
+  const service = db.asServiceRole;
+  const transactionId = order.reference.replace(/[^A-Za-z0-9]/g, "");
+  try {
+    const rate = await usdToXafRate();
+    const amountXaf = Math.ceil(order.amount * rate);
+    const request = getRequest();
+    const { url, providerId } = await payunitInitialize({
+      transactionId,
+      amountXaf,
+      returnUrl: appUrl(request, `/gestion-fonds?payunit=${encodeURIComponent(order.id)}`),
+      notifyUrl: appUrl(request, "/api/payunit/notify"),
+    });
+    const updated = await service.entities.PaymentOrder.update(order.id, {
+      psp_transaction_id: transactionId,
+      psp_provider_id: providerId,
+      amount_xaf: amountXaf,
+      xaf_rate: Math.round(rate * 1000) / 1000,
+      checkout_url: url,
+      instructions: `Montant à régler : ${amountXaf.toLocaleString("en-US")} XAF (${order.amount} USD) sur la page de paiement sécurisée PayUnit (Orange Money, MTN Mobile Money, carte). Votre compte est crédité automatiquement dès la confirmation du paiement.`,
+    });
+    return clientOrderView(updated);
+  } catch (error) {
+    await service.entities.PaymentOrder.update(order.id, { status: "cancelled", admin_note: "Paiement PayUnit non initialisé" }).catch(() => null);
+    const tx = asList(await service.entities.Transaction.filter({ reference: order.reference, created_by_id: order.created_by_id }));
+    if (tx[0]) await service.entities.Transaction.update(tx[0].id, { status: "failed", note: "Paiement PayUnit non initialisé" }).catch(() => null);
+    throw error;
+  }
+}
+
+// Called by the client when PayUnit sends them back: re-reads the payment status from PayUnit.
+export const checkMyPayunitOrder = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.object({ orderId: z.string().min(1).max(64) }))
+  .handler(async ({ data, context }) => {
+    const db = context.getDb();
+    const order = await db.asServiceRole.entities.PaymentOrder.get(data.orderId);
+    if (order.created_by_id !== context.user.id) throw new Error("Opération introuvable.");
+    const status = await confirmPayunitOrder(db, order);
+    return { status, reference: order.reference, amount: order.amount };
   });
 
 export const createWithdrawalOrder = createServerFn({ method: "POST" })

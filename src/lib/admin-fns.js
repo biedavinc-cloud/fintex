@@ -5,10 +5,9 @@ import { loadAccount, round2 } from "@/lib/clients.server";
 import { dispatchCrmEvent, getPlatformSettings } from "@/lib/crm.server";
 import { notifyUser } from "@/lib/notify.server";
 import { getInstrument, requiredMargin } from "@/lib/instruments";
-import { bonusLabel, computeBonus } from "@/lib/bonus";
-import { requiredLotsForBonus } from "@/lib/wagering";
 import { settlePosition } from "@/lib/trading.server";
 import { audit, query } from "@/lib/db.server";
+import { creditDeposit, formatUsd, updateOrderTransaction } from "@/lib/deposits.server";
 import { providerLabel } from "@/lib/psp";
 import { getPspCredentials } from "@/lib/vault.server";
 
@@ -360,73 +359,7 @@ export const adminReviewPayment = createServerFn({ method: "POST" })
       }
       if (await firstApproval(credited)) return { ok: true, pendingSecondApproval: true };
 
-      await service.entities.PaymentOrder.update(
-        order.id,
-        {
-          status: "completed",
-          credited_amount: credited,
-          internal_note: data.note ?? "",
-          reviewed_by: me,
-          reviewed_at: now,
-        },
-        { where: { status: order.status } }
-      );
-
-      const account = await loadAccount(service, owner);
-      const priorDeposits = asList(
-        await service.entities.PaymentOrder.filter({ created_by_id: owner, type: "deposit", status: "completed" })
-      ).filter((row) => row.id !== order.id);
-      const bonus = computeBonus(settings, credited, priorDeposits.length === 0);
-      const requiredLots = requiredLotsForBonus(bonus, settings);
-      await service.entities.TradingAccount.increment(account.id, "balance", round2(credited + bonus), {
-        patch: {
-          account_type: "real",
-          ...(bonus > 0
-            ? {
-                bonus_balance: round2(Number(account.bonus_balance ?? 0) + bonus),
-                bonus_required_lots: round2(Number(account.bonus_required_lots ?? 0) + requiredLots),
-              }
-            : {}),
-        },
-      });
-      if (bonus > 0) {
-        await service.entities.Transaction.create({
-          created_by_id: owner,
-          type: "bonus",
-          amount: bonus,
-          currency: "USD",
-          method: "Bonus de bienvenue",
-          status: "completed",
-          reference: `BON-${order.reference}`,
-          note: `Bonus · ${bonusLabel(settings)}`,
-        });
-        await notifyUser(db, owner, {
-          title: "Bonus de bienvenue crédité",
-          message: `Votre dépôt est complété par un bonus de $${formatUsd(bonus)} (${bonusLabel(settings)}). Ce bonus devient retirable après ${requiredLots} lot(s) négocié(s).`,
-          category: "payment",
-          severity: "success",
-          link: "/historique-financier",
-        });
-      }
-      const profiles = asList(await service.entities.ClientProfile.filter({ created_by_id: owner }));
-      if (profiles[0]) await service.entities.ClientProfile.increment(profiles[0].id, "deposit_total", credited);
-
-      await updateOrderTransaction(service, order, "completed", "Dépôt validé par le desk", credited);
-      await audit(context.user, "payment.completed", order.id, { type: "deposit", amount: credited, declared: order.amount, client: owner });
-      await dispatchCrmEvent(db, "deposit.completed", {
-        client: { email: profiles[0]?.email ?? order.client_email, name: profiles[0]?.full_name ?? order.client_name },
-        payment: { reference: order.reference, amount: credited, provider: order.provider },
-      });
-      await notifyUser(db, owner, {
-        title: "Dépôt crédité",
-        message:
-          credited === round2(order.amount)
-            ? `Votre dépôt de $${formatUsd(credited)} a été crédité sur votre compte.`
-            : `Votre dépôt ${order.reference} a été crédité de $${formatUsd(credited)} (montant reçu, annoncé : $${formatUsd(order.amount)}).`,
-        category: "payment",
-        severity: "success",
-        link: "/historique-financier",
-      });
+      await creditDeposit({ db, order, credited, actor: context.user, note: data.note ?? "", declared: order.amount });
       return { ok: true, status: "completed" };
     }
 
@@ -488,19 +421,6 @@ export const adminReviewPayment = createServerFn({ method: "POST" })
     });
     return { ok: true, status: "completed" };
   });
-
-const formatUsd = (value) => Number(value).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-
-async function updateOrderTransaction(service, order, status, note, amount) {
-  const rows = asList(await service.entities.Transaction.filter({ reference: order.reference, created_by_id: order.created_by_id }));
-  if (rows[0]) {
-    await service.entities.Transaction.update(rows[0].id, {
-      status,
-      note,
-      ...(amount !== undefined ? { amount } : {}),
-    });
-  }
-}
 
 // Everything the reviewer needs next to one order: the client's file, balances, history and automatic checks.
 export const adminPaymentContext = createServerFn({ method: "GET" })

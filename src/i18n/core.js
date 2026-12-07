@@ -25,15 +25,19 @@ const compile = (templates) =>
 let compiled = null;
 const cache = new Map();
 
-function lookup(core, lang) {
+function lookup(core, lang, depth = 0) {
   const dict = lang === "en" ? EN : FR;
   if (Object.prototype.hasOwnProperty.call(dict, core)) return dict[core];
   compiled ??= { en: compile(TEMPLATES_EN), fr: compile(TEMPLATES_FR) };
   for (const { re, target } of compiled[lang]) {
     const match = re.exec(core);
     if (match) {
+      // Dynamic parts are translated too when they are known strings (e.g. a server message).
       let i = 1;
-      return target.replace(/\{\}/g, () => match[i++] ?? "");
+      return target.replace(/\{\}/g, () => {
+        const part = match[i++] ?? "";
+        return (part.length > 2 && depth < 2 && lookup(part.trim(), lang, depth + 1)) || part;
+      });
     }
   }
   return null;

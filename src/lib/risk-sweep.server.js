@@ -6,6 +6,7 @@ import { exitFromQuote, pendingReached, riskTrigger } from "@/lib/market";
 import { getStoredQuotes, refreshMarketData } from "@/lib/market-data.server";
 import { executePendingOrder } from "@/lib/pending.server";
 import { settlePosition } from "@/lib/trading.server";
+import { confirmPayunitOrder } from "@/lib/deposits.server";
 
 const asList = (result) => (Array.isArray(result) ? result : result?.items ?? []);
 
@@ -58,6 +59,18 @@ export async function runRiskSweep() {
     } catch (error) {
       summary.errors += 1;
       console.error("risk_sweep_pending", order.id, error?.message ?? error);
+    }
+  }
+
+  // PayUnit deposits still open (webhook missed or client never came back): re-check them for 24 h.
+  const payunit = asList(await service.entities.PaymentOrder.filter({ provider: "payunit", status: "pending" }, { limit: 50 }));
+  for (const order of payunit) {
+    if (!order.psp_transaction_id || Date.now() - Date.parse(order.created_date) > 86_400_000) continue;
+    if (Date.now() - Date.parse(order.created_date) < 60_000) continue;
+    try {
+      await confirmPayunitOrder(service, order);
+    } catch (error) {
+      console.error("payunit_sweep", order.reference, error?.message ?? error);
     }
   }
 

@@ -42,6 +42,11 @@ export default function DepositStep({ state, onSaved, onNext }) {
     setBusy(true);
     try {
       const created = await createDepositOrder({ data: { amount: value, provider } });
+      if (created.checkout_url) {
+        toast.success("Redirection vers la page de paiement sécurisée PayUnit…");
+        window.location.assign(created.checkout_url);
+        return;
+      }
       setOrder(created);
       await onSaved();
       toast.success("Demande de dépôt enregistrée");

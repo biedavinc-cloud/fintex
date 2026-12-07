@@ -238,7 +238,7 @@ function TerminalPage() {
         ))}
       </div>
 
-      <div className="mt-3 grid gap-3 lg:grid-cols-[220px_1fr_308px]">
+      <div className="mt-3 grid gap-3 lg:grid-cols-[200px_minmax(0,1fr)_296px] 2xl:grid-cols-[240px_minmax(0,1fr)_320px]">
         <div className="hidden lg:block">
           <MarketWatch prices={prices} active={symbol} onSelect={selectSymbol} />
         </div>

@@ -6,7 +6,7 @@
 //   POST /v1/notifications/verify-webhook-signature, which needs the webhook ID.
 // PayUnit — https://developer.payunit.net/rest-api/initialize-payment : base URL https://gateway.payunit.net,
 //   headers Authorization: Basic base64(api_user:api_password), x-api-key: application token, mode: test|live.
-//   Endpoints: POST /api/gateway/checkout/initialize, GET /api/gateway/paymentstatus/{transaction_id}.
+//   Endpoints: POST /api/gateway/initialize (currency XAF), GET /api/gateway/paymentstatus/{transaction_id}.
 // iZiChange — merchant dashboard « Paramètres API » : API key + secret key (shown once, signs requests with
 //   HMAC-SHA256) and the IPN secret used to verify instant payment notifications. Sandbox
 //   https://sandbox-pay.izichange.com, live https://pay.izichange.com.

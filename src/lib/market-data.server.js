@@ -1,5 +1,6 @@
 // Live market data for the CFD book.
 //
+//   FX majors   Kraken spot FX (EUR/USD, GBP/USD, EUR/GBP, AUD/USD), real bid/ask, no key, 24/5.
 //   Crypto      Binance public market data (data-api.binance.vision, no key): 24h ticker with real bid/ask;
 //               Kraken public API (no key) when Binance refuses the edge location.
 //   FX, metals, Twelve Data REST (/quote, /time_series) with the API key stored in the super admin vault
@@ -28,6 +29,23 @@ const KRAKEN_PAIRS = {
   "ETH/USD": ["ETHUSD", "XETHZUSD"],
   "SOL/USD": ["SOLUSD", "SOLUSD"],
   "XRP/USD": ["XRPUSD", "XXRPZUSD"],
+};
+// Spot FX majors traded on Kraken (real bid/ask, no key): live 24/5 without spending Twelve Data credits.
+const KRAKEN_FX = {
+  "EUR/USD": ["EURUSD", "ZEURZUSD"],
+  "GBP/USD": ["GBPUSD", "ZGBPZUSD"],
+  "EUR/GBP": ["EURGBP", "EURGBP"],
+  "AUD/USD": ["AUDUSD", "AUDUSD"],
+};
+export const FX_REFRESH_S = 5;
+// FX trades from Sunday 22:00 to Friday 22:00 UTC.
+const fxSessionOpen = (now = new Date()) => {
+  const day = now.getUTCDay();
+  const hour = now.getUTCHours();
+  if (day === 6) return false;
+  if (day === 5) return hour < 22;
+  if (day === 0) return hour >= 22;
+  return true;
 };
 const krakenRow = (result, desk) => result?.[KRAKEN_PAIRS[desk][1]] ?? result?.[KRAKEN_PAIRS[desk][0]];
 
@@ -91,14 +109,18 @@ async function twelveConfig() {
   const requested = Math.max(5, Number(creds.refresh_seconds) || DEFAULT_TWELVE_REFRESH_S);
   const plan = apiKey ? await twelvePlan(apiKey) : null;
   const meta = apiKey ? await readTwelveMeta() : { blocked: [] };
-  const tickers = [...new Set(Object.entries(map).filter(([desk]) => getInstrument(desk) && !isCrypto(desk)).map(([, t]) => t))];
+  const tickers = [
+    ...new Set(Object.entries(map).filter(([desk]) => getInstrument(desk) && !isCrypto(desk) && !KRAKEN_FX[desk]).map(([, t]) => t)),
+  ];
   const available = tickers.filter((ticker) => !meta.blocked.includes(ticker));
   // Each /quote symbol costs one credit. Stay within the plan's per-minute and daily credits: fetch at most
-  // `batch` symbols per call (rotating through the list) and space calls so the day's usage stays under 90 %.
-  const batch = Math.max(1, Math.min(available.length || 1, plan?.minute || available.length || 1));
+  // `batch` symbols per call (rotating through the list), keep 2 credits a minute and 40 % of the daily
+  // credits for chart history (/time_series), and space calls accordingly.
+  const perMinute = plan?.minute ? Math.max(1, plan.minute - 2) : available.length || 1;
+  const batch = Math.max(1, Math.min(available.length || 1, perMinute));
   let refresh = requested;
-  if (plan?.minute && batch >= plan.minute) refresh = Math.max(refresh, 60);
-  if (plan?.daily) refresh = Math.max(refresh, Math.ceil((86400 * batch) / (plan.daily * 0.9)));
+  if (plan?.minute) refresh = Math.max(refresh, Math.ceil((60 * batch) / perMinute));
+  if (plan?.daily) refresh = Math.max(refresh, Math.ceil((86400 * batch) / (plan.daily * 0.6)));
   const cycle = refresh * Math.max(1, Math.ceil(available.length / batch));
   const value = { apiKey, requested, refresh, cycle, batch, plan, map, blocked: meta.blocked, available };
   configCache = { at: Date.now(), value };
@@ -205,6 +227,34 @@ async function fetchKrakenQuotes() {
   return out;
 }
 
+async function fetchKrakenFxQuotes() {
+  const body = await fetchJson(`${KRAKEN}/Ticker?pair=${Object.values(KRAKEN_FX).map(([alt]) => alt).join(",")}`);
+  if (body?.error?.length) throw new Error(body.error.join(", "));
+  const open = fxSessionOpen();
+  const out = [];
+  for (const [symbol, [alt, key]] of Object.entries(KRAKEN_FX)) {
+    const row = body.result?.[key] ?? body.result?.[alt];
+    const bid = num(row?.b?.[0]);
+    const ask = num(row?.a?.[0]);
+    const dayOpen = num(row?.o);
+    if (!bid || !ask) continue;
+    const mid = (bid + ask) / 2;
+    // A wide book means the pair is momentarily illiquid on Kraken: skip it rather than quote it.
+    if ((ask - bid) / mid > 0.0006) continue;
+    out.push({
+      symbol,
+      mid,
+      bid,
+      ask,
+      change_pct: dayOpen ? ((mid - dayOpen) / dayOpen) * 100 : 0,
+      market_open: open,
+      quote_time: new Date().toISOString(),
+      source: "kraken_fx",
+    });
+  }
+  return out;
+}
+
 // Crypto quotes: Binance first, Kraken when Binance is unavailable from this location.
 async function fetchCryptoQuotes() {
   try {
@@ -221,7 +271,9 @@ async function fetchTwelveQuotes(config) {
   const meta = await readTwelveMeta();
   const start = meta.cursor % config.available.length;
   const tickers = [...config.available.slice(start), ...config.available.slice(0, start)].slice(0, config.batch);
-  const entries = Object.entries(config.map).filter(([desk, ticker]) => getInstrument(desk) && !isCrypto(desk) && tickers.includes(ticker));
+  const entries = Object.entries(config.map).filter(
+    ([desk, ticker]) => getInstrument(desk) && !isCrypto(desk) && !KRAKEN_FX[desk] && tickers.includes(ticker)
+  );
   const url = `${TWELVE}/quote?symbol=${encodeURIComponent(tickers.join(","))}&apikey=${encodeURIComponent(config.apiKey)}`;
   const body = await fetchJson(url, 8000);
   // One symbol → the quote object itself; several → an object keyed by ticker.
@@ -302,7 +354,10 @@ async function refreshSource(source, fetcher, seconds) {
 // Refreshes every stale source (in parallel). Safe to call from many requests at once.
 export async function refreshMarketData({ force = false } = {}) {
   const config = await twelveConfig();
-  const jobs = [refreshSource("crypto", fetchCryptoQuotes, force ? 0 : CRYPTO_REFRESH_S)];
+  const jobs = [
+    refreshSource("crypto", fetchCryptoQuotes, force ? 0 : CRYPTO_REFRESH_S),
+    refreshSource("fx", fetchKrakenFxQuotes, force ? 0 : FX_REFRESH_S),
+  ];
   if (config.apiKey) jobs.push(refreshSource("twelvedata", () => fetchTwelveQuotes(config), force ? 0 : config.refresh));
   await Promise.all(jobs);
 }
@@ -346,7 +401,7 @@ export async function getMarketSnapshot() {
 // A quote can be traded on if its market is open and it is recent for its source.
 function isTradable(quote, config) {
   if (!quote || !quote.market_open) return false;
-  const maxAge = quote.source === "twelvedata" ? Math.max(90, config.cycle * 1.5) : 20;
+  const maxAge = quote.source === "twelvedata" ? Math.max(90, config.cycle * 1.5) : 30;
   return quote.age <= maxAge;
 }
 
@@ -393,7 +448,14 @@ export async function getCandles(symbol, timeframe, count = 72) {
 
   let candles = null;
   try {
-    if (isCrypto(symbol)) {
+    if (KRAKEN_FX[symbol]) {
+      const [alt, key] = KRAKEN_FX[symbol];
+      const body = await fetchJson(`${KRAKEN}/OHLC?pair=${alt}&interval=${tf.kraken}`);
+      if (body?.error?.length) throw new Error(body.error.join(", "));
+      candles = (body.result?.[key] ?? body.result?.[alt] ?? [])
+        .slice(-count)
+        .map((r) => ({ t: Number(r[0]) * 1000, o: Number(r[1]), h: Number(r[2]), l: Number(r[3]), c: Number(r[4]), v: Number(r[6]) }));
+    } else if (isCrypto(symbol)) {
       try {
         const rows = await fetchJson(`${BINANCE}/klines?symbol=${BINANCE_SYMBOLS[symbol]}&interval=${tf.binance}&limit=${count}`);
         candles = rows.map((r) => ({ t: Number(r[0]), o: Number(r[1]), h: Number(r[2]), l: Number(r[3]), c: Number(r[4]), v: Number(r[5]) }));
@@ -455,7 +517,9 @@ export async function marketFeedStatus() {
       .filter(([desk, ticker]) => getInstrument(desk) && config.blocked?.includes(ticker))
       .map(([desk]) => desk),
     sources: states.map((s) => {
-      const members = counts.filter((c) => (s.source === "crypto" ? ["binance", "kraken"].includes(c.source) : c.source === s.source));
+      const members = counts.filter((c) =>
+        s.source === "crypto" ? ["binance", "kraken"].includes(c.source) : s.source === "fx" ? c.source === "kraken_fx" : c.source === s.source
+      );
       const last = members.map((c) => new Date(c.last).getTime()).sort((a, b) => b - a)[0];
       return {
         source: s.source,

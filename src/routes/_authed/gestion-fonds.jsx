@@ -6,6 +6,7 @@ import { toast } from "@/lib/toast";
 import { Copy, ExternalLink } from "lucide-react";
 import {
   cancelMyOrder,
+  checkMyPayunitOrder,
   createDepositOrder,
   createWithdrawalOrder,
   getFundsSettings,
@@ -88,6 +89,22 @@ function FundsPage() {
   const kycApproved = onboarding?.profile?.kyc_status === "approved";
   const kycStarted = onboarding?.profile?.kyc_status && onboarding.profile.kyc_status !== "not_started";
 
+  // Back from the PayUnit checkout: confirm the payment with PayUnit right away.
+  useEffect(() => {
+    const orderId = new URLSearchParams(window.location.search).get("payunit");
+    if (!orderId) return;
+    window.history.replaceState(null, "", window.location.pathname);
+    checkMyPayunitOrder({ data: { orderId } })
+      .then((result) => {
+        if (result.status === "completed") toast.success("Paiement confirmé : votre compte est crédité.");
+        else if (result.status === "cancelled") toast.error("Le paiement PayUnit a échoué ou a été annulé.");
+        else toast.message("Paiement en cours de confirmation par PayUnit. Votre compte sera crédité automatiquement.");
+        return refreshAll();
+      })
+      .catch((err) => toast.error(err?.message || "Vérification impossible"));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const createDeposit = async () => {
     setError("");
     const value = Number(amount);
@@ -98,6 +115,11 @@ function FundsPage() {
     setBusy("deposit");
     try {
       const order = await createDepositOrder({ data: { amount: value, provider } });
+      if (order.checkout_url) {
+        toast.success("Redirection vers la page de paiement sécurisée PayUnit…");
+        window.location.assign(order.checkout_url);
+        return;
+      }
       setCreated(order);
       await refreshAll();
       toast.success("Instructions de dépôt générées");
@@ -406,6 +428,14 @@ function FundsPage() {
                   </div>
                   <div className="flex items-center gap-1.5">
                     <Badge tone={status.tone}>{status.label}</Badge>
+                    {order.status === "pending" && order.checkout_url && (
+                      <a
+                        href={order.checkout_url}
+                        className="border border-[#10B981]/50 px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.1em] text-[#10B981] hover:bg-[#10B981]/10"
+                      >
+                        Payer
+                      </a>
+                    )}
                     {order.status === "pending" && (
                       <DangerButton className="px-2 py-1" disabled={busy === order.id} onClick={() => cancel(order)}>
                         Annuler

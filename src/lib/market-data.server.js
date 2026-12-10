@@ -221,9 +221,9 @@ async function fetchJson(url, timeoutMs = 6000) {
   try {
     body = JSON.parse(text);
   } catch {
-    throw new Error(`Réponse illisible (HTTP ${response.status})`);
+    throw new Error(`Réponse illisible (HTTP ${response.status}, ${new URL(url).host})`);
   }
-  if (!response.ok) throw new Error(body?.msg || body?.message || `HTTP ${response.status}`);
+  if (!response.ok) throw new Error(`${body?.msg || body?.message || `HTTP ${response.status}`} (${new URL(url).host})`);
   return body;
 }
 
@@ -585,14 +585,49 @@ export async function testOanda(creds) {
 }
 
 // Crypto quotes: Binance first, Kraken when Binance is unavailable from this location.
+// Binance, then Kraken, then OKX: three independent exchanges so that one outage never freezes crypto prices.
 async function fetchCryptoQuotes() {
-  try {
-    const quotes = await fetchBinanceQuotes();
-    if (quotes.length) return quotes;
-  } catch (error) {
-    console.warn("market_data_binance", error?.message ?? error);
+  const errors = [];
+  for (const [name, fetcher] of [
+    ["binance", fetchBinanceQuotes],
+    ["kraken", fetchKrakenQuotes],
+    ["okx", fetchOkxQuotes],
+  ]) {
+    try {
+      const quotes = await fetcher();
+      if (quotes.length) return quotes;
+    } catch (error) {
+      errors.push(`${name}: ${error?.message ?? error}`);
+    }
   }
-  return fetchKrakenQuotes();
+  throw new Error(errors.join(" · "));
+}
+
+async function fetchOkxQuotes() {
+  const body = await fetchJson("https://www.okx.com/api/v5/market/tickers?instType=SPOT", 8000);
+  if (body?.code !== "0") throw new Error(body?.msg || "OKX a refusé la requête");
+  const byId = new Map((body.data ?? []).map((row) => [row.instId, row]));
+  const out = [];
+  for (const [desk, binance] of Object.entries(BINANCE_SYMBOLS)) {
+    const row = byId.get(binance.replace(/USDT$/, "-USDT"));
+    const bid = num(row?.bidPx);
+    const ask = num(row?.askPx);
+    const last = num(row?.last);
+    const open = num(row?.sodUtc0) || num(row?.open24h);
+    const mid = bid && ask ? (bid + ask) / 2 : last;
+    if (!mid) continue;
+    out.push({
+      symbol: desk,
+      mid,
+      bid,
+      ask,
+      change_pct: open && last ? ((last - open) / open) * 100 : 0,
+      market_open: true,
+      quote_time: new Date(Number(row.ts) || Date.now()).toISOString(),
+      source: "okx",
+    });
+  }
+  return out;
 }
 
 async function fetchTwelveQuotes(config) {
@@ -826,7 +861,7 @@ function isTradable(quote, config) {
   // Delayed quotes are for information only; a quote from a source no longer assigned is ignored.
   if (quote.source === "delayed") return false;
   const assignedSource = config.sources?.[quote.symbol];
-  const sourceOf = { binance: "crypto", kraken: "crypto", kraken_fx: "fx", "gold-api": "metals" };
+  const sourceOf = { binance: "crypto", kraken: "crypto", okx: "crypto", kraken_fx: "fx", "gold-api": "metals" };
   if (assignedSource && (sourceOf[quote.source] ?? quote.source) !== assignedSource) return false;
   const maxAge =
     quote.source === "twelvedata" ? Math.max(90, config.cycle * 1.5) : quote.source === "oanda" ? 15 : quote.source === "stocks" ? 45 : 30;
@@ -1057,7 +1092,7 @@ export async function marketFeedStatus() {
       .filter(([desk, ticker]) => getInstrument(desk) && config.blocked?.includes(ticker))
       .map(([desk]) => desk),
     sources: states.map((s) => {
-      const providerOf = { crypto: ["binance", "kraken"], fx: ["kraken_fx"], metals: ["gold-api"] };
+      const providerOf = { crypto: ["binance", "kraken", "okx"], fx: ["kraken_fx"], metals: ["gold-api"] };
       const members = counts.filter((c) => (providerOf[s.source] ?? [s.source]).includes(c.source));
       const last = members.map((c) => new Date(c.last).getTime()).sort((a, b) => b - a)[0];
       return {

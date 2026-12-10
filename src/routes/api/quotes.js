@@ -15,7 +15,9 @@ export const Route = createFileRoute("/api/quotes")({
           );
         } catch (error) {
           console.error("api_quotes", error?.message ?? error);
-          return Response.json({ error: "Flux de marché momentanément indisponible" }, { status: 503 });
+          // Coarse cause for monitoring (no internal detail).
+          const kind = /subrequest/i.test(String(error?.message)) ? "subrequests" : /neon|postgres|database|fetch failed/i.test(String(error?.message)) ? "database" : "other";
+          return Response.json({ error: "Flux de marché momentanément indisponible" }, { status: 503, headers: { "x-error-kind": kind } });
         }
       },
     },

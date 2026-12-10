@@ -494,8 +494,9 @@ async function yahooQuote(ticker) {
   return { mid, prev, time: Number(meta.regularMarketTime) * 1000 };
 }
 
-async function fetchYahooQuotes(config, source) {
-  const desks = assigned(config, source);
+// `half` (0 / 1) splits the delayed list in two batches refreshed on different requests.
+async function fetchYahooQuotes(config, source, half = null) {
+  const desks = assigned(config, source).filter((_, index) => half === null || index % 2 === half);
   const table = source === "yahoo" ? YAHOO_LIVE : YAHOO_DELAYED;
   const rows = await Promise.all(
     desks.map(async (desk) => {
@@ -641,15 +642,16 @@ async function fetchTwelveQuotes(config) {
 
 // ---- cache & refresh ------------------------------------------------------------------------------
 
+// Returns null when another request already refreshed the source recently, else { hadError }.
 async function claim(source, seconds) {
   const row = await queryOne(
     `insert into market_feed_state (source, last_attempt) values ($1, now())
      on conflict (source) do update set last_attempt = now()
        where market_feed_state.last_attempt < now() - make_interval(secs => $2)
-     returning source`,
+     returning source, last_error`,
     [source, seconds]
   );
-  return Boolean(row);
+  return row ? { hadError: Boolean(row.last_error) } : null;
 }
 
 // A price far away from the instrument's reference level (4× for CFDs, 10× for crypto) is a wrong mapping
@@ -679,11 +681,14 @@ async function store(rawQuotes) {
   );
 }
 
+// "skipped" (not due), true (refreshed) or false (failed). Every network call and query counts towards the
+// per-request subrequest limit of Cloudflare, so the success path costs only claim + store.
 async function refreshSource(source, fetcher, seconds) {
-  if (!(await claim(source, seconds))) return false;
+  const claimed = await claim(source, seconds);
+  if (!claimed) return "skipped";
   try {
     await store(await fetcher());
-    await query("update market_feed_state set last_error = null where source = $1", [source]);
+    if (claimed.hadError) await query("update market_feed_state set last_error = null where source = $1", [source]);
     return true;
   } catch (error) {
     console.error("market_data_refresh", source, error?.message ?? error);
@@ -701,10 +706,19 @@ export async function refreshMarketData({ force = false } = {}) {
   if (has("oanda")) jobs.push(refreshSource("oanda", () => fetchOandaQuotes(config), force ? 0 : OANDA_REFRESH_S));
   if (has("metals")) jobs.push(refreshSource("metals", () => fetchMetalQuotes(config), force ? 0 : FREE_REFRESH_S));
   if (has("yahoo")) jobs.push(refreshSource("yahoo", () => fetchYahooQuotes(config, "yahoo"), force ? 0 : FREE_REFRESH_S));
-  if (has("delayed")) jobs.push(refreshSource("delayed", () => fetchYahooQuotes(config, "delayed"), force ? 0 : DELAYED_REFRESH_S));
   if (has("twelvedata")) jobs.push(refreshSource("twelvedata", () => fetchTwelveQuotes(config), force ? 0 : config.refresh));
-  if (has("stocks")) jobs.push(refreshSource("stocks", fetchStockQuotes, force ? 0 : STOCKS_REFRESH_S));
   await Promise.all(jobs);
+  // Heavy sources (one call per ticker): at most one of them per request, so that a request never exceeds the
+  // platform's subrequest limit; the next requests pick up the others.
+  const heavy = [];
+  if (has("stocks")) heavy.push(["stocks", fetchStockQuotes, STOCKS_REFRESH_S]);
+  if (has("delayed")) {
+    heavy.push(["delayed", () => fetchYahooQuotes(config, "delayed", 0), DELAYED_REFRESH_S]);
+    heavy.push(["delayed2", () => fetchYahooQuotes(config, "delayed", 1), DELAYED_REFRESH_S]);
+  }
+  for (const [source, fetcher, seconds] of heavy) {
+    if ((await refreshSource(source, fetcher, force ? 0 : seconds)) !== "skipped") break;
+  }
   // Crosses after their legs.
   if (has("synthetic")) await refreshSource("synthetic", () => fetchSyntheticQuotes(config), force ? 0 : FX_REFRESH_S);
 }
@@ -790,7 +804,12 @@ async function readQuotes(symbols = null) {
 
 // Every instrument's latest quote, refreshing stale sources first.
 export async function getMarketSnapshot() {
-  await refreshMarketData();
+  // A failed refresh never hides the stored quotes (their age decides whether they can be traded).
+  try {
+    await refreshMarketData();
+  } catch (error) {
+    console.error("market_refresh", error?.message ?? error);
+  }
   const quotes = await readQuotes();
   const config = await twelveConfig();
   const out = {};

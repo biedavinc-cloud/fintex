@@ -716,6 +716,21 @@ async function store(rawQuotes) {
   );
 }
 
+// Claims several sources in one query: returns Map(source → had an error before) for those that were due.
+async function claimMany(entries) {
+  if (!entries.length) return new Map();
+  const rows = await query(
+    `insert into market_feed_state (source, last_attempt)
+       select x.source, now() from jsonb_to_recordset($1::jsonb) as x(source text, secs int)
+     on conflict (source) do update set last_attempt = now()
+       where market_feed_state.last_attempt < now() - make_interval(secs => (
+         select y.secs from jsonb_to_recordset($1::jsonb) as y(source text, secs int) where y.source = market_feed_state.source))
+     returning source, last_error`,
+    [JSON.stringify(entries.map(([source, secs]) => ({ source, secs: Math.max(0, Math.round(secs)) })))]
+  );
+  return new Map(rows.map((row) => [row.source, Boolean(row.last_error)]));
+}
+
 // "skipped" (not due), true (refreshed) or false (failed). Every network call and query counts towards the
 // per-request subrequest limit of Cloudflare, so the success path costs only claim + store.
 async function refreshSource(source, fetcher, seconds) {
@@ -736,13 +751,35 @@ async function refreshSource(source, fetcher, seconds) {
 export async function refreshMarketData({ force = false } = {}) {
   const config = await twelveConfig();
   const has = (source) => Object.values(config.sources).includes(source);
-  const jobs = [refreshSource("crypto", fetchCryptoQuotes, force ? 0 : CRYPTO_REFRESH_S)];
-  if (has("fx")) jobs.push(refreshSource("fx", fetchKrakenFxQuotes, force ? 0 : FX_REFRESH_S));
-  if (has("oanda")) jobs.push(refreshSource("oanda", () => fetchOandaQuotes(config), force ? 0 : OANDA_REFRESH_S));
-  if (has("metals")) jobs.push(refreshSource("metals", () => fetchMetalQuotes(config), force ? 0 : FREE_REFRESH_S));
-  if (has("yahoo")) jobs.push(refreshSource("yahoo", () => fetchYahooQuotes(config, "yahoo"), force ? 0 : FREE_REFRESH_S));
-  if (has("twelvedata")) jobs.push(refreshSource("twelvedata", () => fetchTwelveQuotes(config), force ? 0 : config.refresh));
-  await Promise.all(jobs);
+  // Light sources: claimed together (one query), fetched in parallel, stored together (one query).
+  const light = [["crypto", fetchCryptoQuotes, CRYPTO_REFRESH_S]];
+  if (has("fx")) light.push(["fx", fetchKrakenFxQuotes, FX_REFRESH_S]);
+  if (has("oanda")) light.push(["oanda", () => fetchOandaQuotes(config), OANDA_REFRESH_S]);
+  if (has("metals")) light.push(["metals", () => fetchMetalQuotes(config), FREE_REFRESH_S]);
+  if (has("yahoo")) light.push(["yahoo", () => fetchYahooQuotes(config, "yahoo"), FREE_REFRESH_S]);
+  if (has("twelvedata")) light.push(["twelvedata", () => fetchTwelveQuotes(config), config.refresh]);
+  const claimed = await claimMany(light.map(([source, , seconds]) => [source, force ? 0 : seconds]));
+  const results = await Promise.all(
+    light
+      .filter(([source]) => claimed.has(source))
+      .map(async ([source, fetcher]) => {
+        try {
+          return { source, quotes: await fetcher() };
+        } catch (error) {
+          console.error("market_data_refresh", source, error?.message ?? error);
+          return { source, error: String(error?.message ?? error).slice(0, 300) };
+        }
+      })
+  );
+  await store(results.flatMap((result) => result.quotes ?? []));
+  const errorUpdates = results.filter((result) => result.error || claimed.get(result.source));
+  if (errorUpdates.length) {
+    await query(
+      `update market_feed_state s set last_error = x.error
+         from jsonb_to_recordset($1::jsonb) as x(source text, error text) where s.source = x.source`,
+      [JSON.stringify(errorUpdates.map((result) => ({ source: result.source, error: result.error ?? null })))]
+    );
+  }
   // Heavy sources (one call per ticker): at most one of them per request, so that a request never exceeds the
   // platform's subrequest limit; the next requests pick up the others.
   const heavy = [];
@@ -838,10 +875,10 @@ async function readQuotes(symbols = null) {
 }
 
 // Every instrument's latest quote, refreshing stale sources first.
-export async function getMarketSnapshot() {
+export async function getMarketSnapshot({ refresh = true } = {}) {
   // A failed refresh never hides the stored quotes (their age decides whether they can be traded).
   try {
-    await refreshMarketData();
+    if (refresh) await refreshMarketData();
   } catch (error) {
     console.error("market_refresh", error?.message ?? error);
   }

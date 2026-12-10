@@ -31,7 +31,7 @@ async function runStopOut(service, quotes, summary) {
       for (let guard = 0; guard < 20 && remaining.length; guard += 1) {
         const valued = remaining.map((position) => {
           const quote = quotes[position.symbol];
-          const exit = quote?.market_open && quote.source !== "delayed" ? exitFromQuote(position, quote, account.tier) : null;
+          const exit = quote?.market_open && quote.source !== "delayed" && quote.age <= 60 ? exitFromQuote(position, quote, account.tier) : null;
           return { position, pnl: exit == null ? 0 : positionPnl(position, exit), tradable: exit != null };
         });
         const balance = Number((guard === 0 ? account : await loadAccount(service, userId)).balance ?? 0);
@@ -123,18 +123,20 @@ async function runSwaps(service, quotes, summary) {
   }
 }
 
-export async function runRiskSweep() {
+// `refresh`: only the cron path refreshes quotes itself; a sweep started by a request uses the stored quotes
+// (refreshed by the quote polling), to stay within the per-request subrequest budget.
+export async function runRiskSweep({ refresh = false } = {}) {
   const service = createStore({ service: true });
   const summary = { closed: 0, triggered: 0, errors: 0 };
 
-  await refreshMarketData();
+  if (refresh) await refreshMarketData();
   const quotes = await getStoredQuotes();
 
   const open = asList(await service.entities.Position.filter({ status: "open" }, { limit: 1000 }));
   for (const position of open) {
     if (!position.stop_loss && !position.take_profit) continue;
     const quote = quotes[position.symbol];
-    if (!quote?.market_open || quote.source === "delayed") continue;
+    if (!quote?.market_open || quote.source === "delayed" || quote.age > 60) continue;
     const reason = riskTrigger(position, exitFromQuote(position, quote));
     if (!reason) continue;
     try {
@@ -172,7 +174,7 @@ export async function runRiskSweep() {
   const users = new Map();
   for (const order of pending) {
     const quote = quotes[order.symbol];
-    if (!quote?.market_open || quote.source === "delayed" || !pendingReached(order, quote.mid)) continue;
+    if (!quote?.market_open || quote.source === "delayed" || quote.age > 60 || !pendingReached(order, quote.mid)) continue;
     try {
       if (!users.has(order.created_by_id)) users.set(order.created_by_id, await service.entities.User.get(order.created_by_id));
       const user = users.get(order.created_by_id);

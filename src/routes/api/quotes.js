@@ -2,13 +2,14 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { getMarketSnapshot } from "@/lib/market-data.server";
 import { getPricing } from "@/lib/pricing";
+import { sweepRequests } from "@/lib/request-flags";
 
 export const Route = createFileRoute("/api/quotes")({
   server: {
     handlers: {
-      GET: async () => {
+      GET: async ({ request }) => {
         try {
-          const snapshot = await getMarketSnapshot();
+          const snapshot = await getMarketSnapshot({ refresh: !sweepRequests.has(request) });
           return Response.json(
             { ...snapshot, pricing: getPricing(), server_time: new Date().toISOString() },
             { headers: { "Cache-Control": "public, max-age=1, s-maxage=1" } }

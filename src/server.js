@@ -4,6 +4,7 @@ import { createStartHandler, defaultStreamHandler } from "@tanstack/react-start/
 import { AsyncLocalStorage } from "node:async_hooks";
 import { langFromCookieHeader } from "@/i18n/core";
 import { setRuntimeEnv } from "@/lib/env.server";
+import { sweepRequests } from "@/lib/request-flags";
 
 // The visitor's language for the whole request (server rendering, server functions), from the fx_lang cookie.
 const languageStore = new AsyncLocalStorage();
@@ -26,12 +27,25 @@ const SECURITY_HEADERS = {
 
 const STATIC = /^\/(assets\/|icons\/|favicon\.svg$|manifest\.webmanifest$|sw\.js$|offline\.html$|robots\.txt$|apple-touch-icon\.png$)/;
 
-// Background work at most once a minute per isolate, so stop-losses also run where no cron exists (Pages).
-let lastSweep = 0;
-function maybeSweep(ctx) {
+// Background work (stop-losses, pending orders, swaps, bots…) where no cron exists (Pages): one request every
+// 20 s platform-wide wins a database claim and runs the sweep; that request then serves stored quotes without
+// refreshing them, so that both never share one request's subrequest budget.
+const SWEEP_SECONDS = 20;
+let lastSweepCheck = 0;
+async function maybeSweep(request, ctx) {
   const now = Date.now();
-  if (!ctx?.waitUntil || now - lastSweep < 60_000) return;
-  lastSweep = now;
+  if (!ctx?.waitUntil || now - lastSweepCheck < 5_000) return;
+  lastSweepCheck = now;
+  const { queryOne } = await import("@/lib/db.server");
+  const won = await queryOne(
+    `insert into market_feed_state (source, last_attempt) values ('risk_sweep', now())
+     on conflict (source) do update set last_attempt = now()
+       where market_feed_state.last_attempt < now() - make_interval(secs => $1)
+     returning source`,
+    [SWEEP_SECONDS]
+  ).catch(() => null);
+  if (!won) return;
+  sweepRequests.add(request);
   ctx.waitUntil(
     import("@/lib/risk-sweep.server")
       .then(({ runRiskSweep }) => runRiskSweep())
@@ -49,7 +63,7 @@ async function serve(request, env, ctx) {
   if (env?.DATABASE_URL) {
     const { ensurePricing } = await import("@/lib/pricing.server");
     await ensurePricing();
-    maybeSweep(ctx);
+    await maybeSweep(request, ctx);
   }
 
   const response = await handler(request);
@@ -65,12 +79,11 @@ export default {
 
   async scheduled(_event, env, ctx) {
     setRuntimeEnv(env);
-    lastSweep = Date.now();
     const { runRiskSweep } = await import("@/lib/risk-sweep.server");
     const { ensurePricing } = await import("@/lib/pricing.server");
     await ensurePricing();
     ctx.waitUntil(
-      runRiskSweep()
+      runRiskSweep({ refresh: true })
         .then((summary) => {
           if (summary.closed || summary.triggered || summary.errors) console.log("risk_sweep", JSON.stringify(summary));
         })

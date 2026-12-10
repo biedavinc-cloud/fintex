@@ -3,7 +3,7 @@ import FintexLogo from "@/components/brand/FintexLogo";
 
 export const ONBOARDING_STEPS = [
   { key: "profile", label: "Profil", hint: "Identité & résidence" },
-  { key: "kyc", label: "Vérification", hint: "KYC réglementaire" },
+  { key: "kyc", label: "Vérification", hint: "Requise avant un retrait" },
   { key: "questionnaire", label: "Adéquation", hint: "Profil de risque" },
   { key: "deposit", label: "Dépôt", hint: "Optionnel · requis pour trader" },
 ];
@@ -22,7 +22,8 @@ export default function OnboardingShell({ step, completed, pending = {}, onSelec
           <Brand />
           <p className="mt-1 text-[10px] uppercase tracking-[0.2em] text-[#4B5563]">Ouverture de compte</p>
 
-          <ol className="mt-7 space-y-1">
+          {/* Mobile: compact 4-step strip; desktop: the full list. */}
+          <ol className="mt-4 grid grid-cols-4 gap-1 lg:mt-7 lg:block lg:space-y-1">
             {ONBOARDING_STEPS.map((item, index) => {
               const waiting = Boolean(completed[item.key] && pending[item.key]);
               const done = completed[item.key] && !waiting;
@@ -34,7 +35,7 @@ export default function OnboardingShell({ step, completed, pending = {}, onSelec
                     type="button"
                     disabled={!reachable}
                     onClick={() => reachable && onSelect(item.key)}
-                    className={`flex w-full items-center gap-3 px-2.5 py-2.5 text-left transition-colors ${
+                    className={`flex w-full flex-col items-center gap-1 px-1 py-2 text-center transition-colors lg:flex-row lg:gap-3 lg:px-2.5 lg:py-2.5 lg:text-left ${
                       active ? "bg-[#182234] shadow-[inset_2px_0_0_#10B981]" : ""
                     } ${reachable ? "cursor-pointer" : "cursor-default opacity-60"}`}
                   >
@@ -52,10 +53,10 @@ export default function OnboardingShell({ step, completed, pending = {}, onSelec
                       {done ? <Check className="h-3 w-3" /> : waiting ? <Clock className="h-3 w-3" /> : index + 1}
                     </span>
                     <span className="min-w-0">
-                      <span className={`block text-[12px] font-semibold ${active ? "text-[#F9FAFB]" : "text-[#9CA3AF]"}`}>
+                      <span className={`block text-[10px] font-semibold lg:text-[12px] ${active ? "text-[#F9FAFB]" : "text-[#9CA3AF]"}`}>
                         {item.label}
                       </span>
-                      <span className={`block text-[9.5px] uppercase tracking-[0.12em] ${waiting ? "text-[#F59E0B]" : "text-[#4B5563]"}`}>
+                      <span className={`hidden text-[9.5px] uppercase tracking-[0.12em] lg:block ${waiting ? "text-[#F59E0B]" : "text-[#4B5563]"}`}>
                         {waiting ? (item.key === "kyc" ? "En revue par le desk" : "Dépôt en cours") : item.hint}
                       </span>
                     </span>

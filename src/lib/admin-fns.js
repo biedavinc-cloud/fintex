@@ -6,9 +6,10 @@ import { getPricing, normalizePricing, setPricing } from "@/lib/pricing";
 import { ensurePricing } from "@/lib/pricing.server";
 import { dispatchCrmEvent, getPlatformSettings } from "@/lib/crm.server";
 import { notifyUser } from "@/lib/notify.server";
-import { getInstrument, requiredMargin } from "@/lib/instruments";
+import { getInstrument, positionPnl, requiredMargin } from "@/lib/instruments";
+import { getStoredQuotes } from "@/lib/market-data.server";
 import { settlePosition } from "@/lib/trading.server";
-import { audit, query } from "@/lib/db.server";
+import { audit, query, queryOne } from "@/lib/db.server";
 import { checkTronDeposit, creditDeposit, formatUsd, resetDemoAccount, updateOrderTransaction } from "@/lib/deposits.server";
 import { tierOf } from "@/lib/tiers";
 import { providerLabel } from "@/lib/psp";
@@ -34,7 +35,7 @@ const COMPLIANCE = ["admin", "compliance"];
 const DESK = ["admin"];
 const SUPPORT = ["admin", "support", "compliance"];
 
-const listUsers = async (service) => asList(await service.entities.User.list("-created_date", 300));
+const listUsers = async (service) => asList(await service.entities.User.list("-created_date", 5000));
 const byUser = (rows) => new Map(rows.map((row) => [row.created_by_id, row]));
 
 export const adminOverview = createServerFn({ method: "GET" })
@@ -74,8 +75,43 @@ export const adminOverview = createServerFn({ method: "GET" })
         client_email: users.find((user) => user.id === order.created_by_id)?.email ?? order.client_email ?? "—",
       }));
 
+    // Real money only (demo accounts excluded), flows and desk revenue over 30 days, net exposure per symbol.
+    const realAccounts = accounts.filter((account) => account.account_type !== "demo");
+    const demoIds = new Set(accounts.filter((account) => account.account_type === "demo").map((account) => account.created_by_id));
+    const since = Date.now() - 30 * 86_400_000;
+    const recentTx = asList(await service.entities.Transaction.list("-created_date", 2000)).filter(
+      (tx) => Date.parse(tx.created_date) >= since && tx.status === "completed" && !demoIds.has(tx.created_by_id)
+    );
+    const sumType = (types) => round2(recentTx.filter((tx) => types.includes(tx.type)).reduce((sum, tx) => sum + Number(tx.amount || 0), 0));
+    const quotes = await getStoredQuotes([...new Set(positions.map((position) => position.symbol))]);
+    const exposure = {};
+    for (const position of positions) {
+      if (demoIds.has(position.created_by_id)) continue;
+      const row = (exposure[position.symbol] ??= { symbol: position.symbol, long: 0, short: 0, pnl: 0, count: 0 });
+      row[position.side === "buy" ? "long" : "short"] += Number(position.lots);
+      row.count += 1;
+      const quote = quotes[position.symbol];
+      if (quote?.mid) row.pnl += positionPnl(position, quote.mid);
+    }
+    const newClients7d = clients.filter((client) => Date.parse(client.created_date) >= Date.now() - 7 * 86_400_000).length;
+
     return {
+      flows: {
+        deposits30d: sumType(["deposit"]),
+        withdrawals30d: Math.abs(sumType(["withdrawal"])),
+        // Desk income booked as transactions (the spread is in the price and is not itemised).
+        revenue30d: Math.abs(sumType(["commission", "performance_fee", "protection_fee"])),
+        swaps30d: -sumType(["swap"]),
+        refunds30d: sumType(["protection_refund"]),
+        clientPnl30d: sumType(["trade"]),
+      },
+      exposure: Object.values(exposure)
+        .map((row) => ({ ...row, long: round2(row.long), short: round2(row.short), net: round2(row.long - row.short), pnl: round2(row.pnl) }))
+        .sort((a, b) => Math.abs(b.net) - Math.abs(a.net))
+        .slice(0, 12),
       counts: {
+        newClients7d,
+        demoAccounts: accounts.length - realAccounts.length,
         clients: clients.length,
         kycPending: profiles.filter((profile) => profile.kyc_status === "pending").length,
         kycApproved: profiles.filter((profile) => profile.kyc_status === "approved").length,
@@ -83,8 +119,11 @@ export const adminOverview = createServerFn({ method: "GET" })
         withdrawalsPending: paymentQueue.filter((order) => order.type === "withdrawal").length,
         openPositions: positions.length,
         openTickets: tickets.length,
-        aum: round2(accounts.reduce((sum, account) => sum + (account.balance || 0), 0)),
-        fundedClients: clients.filter((client) => (accountsByUser.get(client.id)?.balance || 0) > 0).length,
+        aum: round2(realAccounts.reduce((sum, account) => sum + (account.balance || 0), 0)),
+        fundedClients: clients.filter((client) => {
+          const account = accountsByUser.get(client.id);
+          return account?.account_type !== "demo" && (account?.balance || 0) > 0;
+        }).length,
       },
       kycQueue: kycQueue.slice(0, 8),
       paymentQueue: paymentQueue.slice(0, 8),
@@ -698,7 +737,7 @@ export const adminSaveSettings = createServerFn({ method: "POST" })
       support_email: z.string().max(120).optional(),
       deposit_note: z.string().max(400).optional(),
       withdrawal_note: z.string().max(400).optional(),
-      min_deposit: z.number().min(1).max(100000).optional(),
+      min_deposit: z.number().min(200, "Dépôt minimum : 200 USD au moins (exigence légale).").max(100000).optional(),
       min_withdrawal: z.number().min(1).max(100000).optional(),
       dual_approval_threshold: z.number().min(0).max(10000000).optional(),
       welcome_bonus_enabled: z.boolean().optional(),
@@ -1040,4 +1079,67 @@ export const adminSetSwapFree = createServerFn({ method: "POST" })
       link: "/tableau-frais",
     });
     return { swap_free: Boolean(updated.swap_free) };
+  });
+
+// ---- Client account control & audit journal ---------------------------------------------------------------
+
+// Suspends (or reactivates) a client: no sign-in, every open session closed at once. Positions and funds stay
+// as they are; the desk can still close positions and pay withdrawals.
+export const adminSetClientStatus = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.object({ userId: z.string().min(1).max(64), disabled: z.boolean(), reason: z.string().max(300).optional() }))
+  .handler(async ({ data, context }) => {
+    assertAdmin(context, COMPLIANCE);
+    if (data.userId === context.user.id) throw new Error("Vous ne pouvez pas suspendre votre propre compte.");
+    const target = await queryOne("select id, role, email from app_users where id = $1", [data.userId]);
+    if (!target) throw new Error("Client introuvable");
+    if (target.role === "admin") throw new Error("Un membre de l'équipe se retire depuis Équipe & rôles.");
+    await queryOne("update app_users set disabled = $2, updated_date = now() where id = $1 returning id", [data.userId, data.disabled]);
+    if (data.disabled) {
+      const { destroyUserSessions } = await import("@/lib/auth.server");
+      await destroyUserSessions(data.userId);
+    }
+    await audit(context.user, data.disabled ? "client.suspend" : "client.reactivate", data.userId, { reason: data.reason ?? "" });
+    return { disabled: data.disabled };
+  });
+
+// Internal notes on a client file (never shown to the client).
+export const adminAddClientNote = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.object({ userId: z.string().min(1).max(64), text: z.string().trim().min(1).max(2000) }))
+  .handler(async ({ data, context }) => {
+    assertAdmin(context);
+    const service = context.getDb().asServiceRole;
+    const note = await service.entities.ClientNote.create({
+      client_id: data.userId,
+      text: data.text,
+      author_email: context.user.email,
+    });
+    await audit(context.user, "client.note", data.userId, {});
+    return note;
+  });
+
+export const adminListClientNotes = createServerFn({ method: "GET" })
+  .middleware([requireUser])
+  .validator(z.object({ userId: z.string().min(1).max(64) }))
+  .handler(async ({ data, context }) => {
+    assertAdmin(context);
+    return asList(await context.getDb().asServiceRole.entities.ClientNote.filter({ client_id: data.userId }, { sort: "-created_date", limit: 100 }));
+  });
+
+// Audit journal: every sensitive back-office and system action, newest first.
+export const adminAuditLog = createServerFn({ method: "GET" })
+  .middleware([requireUser])
+  .validator(z.object({ search: z.string().max(120).optional(), before: z.string().max(40).optional() }).optional())
+  .handler(async ({ data, context }) => {
+    assertAdmin(context, COMPLIANCE);
+    const term = data?.search ? `%${data.search.toLowerCase()}%` : null;
+    const rows = await query(
+      `select id, actor_email, action, target, meta, created_at from audit_log
+        where ($1::text is null or lower(actor_email) like $1 or lower(action) like $1 or lower(coalesce(target, '')) like $1)
+          and ($2::timestamptz is null or created_at < $2::timestamptz)
+        order by created_at desc limit 200`,
+      [term, data?.before ?? null]
+    );
+    return rows;
   });

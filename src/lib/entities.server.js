@@ -16,6 +16,8 @@ const OWNED = { owner: "created_by_id", read: "owner", create: "user", update: "
 
 export const ENTITY_RULES = {
   // Bots and protections are written by the server only (lib/bots-fns.js, lib/automation.server.js).
+  // Desk-only notes on a client file.
+  ClientNote: { read: "admin", create: "admin", update: "admin", delete: "admin" },
   Bot: { owner: "created_by_id", read: "owner", create: "admin", update: "admin", delete: "admin" },
   Protection: { owner: "created_by_id", read: "owner", create: "admin", update: "admin", delete: "admin" },
   BlogPost: { owner: "created_by_id", read: "all", create: "admin", update: "admin", delete: "admin" },

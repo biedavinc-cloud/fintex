@@ -84,7 +84,7 @@ function VaultsPage() {
   );
 }
 
-const SOURCE_LABEL = { oanda: "OANDA · temps réel (FX, métaux, indices, énergies)", metals: "Métaux · gold-api.com (sans clé, temps réel)", yahoo: "USD/JPY · Yahoo Finance (sans clé)", delayed: "Indices & énergies · Yahoo Finance (différé ~10 min, non négociable)", fx: "Forex majeur · Kraken (sans clé)", crypto: "Crypto · Binance / Kraken (sans clé)", binance: "Binance · crypto (sans clé)", twelvedata: "Twelve Data · FX, métaux, indices, énergies" };
+const SOURCE_LABEL = { oanda: "OANDA · temps réel (FX, métaux, indices, énergies)", metals: "Métaux · gold-api.com (sans clé, temps réel)", yahoo: "USD/JPY, NZD/USD, USD/ZAR, USD/MXN · Yahoo Finance (sans clé)", synthetic: "Paires croisées · calculées depuis les majeures (temps réel)", stocks: "Actions US · Yahoo Finance (temps réel en séance de New York)", delayed: "Indices & énergies · Yahoo Finance (différé ~10 min, non négociable)", fx: "Forex majeur · Kraken (sans clé)", crypto: "Crypto · Binance / Kraken (sans clé)", binance: "Binance · crypto (sans clé)", twelvedata: "Twelve Data · FX, métaux, indices, énergies" };
 
 function MarketFeedPanel() {
   const [feed, setFeed] = useState(null);

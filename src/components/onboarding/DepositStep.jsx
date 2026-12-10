@@ -11,7 +11,7 @@ import ProtectionOptIn from "@/components/funds/ProtectionOptIn";
 import { formatMoney } from "@/lib/instruments";
 import { Badge, GhostButton, PrimaryButton, TextField } from "@/components/app/ui";
 
-const QUICK = [100, 500, 1000, 5000];
+const QUICK = [200, 500, 1000, 5000];
 
 export default function DepositStep({ state, onSaved, onNext }) {
   const [provider, setProvider] = useState(PROVIDERS[0].id);

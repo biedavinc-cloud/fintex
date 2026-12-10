@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft, Loader2 } from "lucide-react";
 import { toast } from "@/lib/toast";
-import { adminCreditAccount, adminGetClient, adminSetSwapFree, adminSetTier } from "@/lib/admin-fns";
+import { adminAddClientNote, adminCreditAccount, adminGetClient, adminListClientNotes, adminSetClientStatus, adminSetSwapFree, adminSetTier } from "@/lib/admin-fns";
 import { TIERS, tierOf } from "@/lib/tiers";
 import { formatMoney } from "@/lib/instruments";
 import { formatDate, formatDateTime } from "@/lib/format";
@@ -95,7 +95,15 @@ function ClientDetail() {
       <div className="mt-3 flex flex-wrap items-start justify-between gap-3 border border-[#1F2937] bg-[#111827] px-4 py-3">
         <div>
           <h1 className="font-display text-[19px] font-bold text-[#F9FAFB]">{profile?.full_name || user?.full_name || "Client"}</h1>
-          <p className="text-[10.5px] text-[#6B7280]">{user?.email} · inscrit le {formatDate(user?.created_date)}</p>
+          <p className="text-[10.5px] text-[#6B7280]">
+            {user?.email} · inscrit le {formatDate(user?.created_date)}
+            {user?.last_login_at ? ` · dernière connexion ${formatDate(user.last_login_at)}` : ""}
+          </p>
+          {user?.disabled && (
+            <p className="mt-1 inline-block border border-[#EF4444]/50 bg-[#EF4444]/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-[#EF4444]">
+              Compte suspendu
+            </p>
+          )}
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
             <Badge tone={kyc.tone}>KYC {kyc.label}</Badge>
             <Badge tone={profile?.questionnaire_completed ? "up" : "neutral"}>
@@ -248,6 +256,7 @@ function ClientDetail() {
           )}
         </section>
       </div>
+      <ClientControls clientId={clientId} user={user} onChanged={load} />
     </div>
   );
 }
@@ -284,5 +293,98 @@ function TierSelect({ userId, tier, onChanged }) {
         ))}
       </select>
     </label>
+  );
+}
+
+// Account suspension and internal notes (desk only).
+function ClientControls({ clientId, user, onChanged }) {
+  const [notes, setNotes] = useState([]);
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const loadNotes = useCallback(async () => {
+    try {
+      setNotes(await adminListClientNotes({ data: { userId: clientId } }));
+    } catch {
+      setNotes([]);
+    }
+  }, [clientId]);
+  useEffect(() => {
+    loadNotes();
+  }, [loadNotes]);
+
+  const toggle = async () => {
+    const disabled = !user?.disabled;
+    const reason = disabled ? window.prompt("Motif de la suspension (journal d'audit) :") : "";
+    if (disabled && reason === null) return;
+    setBusy(true);
+    try {
+      await adminSetClientStatus({ data: { userId: clientId, disabled, reason: reason || undefined } });
+      toast.success(disabled ? "Compte suspendu : le client est déconnecté." : "Compte réactivé");
+      await onChanged();
+    } catch (err) {
+      toast.error(err?.message || "Action impossible");
+    } finally {
+      setBusy(false);
+    }
+  };
+  const addNote = async () => {
+    if (!text.trim()) return;
+    setBusy(true);
+    try {
+      await adminAddClientNote({ data: { userId: clientId, text } });
+      setText("");
+      await loadNotes();
+    } catch (err) {
+      toast.error(err?.message || "Note non enregistrée");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="mt-3 grid gap-3 lg:grid-cols-[1fr_2fr]">
+      <section className="border border-[#1F2937] bg-[#111827] px-4 py-3">
+        <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-[#6B7280]">Statut du compte</p>
+        <p className="mt-2 text-[11px] leading-relaxed text-[#9CA3AF]">
+          Un compte suspendu ne peut plus se connecter ; ses sessions sont fermées immédiatement. Les positions et les fonds restent
+          en l'état.
+        </p>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={toggle}
+          className={`mt-3 border px-3 py-1.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] disabled:opacity-40 ${
+            user?.disabled ? "border-[#10B981]/50 text-[#10B981]" : "border-[#EF4444]/50 text-[#EF4444]"
+          }`}
+        >
+          {user?.disabled ? "Réactiver le compte" : "Suspendre le compte"}
+        </button>
+      </section>
+      <section className="border border-[#1F2937] bg-[#111827] px-4 py-3">
+        <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-[#6B7280]">Notes internes (invisibles pour le client)</p>
+        <div className="mt-2 flex gap-2">
+          <input
+            value={text}
+            onChange={(event) => setText(event.target.value)}
+            placeholder="Appel, document manquant, suspicion de fraude…"
+            className="w-full border border-[#1F2937] bg-[#0B111C] px-2 py-1.5 text-[11.5px] text-[#F9FAFB] focus:outline-none"
+          />
+          <button type="button" disabled={busy || !text.trim()} onClick={addNote} className="shrink-0 border border-[#C8A96A]/50 px-3 text-[10.5px] font-semibold uppercase text-[#C8A96A] disabled:opacity-40">
+            Ajouter
+          </button>
+        </div>
+        <div className="mt-2 max-h-[220px] space-y-1.5 overflow-y-auto">
+          {notes.length === 0 && <p className="text-[10.5px] text-[#4B5563]">Aucune note.</p>}
+          {notes.map((note) => (
+            <div key={note.id} className="border-l-2 border-[#C8A96A]/40 pl-2">
+              <p className="whitespace-pre-wrap text-[11px] text-[#D1D5DB]">{note.text}</p>
+              <p className="text-[9.5px] text-[#4B5563]">
+                {note.author_email} · {formatDate(note.created_date)}
+              </p>
+            </div>
+          ))}
+        </div>
+      </section>
+    </div>
   );
 }

@@ -1,19 +1,24 @@
 import { useMemo, useState } from "react";
 import { useLiveChanges, useMarketQuotes } from "@/hooks/useLivePrices";
 import { Search } from "lucide-react";
-import { formatPrice, INSTRUMENTS, formatChange } from "@/lib/instruments";
+import { ASSET_CLASSES, formatPrice, INSTRUMENTS, formatChange } from "@/lib/instruments";
+
+const CLASS_LABEL = { Forex: "Forex", Indices: "Indices", Metals: "Métaux", Energies: "Énergies", Crypto: "Crypto", Stocks: "Actions US" };
 
 export default function MarketWatch({ prices, active, onSelect }) {
   const changes = useLiveChanges();
   const { quotes } = useMarketQuotes();
   const [query, setQuery] = useState("");
+  const [assetClass, setAssetClass] = useState("all");
 
   const rows = useMemo(() => {
     const term = query.trim().toLowerCase();
     return INSTRUMENTS.filter(
-      (inst) => !term || inst.symbol.toLowerCase().includes(term) || inst.name.toLowerCase().includes(term)
+      (inst) =>
+        (assetClass === "all" || inst.assetClass === assetClass) &&
+        (!term || inst.symbol.toLowerCase().includes(term) || inst.name.toLowerCase().includes(term))
     );
-  }, [query]);
+  }, [query, assetClass]);
 
   return (
     <div className="flex h-full flex-col border border-[#1F2937] bg-[#111827]">
@@ -31,6 +36,20 @@ export default function MarketWatch({ prices, active, onSelect }) {
             placeholder="Rechercher un symbole"
             className="w-full bg-transparent text-[11.5px] text-[#F9FAFB] placeholder:text-[#6B7280] focus:outline-none"
           />
+        </div>
+        <div className="mt-2 flex gap-1 overflow-x-auto pb-0.5 [scrollbar-width:none]">
+          {["all", ...ASSET_CLASSES].map((item) => (
+            <button
+              key={item}
+              type="button"
+              onClick={() => setAssetClass(item)}
+              className={`shrink-0 border px-2 py-0.5 text-[9.5px] font-semibold uppercase tracking-[0.08em] ${
+                assetClass === item ? "border-[#10B981]/50 bg-[#10B981]/10 text-[#10B981]" : "border-[#1F2937] text-[#9CA3AF] hover:text-[#F9FAFB]"
+              }`}
+            >
+              {item === "all" ? "Tout" : CLASS_LABEL[item] ?? item}
+            </button>
+          ))}
         </div>
       </div>
 

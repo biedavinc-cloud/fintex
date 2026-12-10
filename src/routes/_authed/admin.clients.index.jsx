@@ -1,7 +1,8 @@
 import { t } from "@/i18n/core";
 import { useCallback, useEffect, useState } from "react";
+import { downloadCsv } from "@/lib/csv";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Loader2, Search } from "lucide-react";
+import { Loader2, Search, Download } from "lucide-react";
 import { adminListClients } from "@/lib/admin-fns";
 import { formatMoney } from "@/lib/instruments";
 import { formatDate } from "@/lib/format";
@@ -44,6 +45,24 @@ function ClientsPage() {
           <p className="text-[9.5px] font-semibold uppercase tracking-[0.2em] text-[#C8A96A]">Portefeuille clients</p>
           <h1 className="mt-1 font-display text-[22px] font-bold text-[#F9FAFB]">Dossiers clients</h1>
         </div>
+        <div className="flex items-end gap-2">
+          <button
+            type="button"
+            disabled={!rows?.length}
+            onClick={() => downloadCsv(`clients-${new Date().toISOString().slice(0, 10)}.csv`, rows, [
+              { label: "Nom", value: "full_name" },
+              { label: "E-mail", value: "email" },
+              { label: "Pays", value: "country" },
+              { label: "Téléphone", value: "phone" },
+              { label: "KYC", value: "kyc_status" },
+              { label: "Solde", value: "balance" },
+              { label: "Dépôts", value: "deposit_total" },
+              { label: "Inscription", value: "created_date" },
+            ])}
+            className="inline-flex items-center gap-1.5 border border-[#1F2937] px-3 py-1.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[#9CA3AF] hover:text-[#F9FAFB] disabled:opacity-40"
+          >
+            <Download className="h-3.5 w-3.5" /> CSV
+          </button>
         <div className="w-full max-w-[280px]">
           <div className="relative">
             <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6B7280]" />
@@ -54,6 +73,7 @@ function ClientsPage() {
               className="pl-8"
             />
           </div>
+        </div>
         </div>
       </div>
 

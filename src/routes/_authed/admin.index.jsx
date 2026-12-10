@@ -46,7 +46,8 @@ function AdminOverview() {
     );
   }
 
-  const { counts, kycQueue, paymentQueue } = data;
+  const { counts, kycQueue, paymentQueue, flows, exposure } = data;
+  const money = (value) => `${value < 0 ? "−" : ""}$${formatMoney(Math.abs(value))}`;
 
   return (
     <div>
@@ -59,11 +60,58 @@ function AdminOverview() {
       </div>
 
       <div className="mt-4 grid grid-cols-2 gap-2 md:grid-cols-4">
-        <Tile label="Clients" value={counts.clients} hint={`${counts.fundedClients} financés`} />
+        <Tile label="Clients" value={counts.clients} hint={`${counts.fundedClients} financés · +${counts.newClients7d} en 7 j · ${counts.demoAccounts} démo`} />
         <Tile label="KYC en attente" value={counts.kycPending} hint={`${counts.kycApproved} validés`} tone="text-[#F59E0B]" />
         <Tile label="Dépôts à valider" value={counts.depositsAwaiting} hint={`${counts.withdrawalsPending} retraits en cours`} tone="text-[#60A5FA]" />
-        <Tile label="Fonds clients" value={`$${formatMoney(counts.aum)}`} hint={`${counts.openPositions} positions ouvertes`} />
+        <Tile label="Fonds clients (réels)" value={`$${formatMoney(counts.aum)}`} hint={`${counts.openPositions} positions ouvertes`} />
       </div>
+
+      <div className="mt-2 grid grid-cols-2 gap-2 md:grid-cols-5">
+        <Tile label="Dépôts 30 j" value={money(flows.deposits30d)} tone="text-[#10B981]" />
+        <Tile label="Retraits 30 j" value={money(flows.withdrawals30d)} tone="text-[#EF4444]" />
+        <Tile label="Net 30 j" value={money(flows.deposits30d - flows.withdrawals30d)} />
+        <Tile label="Revenus facturés 30 j" value={money(flows.revenue30d + flows.swaps30d)} hint="Commissions, swaps, frais bots, primes · hors spread" tone="text-[#C8A96A]" />
+        <Tile label="Résultat clients 30 j" value={money(flows.clientPnl30d)} hint={`Remboursements protection ${money(flows.refunds30d)}`} />
+      </div>
+
+      <section className="mt-3 border border-[#1F2937] bg-[#111827]">
+        <div className="flex items-center justify-between border-b border-[#1F2937] px-4 py-2.5">
+          <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-[#6B7280]">Exposition nette du desk (comptes réels)</p>
+          <Link to="/admin/trades" className="flex items-center gap-1 text-[10px] font-semibold text-[#C8A96A]">
+            Positions <ArrowUpRight className="h-3 w-3" />
+          </Link>
+        </div>
+        {exposure.length === 0 ? (
+          <p className="px-4 py-5 text-center text-[11px] text-[#6B7280]">Aucune position ouverte sur un compte réel.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[560px] text-[11px]">
+              <thead>
+                <tr className="text-left text-[9px] uppercase tracking-[0.12em] text-[#6B7280]">
+                  <th className="px-4 py-2">Instrument</th>
+                  <th className="px-2 py-2 text-right">Achat (lots)</th>
+                  <th className="px-2 py-2 text-right">Vente (lots)</th>
+                  <th className="px-2 py-2 text-right">Net</th>
+                  <th className="px-2 py-2 text-right">Positions</th>
+                  <th className="px-4 py-2 text-right">P&L clients latent</th>
+                </tr>
+              </thead>
+              <tbody>
+                {exposure.map((row) => (
+                  <tr key={row.symbol} className="border-t border-[#1F2937]/70">
+                    <td className="px-4 py-1.5 font-semibold text-[#F9FAFB]">{row.symbol}</td>
+                    <td className="tnum px-2 py-1.5 text-right text-[#10B981]">{row.long}</td>
+                    <td className="tnum px-2 py-1.5 text-right text-[#EF4444]">{row.short}</td>
+                    <td className="tnum px-2 py-1.5 text-right text-[#F9FAFB]">{row.net > 0 ? `+${row.net}` : row.net}</td>
+                    <td className="tnum px-2 py-1.5 text-right text-[#9CA3AF]">{row.count}</td>
+                    <td className={`tnum px-4 py-1.5 text-right ${row.pnl >= 0 ? "text-[#10B981]" : "text-[#EF4444]"}`}>{money(row.pnl)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
 
       <div className="mt-3 grid gap-3 lg:grid-cols-2">
         <section className="border border-[#1F2937] bg-[#111827]">
@@ -124,6 +172,7 @@ function AdminOverview() {
             { to: "/admin/kyc", label: "Valider des KYC" },
             { to: "/admin/paiements", label: "Valider des paiements" },
             { to: "/admin/parametres", label: "PSP & CRM" },
+            { to: "/admin/journal", label: "Journal d'audit" },
           ].map((item) => (
             <Link
               key={item.to}

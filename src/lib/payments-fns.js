@@ -5,7 +5,7 @@ import { getDepositState, getProfile, loadAccount, round2 } from "@/lib/clients.
 import { normalizeAutomation } from "@/lib/automation";
 import { dispatchCrmEvent, getPlatformSettings } from "@/lib/crm.server";
 import {
-  MIN_DEPOSIT,
+  MIN_DEPOSIT, effectiveMinDeposit,
   MIN_WITHDRAWAL,
   PROVIDERS,
   WITHDRAWAL_PROVIDERS,
@@ -42,7 +42,7 @@ export const getFundsSettings = createServerFn({ method: "GET" })
     const vaults = await configuredVaults().catch(() => new Set());
     const profile = await getProfile(context.getDb(), context.user.id).catch(() => null);
     return {
-      min_deposit: Number(settings?.min_deposit ?? MIN_DEPOSIT),
+      min_deposit: effectiveMinDeposit(settings),
       min_withdrawal: Number(settings?.min_withdrawal ?? MIN_WITHDRAWAL),
       welcome_bonus_enabled: Boolean(settings?.welcome_bonus_enabled),
       welcome_bonus_percent: Number(settings?.welcome_bonus_percent ?? 0),
@@ -90,7 +90,7 @@ export const createDepositOrder = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const db = context.getDb();
     const settings = await getPlatformSettings(db);
-    const minDeposit = Number(settings?.min_deposit ?? MIN_DEPOSIT);
+    const minDeposit = effectiveMinDeposit(settings);
     if (data.amount < minDeposit) throw new Error(`Le dépôt minimum est de ${minDeposit} USD.`);
     if (!isProviderAvailable(settings, data.provider, await configuredVaults())) {
       throw new Error("Ce moyen de paiement est momentanément indisponible.");
@@ -102,10 +102,8 @@ export const createDepositOrder = createServerFn({ method: "POST" })
     if (upgrade && data.amount < upgrade.minDeposit) {
       throw new Error(`Le compte ${upgrade.name} demande un dépôt minimum de ${upgrade.minDeposit} USD.`);
     }
+    // No KYC needed to deposit: identity is verified before the first withdrawal.
     const profile = await getProfile(db, context.user.id, { create: true });
-    if (!profile || profile.kyc_status === "not_started") {
-      throw new Error("Complétez votre vérification d'identité avant d'effectuer un dépôt.");
-    }
     const reference = makeReference("DEP");
     const order = await db.entities.PaymentOrder.create({
       type: "deposit",

@@ -42,7 +42,7 @@ const FAQS = [
   },
   {
     q: "Les prix affichés sont-ils réels ?",
-    a: "Oui. Les cotations proviennent de flux de marché en direct (Binance et Kraken pour la crypto, Twelve Data pour le Forex, les métaux, les indices et les énergies). Le spread de votre niveau de compte s'ajoute au prix du marché. Un ordre au marché est refusé si le marché est fermé.",
+    a: "Oui. Les cotations proviennent de flux de marché en direct : Binance et Kraken pour la crypto, Kraken et Yahoo Finance pour le Forex (les paires croisées sont calculées à partir des majeures), gold-api pour les métaux et Yahoo Finance pour les actions US pendant la séance de New York. Les indices et l'énergie sont affichés en différé tant qu'un flux temps réel (OANDA) n'est pas branché. Le spread de votre niveau de compte s'ajoute au prix du marché. Un ordre au marché est refusé si le marché est fermé.",
   },
 ];
 

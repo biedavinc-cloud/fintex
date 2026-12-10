@@ -15,6 +15,7 @@ const DEFAULT_SWAP_BY_CLASS = {
   Metals: { long: 4, short: 2 },
   Energies: { long: 5, short: 3 },
   Crypto: { long: 18, short: 18 },
+  Stocks: { long: 5, short: 3 },
 };
 
 export const DEFAULT_PRICING = {

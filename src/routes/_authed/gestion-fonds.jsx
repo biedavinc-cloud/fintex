@@ -36,7 +36,7 @@ export const Route = createFileRoute("/_authed/gestion-fonds")({
   component: FundsPage,
 });
 
-const QUICK = [100, 500, 1000, 5000];
+const QUICK = [200, 500, 1000, 5000];
 
 
 function FundsPage() {
@@ -263,13 +263,17 @@ function FundsPage() {
         <StatCard label="Retraits validés" value={`$${formatMoney(withdrawals)}`} tone="down" hint={`${transactions.filter((t) => t.type === "withdrawal").length} demande(s)`} />
       </div>
 
-      {!kycStarted && (
+      {!kycApproved && (
         <div className="mt-3 border border-[#F59E0B]/40 bg-[#F59E0B]/10 px-4 py-3">
-          <p className="text-[11.5px] font-semibold text-[#F59E0B]">Vérification d'identité requise</p>
+          <p className="text-[11.5px] font-semibold text-[#F59E0B]">
+            {kycStarted ? "Vérification d'identité en cours" : "Vérification d'identité requise pour retirer"}
+          </p>
           <p className="mt-0.5 text-[10.5px] text-[#D1D5DB]">
-            Un dépôt nécessite un dossier KYC soumis.{" "}
-            <Link to="/onboarding" className="font-semibold text-[#F59E0B] underline">
-              Compléter mon dossier
+            {kycStarted
+              ? "Vos dépôts et vos trades ne sont pas bloqués ; les retraits seront possibles dès la validation de votre dossier."
+              : "Vous pouvez déposer et trader dès maintenant. Pour retirer, transmettez une pièce d'identité : cela protège votre compte contre la fraude."}{" "}
+            <Link to="/verification-kyc" className="font-semibold text-[#F59E0B] underline">
+              {kycStarted ? "Voir mon dossier" : "Vérifier mon identité"}
             </Link>
           </p>
         </div>
@@ -374,7 +378,7 @@ function FundsPage() {
               checked={protect}
               onChange={setProtect}
             />
-            <PrimaryButton className="w-full" disabled={busy === "deposit" || !kycStarted || !depositProviders.length} onClick={createDeposit}>
+            <PrimaryButton className="w-full" disabled={busy === "deposit" || !depositProviders.length} onClick={createDeposit}>
               {busy === "deposit" ? "Génération…" : provider === "payunit" || (provider === "paypal_checkout" && limits.paypal_api) ? "Payer maintenant" : "Générer les instructions"}
             </PrimaryButton>
             <p className="text-[10px] leading-relaxed text-[#6B7280]">

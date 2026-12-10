@@ -38,7 +38,7 @@ const EMPTY = {
   support_email: "",
   deposit_note: "",
   withdrawal_note: "",
-  min_deposit: 10,
+  min_deposit: 200,
   min_withdrawal: 10,
   dual_approval_threshold: 0,
   welcome_bonus_enabled: false,
@@ -95,7 +95,7 @@ function SettingsPage() {
       await adminSaveSettings({
         data: {
           ...form,
-          min_deposit: Number(form.min_deposit) || 10,
+          min_deposit: Math.max(200, Number(form.min_deposit) || 200),
           min_withdrawal: Number(form.min_withdrawal) || 10,
           dual_approval_threshold: Math.max(0, Number(form.dual_approval_threshold) || 0),
           welcome_bonus_percent: Number(form.welcome_bonus_percent) || 0,
@@ -219,7 +219,7 @@ function SettingsPage() {
         <section className="border border-[#1F2937] bg-[#111827] px-4 py-3">
           <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-[#6B7280]">Limites & support</p>
           <div className="mt-2 grid gap-2 sm:grid-cols-2">
-            <TextField label="Dépôt minimum (USD)" type="number" value={form.min_deposit} onChange={set("min_deposit")} />
+            <TextField label="Dépôt minimum (USD · 200 au moins)" type="number" min="200" value={form.min_deposit} onChange={set("min_deposit")} />
             <TextField label="Retrait minimum (USD)" type="number" value={form.min_withdrawal} onChange={set("min_withdrawal")} />
             <TextField
               label="Double validation à partir de (USD, 0 = désactivée)"

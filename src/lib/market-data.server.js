@@ -21,7 +21,21 @@ const TWELVE = "https://api.twelvedata.com";
 export const CRYPTO_REFRESH_S = 3;
 const DEFAULT_TWELVE_REFRESH_S = 20;
 
-const BINANCE_SYMBOLS = { "BTC/USD": "BTCUSDT", "ETH/USD": "ETHUSDT", "SOL/USD": "SOLUSDT", "XRP/USD": "XRPUSDT" };
+const BINANCE_SYMBOLS = {
+  "BTC/USD": "BTCUSDT",
+  "ETH/USD": "ETHUSDT",
+  "SOL/USD": "SOLUSDT",
+  "XRP/USD": "XRPUSDT",
+  "BNB/USD": "BNBUSDT",
+  "ADA/USD": "ADAUSDT",
+  "DOGE/USD": "DOGEUSDT",
+  "LTC/USD": "LTCUSDT",
+  "DOT/USD": "DOTUSDT",
+  "AVAX/USD": "AVAXUSDT",
+  "LINK/USD": "LINKUSDT",
+  "TRX/USD": "TRXUSDT",
+  "BCH/USD": "BCHUSDT",
+};
 // Kraken public market data: fallback when Binance refuses the edge location (HTTP 403/451 in some regions).
 // Response keys are Kraken's internal pair names (XXBTZUSD…) or the requested altname (SOLUSD).
 const KRAKEN_PAIRS = {
@@ -29,6 +43,14 @@ const KRAKEN_PAIRS = {
   "ETH/USD": ["ETHUSD", "XETHZUSD"],
   "SOL/USD": ["SOLUSD", "SOLUSD"],
   "XRP/USD": ["XRPUSD", "XXRPZUSD"],
+  "ADA/USD": ["ADAUSD", "ADAUSD"],
+  "DOGE/USD": ["XDGUSD", "XDGUSD"],
+  "LTC/USD": ["LTCUSD", "XLTCZUSD"],
+  "DOT/USD": ["DOTUSD", "DOTUSD"],
+  "AVAX/USD": ["AVAXUSD", "AVAXUSD"],
+  "LINK/USD": ["LINKUSD", "LINKUSD"],
+  "TRX/USD": ["TRXUSD", "TRXUSD"],
+  "BCH/USD": ["BCHUSD", "BCHUSD"],
 };
 // Spot FX majors traded on Kraken (real bid/ask, no key): live 24/5 without spending Twelve Data credits.
 const KRAKEN_FX = {
@@ -36,6 +58,50 @@ const KRAKEN_FX = {
   "GBP/USD": ["GBPUSD", "ZGBPZUSD"],
   "EUR/GBP": ["EURGBP", "EURGBP"],
   "AUD/USD": ["AUDUSD", "AUDUSD"],
+  "USD/CHF": ["USDCHF", "USDCHF"],
+  "USD/CAD": ["USDCAD", "ZUSDZCAD"],
+  "EUR/CHF": ["EURCHF", "EURCHF"],
+};
+// FX crosses priced from their two live legs (EUR/JPY = EUR/USD × USD/JPY…), as brokers do for crosses: no
+// extra feed, always consistent with the majors. [leg A, leg B, "mul" | "div"].
+const SYNTHETIC_FX = {
+  "EUR/JPY": ["EUR/USD", "USD/JPY", "mul"],
+  "GBP/JPY": ["GBP/USD", "USD/JPY", "mul"],
+  "AUD/JPY": ["AUD/USD", "USD/JPY", "mul"],
+  "NZD/JPY": ["NZD/USD", "USD/JPY", "mul"],
+  "CAD/JPY": ["USD/JPY", "USD/CAD", "div"],
+  "CHF/JPY": ["USD/JPY", "USD/CHF", "div"],
+  "EUR/AUD": ["EUR/USD", "AUD/USD", "div"],
+  "EUR/CAD": ["EUR/USD", "USD/CAD", "mul"],
+  "GBP/CHF": ["GBP/USD", "USD/CHF", "mul"],
+  "GBP/AUD": ["GBP/USD", "AUD/USD", "div"],
+  "AUD/CAD": ["AUD/USD", "USD/CAD", "mul"],
+};
+// US stock CFDs: Yahoo Finance real-time quotes during the New York session (09:30-16:00 ET, weekdays).
+const YAHOO_STOCKS = {
+  AAPL: "AAPL",
+  MSFT: "MSFT",
+  NVDA: "NVDA",
+  TSLA: "TSLA",
+  AMZN: "AMZN",
+  GOOGL: "GOOGL",
+  META: "META",
+  NFLX: "NFLX",
+  AMD: "AMD",
+  COIN: "COIN",
+};
+export const STOCKS_REFRESH_S = 15;
+const nyClock = (now = new Date()) => {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", weekday: "short", hour: "numeric", minute: "numeric", hourCycle: "h23" })
+      .formatToParts(now)
+      .map((part) => [part.type, part.value])
+  );
+  return { day: parts.weekday, minutes: Number(parts.hour) * 60 + Number(parts.minute) };
+};
+export const usSessionOpen = (now = new Date()) => {
+  const { day, minutes } = nyClock(now);
+  return !["Sat", "Sun"].includes(day) && minutes >= 570 && minutes < 960;
 };
 export const FX_REFRESH_S = 5;
 // FX trades from Sunday 22:00 to Friday 22:00 UTC.
@@ -76,7 +142,7 @@ const METALS = { "XAU/USD": "XAU", "XAG/USD": "XAG", "XPT/USD": "XPT", "XPD/USD"
 // Yahoo Finance chart API (no key): FX is near real-time; futures/indices are delayed (~10-15 min) and are
 // shown for information only (never tradable).
 const YAHOO = "https://query1.finance.yahoo.com/v8/finance/chart";
-const YAHOO_LIVE = { "USD/JPY": "JPY=X" };
+const YAHOO_LIVE = { "USD/JPY": "JPY=X", "NZD/USD": "NZDUSD=X", "USD/ZAR": "ZAR=X", "USD/MXN": "MXN=X" };
 const YAHOO_DELAYED = {
   "US500.c": "ES=F",
   "US100.c": "NQ=F",
@@ -85,6 +151,12 @@ const YAHOO_DELAYED = {
   "USOIL.c": "CL=F",
   "UKOIL.c": "BZ=F",
   XNGUSD: "NG=F",
+  "UK100.c": "^FTSE",
+  "JP225.c": "^N225",
+  "FRA40.c": "^FCHI",
+  "EU50.c": "^STOXX50E",
+  "AUS200.c": "^AXJO",
+  "HK50.c": "^HSI",
 };
 // Futures used to draw metal charts when no paid feed is configured (rescaled to the spot price).
 const YAHOO_METAL_FUTURES = { "XAU/USD": "GC=F", "XAG/USD": "SI=F", "XPT/USD": "PL=F", "XPD/USD": "PA=F" };
@@ -107,6 +179,29 @@ const OANDA_SYMBOLS = {
   "USOIL.c": "WTICO_USD",
   "UKOIL.c": "BCO_USD",
   XNGUSD: "NATGAS_USD",
+  "USD/CHF": "USD_CHF",
+  "USD/CAD": "USD_CAD",
+  "NZD/USD": "NZD_USD",
+  "EUR/JPY": "EUR_JPY",
+  "GBP/JPY": "GBP_JPY",
+  "AUD/JPY": "AUD_JPY",
+  "CAD/JPY": "CAD_JPY",
+  "CHF/JPY": "CHF_JPY",
+  "NZD/JPY": "NZD_JPY",
+  "EUR/CHF": "EUR_CHF",
+  "EUR/AUD": "EUR_AUD",
+  "EUR/CAD": "EUR_CAD",
+  "GBP/CHF": "GBP_CHF",
+  "GBP/AUD": "GBP_AUD",
+  "AUD/CAD": "AUD_CAD",
+  "USD/ZAR": "USD_ZAR",
+  "USD/MXN": "USD_MXN",
+  "UK100.c": "UK100_GBP",
+  "JP225.c": "JP225_USD",
+  "FRA40.c": "FR40_EUR",
+  "EU50.c": "EU50_EUR",
+  "AUS200.c": "AU200_AUD",
+  "HK50.c": "HK33_HKD",
 };
 export const FREE_REFRESH_S = 5;
 export const OANDA_REFRESH_S = 2;
@@ -179,6 +274,8 @@ async function twelveConfig() {
     else if (KRAKEN_FX[desk]) sources[desk] = "fx";
     else if (METALS[desk]) sources[desk] = "metals";
     else if (YAHOO_LIVE[desk]) sources[desk] = "yahoo";
+    else if (SYNTHETIC_FX[desk]) sources[desk] = "synthetic";
+    else if (YAHOO_STOCKS[desk]) sources[desk] = "stocks";
     else if (apiKey && map[desk] && available.includes(map[desk])) sources[desk] = "twelvedata";
     else if (YAHOO_DELAYED[desk]) sources[desk] = "delayed";
   }
@@ -606,7 +703,66 @@ export async function refreshMarketData({ force = false } = {}) {
   if (has("yahoo")) jobs.push(refreshSource("yahoo", () => fetchYahooQuotes(config, "yahoo"), force ? 0 : FREE_REFRESH_S));
   if (has("delayed")) jobs.push(refreshSource("delayed", () => fetchYahooQuotes(config, "delayed"), force ? 0 : DELAYED_REFRESH_S));
   if (has("twelvedata")) jobs.push(refreshSource("twelvedata", () => fetchTwelveQuotes(config), force ? 0 : config.refresh));
+  if (has("stocks")) jobs.push(refreshSource("stocks", fetchStockQuotes, force ? 0 : STOCKS_REFRESH_S));
   await Promise.all(jobs);
+  // Crosses after their legs.
+  if (has("synthetic")) await refreshSource("synthetic", () => fetchSyntheticQuotes(config), force ? 0 : FX_REFRESH_S);
+}
+
+async function fetchSyntheticQuotes(config) {
+  const legs = await readQuotes([...new Set(Object.values(SYNTHETIC_FX).flatMap(([a, b]) => [a, b]))]);
+  const out = [];
+  for (const [desk, [a, b, op]] of Object.entries(SYNTHETIC_FX)) {
+    if (config.sources[desk] !== "synthetic") continue;
+    const qa = legs[a];
+    const qb = legs[b];
+    // Both legs must be fresh: otherwise the cross is not quoted (and not tradable).
+    if (!qa || !qb || qa.age > 30 || qb.age > 30) continue;
+    const combine = (x, y) => (op === "mul" ? x * y : x / y);
+    const mid = combine(qa.mid, qb.mid);
+    const prevA = qa.mid / (1 + (qa.change_pct || 0) / 100);
+    const prevB = qb.mid / (1 + (qb.change_pct || 0) / 100);
+    const prev = combine(prevA, prevB);
+    out.push({
+      symbol: desk,
+      mid,
+      bid: null,
+      ask: null,
+      change_pct: prev ? ((mid - prev) / prev) * 100 : 0,
+      market_open: Boolean(qa.market_open && qb.market_open),
+      quote_time: new Date(Math.min(Date.parse(qa.quote_time), Date.parse(qb.quote_time))).toISOString(),
+      source: "synthetic",
+    });
+  }
+  return out;
+}
+
+async function fetchStockQuotes() {
+  const open = usSessionOpen();
+  const rows = await Promise.all(
+    Object.entries(YAHOO_STOCKS).map(async ([desk, ticker]) => {
+      try {
+        const q = await yahooQuote(ticker);
+        return {
+          symbol: desk,
+          mid: q.mid,
+          bid: null,
+          ask: null,
+          change_pct: q.prev ? ((q.mid - q.prev) / q.prev) * 100 : 0,
+          // Tradable in the New York session only, with a quote of the last 5 minutes.
+          market_open: open && Date.now() - q.time < 5 * 60_000,
+          quote_time: new Date(q.time).toISOString(),
+          source: "stocks",
+        };
+      } catch (error) {
+        console.warn("market_data_stocks", desk, error?.message ?? error);
+        return null;
+      }
+    })
+  );
+  const out = rows.filter(Boolean);
+  if (!out.length) throw new Error("Yahoo Finance indisponible (actions)");
+  return out;
 }
 
 const toQuote = (row) => {
@@ -653,7 +809,8 @@ function isTradable(quote, config) {
   const assignedSource = config.sources?.[quote.symbol];
   const sourceOf = { binance: "crypto", kraken: "crypto", kraken_fx: "fx", "gold-api": "metals" };
   if (assignedSource && (sourceOf[quote.source] ?? quote.source) !== assignedSource) return false;
-  const maxAge = quote.source === "twelvedata" ? Math.max(90, config.cycle * 1.5) : quote.source === "oanda" ? 15 : 30;
+  const maxAge =
+    quote.source === "twelvedata" ? Math.max(90, config.cycle * 1.5) : quote.source === "oanda" ? 15 : quote.source === "stocks" ? 45 : 30;
   return quote.age <= maxAge;
 }
 
@@ -704,10 +861,20 @@ export const CANDLE_TIMEFRAMES = Object.keys(TIMEFRAMES);
 // Yahoo chart history (free): FX near real-time, metals from their futures rescaled to the spot quote,
 // indices and energies from futures (delayed). Intraday history is limited by Yahoo (1m: 7 days,
 // 5m/15m: 60 days, 1h: 2 years); daily, weekly and monthly go back decades.
-const KRAKEN_FX_YAHOO = { "EUR/USD": "EURUSD=X", "GBP/USD": "GBPUSD=X", "EUR/GBP": "EURGBP=X", "AUD/USD": "AUDUSD=X" };
+const KRAKEN_FX_YAHOO = {
+  "EUR/USD": "EURUSD=X",
+  "GBP/USD": "GBPUSD=X",
+  "EUR/GBP": "EURGBP=X",
+  "AUD/USD": "AUDUSD=X",
+  "USD/CHF": "CHF=X",
+  "USD/CAD": "CAD=X",
+  "EUR/CHF": "EURCHF=X",
+  // Crosses: chart history from Yahoo's own cross rates.
+  ...Object.fromEntries(Object.keys(SYNTHETIC_FX).map((desk) => [desk, `${desk.replace("/", "")}=X`])),
+};
 
 async function yahooCandles(symbol, timeframe, count, before) {
-  const ticker = YAHOO_LIVE[symbol] || KRAKEN_FX_YAHOO[symbol] || YAHOO_METAL_FUTURES[symbol] || YAHOO_DELAYED[symbol];
+  const ticker = YAHOO_LIVE[symbol] || KRAKEN_FX_YAHOO[symbol] || YAHOO_METAL_FUTURES[symbol] || YAHOO_DELAYED[symbol] || YAHOO_STOCKS[symbol];
   if (!ticker) return null;
   const tf = TIMEFRAMES[timeframe];
   const group = tf.group ?? 1;
@@ -766,7 +933,7 @@ async function fetchCandles(symbol, timeframe, count, before) {
       return rows.map((r) => ({ t: Number(r[0]), o: Number(r[1]), h: Number(r[2]), l: Number(r[3]), c: Number(r[4]), v: Number(r[5]) }));
     } catch {
       // Kraken keeps the latest 720 bars only.
-      if (before || !tf.kraken) return [];
+      if (before || !tf.kraken || !KRAKEN_PAIRS[symbol]) return [];
       const body = await fetchJson(`${KRAKEN}/OHLC?pair=${KRAKEN_PAIRS[symbol][0]}&interval=${tf.kraken}`);
       if (body?.error?.length) throw new Error(body.error.join(", "));
       return krakenCandles(krakenRow(body.result, symbol), count);

@@ -4,7 +4,7 @@ import { requireUser } from "@/lib/auth-middleware";
 import { computeNextStep, getDepositState, getProfile, isFunded, loadAccount } from "@/lib/clients.server";
 import { dispatchCrmEvent, getPlatformSettings } from "@/lib/crm.server";
 import { notifyUser } from "@/lib/notify.server";
-import { MIN_DEPOSIT, MIN_WITHDRAWAL } from "@/lib/psp";
+import { MIN_DEPOSIT, effectiveMinDeposit, MIN_WITHDRAWAL } from "@/lib/psp";
 import { QUESTIONS, riskToleranceFor, scoreAnswers } from "@/lib/questionnaire";
 
 const asList = (result) => (Array.isArray(result) ? result : result?.items ?? []);
@@ -22,7 +22,7 @@ export const getOnboarding = createServerFn({ method: "GET" })
       getDepositState(db, userId),
       getPlatformSettings(db),
     ]);
-    const minDeposit = Number(settings?.min_deposit ?? MIN_DEPOSIT);
+    const minDeposit = effectiveMinDeposit(settings);
     // A balance credited by the desk (demo account, correction) also counts as funded.
     const credited = depositState.completed > 0 || Number(account?.balance ?? 0) > 0;
     const funded = credited || depositState.open;
@@ -124,6 +124,18 @@ export const submitKycDocument = createServerFn({ method: "POST" })
       link: "/verification-kyc",
     });
     return doc;
+  });
+
+// Identity verification can be postponed: the client can deposit and trade, but no withdrawal is paid before
+// the KYC file is approved (checked in createWithdrawalOrder).
+export const skipKyc = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .handler(async ({ context }) => {
+    const db = context.getDb();
+    const profile = await getProfile(db, context.user.id, { create: true });
+    if (profile.kyc_status === "approved" || profile.kyc_status === "pending") return { skipped: false };
+    await db.asServiceRole.entities.ClientProfile.update(profile.id, { kyc_skipped_at: new Date().toISOString(), onboarding_step: "questionnaire" });
+    return { skipped: true };
   });
 
 export const submitQuestionnaire = createServerFn({ method: "POST" })

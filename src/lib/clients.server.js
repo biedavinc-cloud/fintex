@@ -110,8 +110,8 @@ export function computeNextStep(profile, funded) {
     !profile.date_of_birth
   )
     return "profile";
-  if (profile.kyc_status === "not_started" || profile.kyc_status === "rejected")
-    return "kyc";
+  // KYC can be postponed (kyc_skipped_at): it is then required before the first withdrawal only.
+  if ((profile.kyc_status === "not_started" || profile.kyc_status === "rejected") && !profile.kyc_skipped_at) return "kyc";
   if (!profile.questionnaire_completed) return "questionnaire";
   // The deposit is optional to finish the file (the client can fund later), but required to trade.
   if (!funded) return "deposit";

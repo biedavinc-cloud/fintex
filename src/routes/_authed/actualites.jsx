@@ -193,7 +193,7 @@ function NewsPage() {
           <Panel title="Avertissement" subtitle="Information, pas conseil">
             <p className="text-[10.5px] leading-relaxed text-[#9CA3AF]">
               Les contenus publiés sont fournis à titre informatif et ne constituent pas une recommandation
-              d'investissement. Le trading de CFD comporte un risque de perte en capital. Les cotations proviennent de flux de marché en direct (Binance, Kraken, Twelve Data).
+              d'investissement. Le trading de CFD comporte un risque de perte en capital. Les cotations proviennent de flux de marché en direct (Binance, Kraken, gold-api, Yahoo Finance).
             </p>
           </Panel>
         </div>

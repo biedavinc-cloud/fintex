@@ -14,7 +14,7 @@ export const Route = createFileRoute("/_authed/parametres-trading")({
   component: TradingSettingsPage,
 });
 
-const ASSETS = ["Forex", "Indices", "Metals", "Energies", "Crypto"];
+const ASSETS = ["Forex", "Indices", "Metals", "Energies", "Crypto", "Stocks"];
 const EXPERIENCE = ["Débutant", "Intermédiaire", "Avancé", "Professionnel"];
 
 const TOGGLES = [

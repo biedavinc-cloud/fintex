@@ -9,7 +9,7 @@ export const TIERS = [
   {
     key: "prime",
     name: "Prime",
-    minDeposit: 10,
+    minDeposit: 200,
     audience: "Premier compte",
     perks: ["5 classes d'actifs", "Exécution au marché", "Support par e-mail"],
   },

@@ -146,8 +146,8 @@ export const startBot = createServerFn({ method: "POST" })
     const { bots: rules } = await s.getAutomation(db);
     if (!rules.enabled) throw fail("Les bots de trading sont momentanément indisponibles.");
     const profile = await s.getProfile(db, context.user.id);
-    if (!profile?.questionnaire_completed || profile.kyc_status === "not_started") {
-      throw fail("Terminez l'ouverture de votre compte (vérification et questionnaire) avant d'activer un bot.");
+    if (!profile?.questionnaire_completed) {
+      throw fail("Répondez au questionnaire d'adéquation avant d'activer un bot.");
     }
     const account = await s.loadAccount(service, context.user.id);
     const { completed } = await s.getDepositState(service, context.user.id);

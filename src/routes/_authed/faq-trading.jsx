@@ -40,7 +40,7 @@ const GROUPS = [
     items: [
       {
         q: "Quel est le montant minimum de dépôt ?",
-        a: "10 USD (Prime). Pro demande un dépôt de 500 USD et Elite de 5 000 USD. Les dépôts sont possibles via PayUnit (mobile money, carte), PayPal, USDT TRC20 ou virement bancaire.",
+        a: "200 USD (Prime). Pro demande un dépôt de 500 USD et Elite de 5 000 USD. Les dépôts sont possibles via PayUnit (mobile money, carte), PayPal, USDT TRC20 ou virement bancaire.",
       },
       {
         q: "Quel est le montant minimum de retrait ?",

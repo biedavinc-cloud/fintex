@@ -229,5 +229,12 @@
  "Le titulaire doit être vous-même": "The holder must be you",
  "Bots des clients (": "Client bots (",
  "Protections (": "Protections (",
- "Remboursements à valider (": "Refunds to approve ("
+ "Remboursements à valider (": "Refunds to approve (",
+ "Actions US": "US stocks",
+ "Fin du compte démo": "Demo account ended",
+ "USD/JPY, NZD/USD, USD/ZAR, USD/MXN · Yahoo Finance (sans clé)": "USD/JPY, NZD/USD, USD/ZAR, USD/MXN · Yahoo Finance (no key)",
+ "Paires croisées · calculées depuis les majeures (temps réel)": "Cross pairs · computed from the majors (real time)",
+ "Actions US · Yahoo Finance (temps réel en séance de New York)": "US stocks · Yahoo Finance (real time during the New York session)",
+ "Les cotations proviennent de flux de marché en direct (Binance, Kraken, gold-api, Yahoo Finance).": "Quotes come from live market feeds (Binance, Kraken, gold-api, Yahoo Finance).",
+ "Oui. Les cotations proviennent de flux de marché en direct : Binance et Kraken pour la crypto, Kraken et Yahoo Finance pour le Forex (les paires croisées sont calculées à partir des majeures), gold-api pour les métaux et Yahoo Finance pour les actions US pendant la séance de New York. Les indices et l'énergie sont affichés en différé tant qu'un flux temps réel (OANDA) n'est pas branché.": "Yes. Quotes come from live market feeds: Binance and Kraken for crypto, Kraken and Yahoo Finance for Forex (cross pairs are computed from the majors), gold-api for metals and Yahoo Finance for US stocks during the New York session. Indices and energy are shown delayed until a real-time feed (OANDA) is connected."
 }

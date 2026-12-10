@@ -1,6 +1,8 @@
 // Payment providers exposed to clients. Settlement is validated by the desk
 // from the admin back-office (USDT / PayUnit / PayPal references).
-export const MIN_DEPOSIT = 10;
+// Legal floor for a deposit (counsel's requirement): the desk can raise it in Settings, never lower it.
+export const MIN_DEPOSIT = 200;
+export const effectiveMinDeposit = (settings) => Math.max(MIN_DEPOSIT, Number(settings?.min_deposit ?? MIN_DEPOSIT) || MIN_DEPOSIT);
 export const MIN_WITHDRAWAL = 10;
 
 export const PROVIDERS = [

@@ -38,7 +38,7 @@ import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/s
 const STEP_HINT = {
   profile: "complétez vos informations personnelles",
   kyc: "transmettez votre pièce d'identité",
-  deposit: "déposez des fonds pour commencer à trader (minimum 10 $)",
+  deposit: "déposez des fonds pour commencer à trader (minimum 200 $)",
   questionnaire: "complétez le questionnaire d'adéquation",
 };
 

@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { toast } from "@/lib/toast";
 import { ArrowRight, FileCheck2, Upload } from "lucide-react";
 import { db } from "@/api/client";
-import { submitKycDocument } from "@/lib/onboarding-fns";
+import { skipKyc, submitKycDocument } from "@/lib/onboarding-fns";
 import { Badge, GhostButton, PrimaryButton, SelectField, TextField } from "@/components/app/ui";
 
 const DOC_TYPES = ["Passeport", "Emirates ID", "Justificatif de domicile", "Autre"];
@@ -113,12 +113,35 @@ export default function KycStep({ state, onSaved, onNext }) {
         <PrimaryButton type="button" onClick={upload} disabled={busy}>
           {busy ? "Transmission…" : "Transmettre le document"}
         </PrimaryButton>
-        {submitted && (
+        {submitted ? (
           <GhostButton type="button" onClick={onNext} className="inline-flex items-center gap-2">
             Continuer vers le questionnaire <ArrowRight className="h-3.5 w-3.5" />
           </GhostButton>
+        ) : (
+          <GhostButton
+            type="button"
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              try {
+                await skipKyc();
+                onNext();
+              } catch (err) {
+                setError(err?.message || "Action impossible");
+              } finally {
+                setBusy(false);
+              }
+            }}
+            className="inline-flex items-center gap-2"
+          >
+            Faire plus tard <ArrowRight className="h-3.5 w-3.5" />
+          </GhostButton>
         )}
-        <p className="text-[10px] text-[#6B7280]">Vérification sous 24 h ouvrées · vous pouvez continuer pendant l'examen.</p>
+        <p className="text-[10px] text-[#6B7280]">
+          {submitted
+            ? "Vérification sous 24 h ouvrées · vous pouvez continuer pendant l'examen."
+            : "Vous pouvez déposer et trader sans attendre : la vérification sera exigée avant votre premier retrait."}
+        </p>
       </div>
     </div>
   );

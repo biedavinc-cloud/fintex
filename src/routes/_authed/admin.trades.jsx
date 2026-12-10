@@ -1,8 +1,9 @@
 import { t } from "@/i18n/core";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { downloadCsv } from "@/lib/csv";
 import { createFileRoute } from "@tanstack/react-router";
 import { toast } from "@/lib/toast";
-import { Loader2, Search } from "lucide-react";
+import { Loader2, Search, Download } from "lucide-react";
 import { adminCancelPendingOrder, adminListPositions } from "@/lib/admin-fns";
 import { useLivePrices } from "@/hooks/useLivePrices";
 import { formatMoney, formatPrice, getInstrument, positionPnl, requiredMargin } from "@/lib/instruments";
@@ -118,6 +119,25 @@ function TradesControlPage() {
             position (prix d'entrée, volume, protections, solde) ou clôturez-la au prix du marché.
           </p>
         </div>
+        <button
+            type="button"
+            disabled={!rows?.length}
+            onClick={() => downloadCsv(`trades-${new Date().toISOString().slice(0, 10)}.csv`, rows, [
+              { label: "Client", value: (row) => row.client_email ?? row.email ?? "" },
+              { label: "Instrument", value: "symbol" },
+              { label: "Sens", value: "side" },
+              { label: "Lots", value: "lots" },
+              { label: "Entrée", value: "entry_price" },
+              { label: "Clôture", value: "close_price" },
+              { label: "P&L", value: "pnl" },
+              { label: "Statut", value: "status" },
+              { label: "Ouverture", value: (row) => row.opened_at ?? row.created_date },
+              { label: "Fermeture", value: "closed_at" },
+            ])}
+            className="inline-flex items-center gap-1.5 border border-[#1F2937] px-3 py-1.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[#9CA3AF] hover:text-[#F9FAFB] disabled:opacity-40"
+          >
+            <Download className="h-3.5 w-3.5" /> CSV
+          </button>
         <span className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#10B981]">
           <span className="h-1.5 w-1.5 animate-pulse bg-[#10B981]" /> Flux live
         </span>

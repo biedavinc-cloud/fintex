@@ -1,7 +1,8 @@
 import { t } from "@/i18n/core";
 import { useCallback, useEffect, useState } from "react";
+import { downloadCsv } from "@/lib/csv";
 import { createFileRoute } from "@tanstack/react-router";
-import { Loader2 } from "lucide-react";
+import { Loader2, Download } from "lucide-react";
 import { adminListPayments } from "@/lib/admin-fns";
 import PaymentReviewList, { isActionable } from "@/components/admin/PaymentReviewList";
 
@@ -43,6 +44,24 @@ function PaymentsPage() {
     <div>
       <p className="text-[9.5px] font-semibold uppercase tracking-[0.2em] text-[#C8A96A]">Trésorerie</p>
       <h1 className="mt-1 font-display text-[22px] font-bold text-[#F9FAFB]">Dépôts & retraits</h1>
+      <div className="mt-2"><button
+            type="button"
+            disabled={!orders?.length}
+            onClick={() => downloadCsv(`paiements-${new Date().toISOString().slice(0, 10)}.csv`, orders, [
+              { label: "Référence", value: "reference" },
+              { label: "Type", value: "type" },
+              { label: "Client", value: (row) => row.client_email ?? "" },
+              { label: "Montant", value: "amount" },
+              { label: "Moyen", value: "provider" },
+              { label: "Statut", value: "status" },
+              { label: "Destination", value: "destination" },
+              { label: "Référence externe", value: "external_ref" },
+              { label: "Créé", value: "created_date" },
+            ])}
+            className="inline-flex items-center gap-1.5 border border-[#1F2937] px-3 py-1.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[#9CA3AF] hover:text-[#F9FAFB] disabled:opacity-40"
+          >
+            <Download className="h-3.5 w-3.5" /> CSV
+          </button></div>
       <p className="mt-1 text-[11px] text-[#9CA3AF]">
         Ouvrez une opération pour voir le dossier du client et les contrôles automatiques. Un dépôt n'est crédité
         qu'après vérification des fonds reçus ; un retrait est approuvé, puis marqué payé avec la référence d'envoi. Un

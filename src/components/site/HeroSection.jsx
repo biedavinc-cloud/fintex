@@ -3,7 +3,8 @@ import { motion } from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
 import { useLivePrices } from "@/hooks/useLivePrices";
 import { getInstrument } from "@/lib/instruments";
-import { bidAsk } from "@/lib/pricing";
+import { bidAsk, spreadPips } from "@/lib/pricing";
+import { MIN_DEPOSIT } from "@/lib/psp";
 import HeroMockup from "@/components/site/HeroMockup";
 
 const container = {
@@ -17,9 +18,9 @@ const item = {
 };
 
 const STATS = [
-  { label: "Spreads dès", value: "0.8 pip" },
+  { label: "Spreads dès", value: `${spreadPips("EUR/USD", "elite")} pip` },
   { label: "Effet de levier", value: "1:400" },
-  { label: "Dépôt minimum", value: "$10" },
+  { label: "Dépôt minimum", value: `$${MIN_DEPOSIT}` },
 ];
 
 export default function HeroSection() {

@@ -114,7 +114,7 @@ export const saveTradingSettings = createServerFn({ method: "POST" })
       max_daily_loss: z.number().min(0).max(1000000).optional(),
       default_sl_pips: z.number().min(0).max(5000).optional(),
       default_tp_pips: z.number().min(0).max(5000).optional(),
-      preferred_asset: z.enum(["Forex", "Indices", "Metals", "Energies", "Crypto"]).optional(),
+      preferred_asset: z.enum(["Forex", "Indices", "Metals", "Energies", "Crypto", "Stocks"]).optional(),
       trading_experience: z.enum(["Débutant", "Intermédiaire", "Avancé", "Professionnel"]).optional(),
       notify_on_open: z.boolean().optional(),
       notify_on_close: z.boolean().optional(),

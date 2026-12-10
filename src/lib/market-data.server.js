@@ -592,6 +592,7 @@ async function fetchCryptoQuotes() {
     ["binance", fetchBinanceQuotes],
     ["kraken", fetchKrakenQuotes],
     ["okx", fetchOkxQuotes],
+    ["kucoin", fetchKucoinQuotes],
   ]) {
     try {
       const quotes = await fetcher();
@@ -601,6 +602,24 @@ async function fetchCryptoQuotes() {
     }
   }
   throw new Error(errors.join(" · "));
+}
+
+async function fetchKucoinQuotes() {
+  const body = await fetchJson("https://api.kucoin.com/api/v1/market/allTickers", 8000);
+  if (body?.code !== "200000") throw new Error(body?.msg || "KuCoin a refusé la requête");
+  const byId = new Map((body.data?.ticker ?? []).map((row) => [row.symbol, row]));
+  const time = new Date(Number(body.data?.time) || Date.now()).toISOString();
+  const out = [];
+  for (const [desk, binance] of Object.entries(BINANCE_SYMBOLS)) {
+    const row = byId.get(binance.replace(/USDT$/, "-USDT"));
+    const bid = num(row?.buy);
+    const ask = num(row?.sell);
+    const last = num(row?.last);
+    const mid = bid && ask ? (bid + ask) / 2 : last;
+    if (!mid) continue;
+    out.push({ symbol: desk, mid, bid, ask, change_pct: (num(row?.changeRate) || 0) * 100, market_open: true, quote_time: time, source: "kucoin" });
+  }
+  return out;
 }
 
 async function fetchOkxQuotes() {
@@ -898,7 +917,7 @@ function isTradable(quote, config) {
   // Delayed quotes are for information only; a quote from a source no longer assigned is ignored.
   if (quote.source === "delayed") return false;
   const assignedSource = config.sources?.[quote.symbol];
-  const sourceOf = { binance: "crypto", kraken: "crypto", okx: "crypto", kraken_fx: "fx", "gold-api": "metals" };
+  const sourceOf = { binance: "crypto", kraken: "crypto", okx: "crypto", kucoin: "crypto", kraken_fx: "fx", "gold-api": "metals" };
   if (assignedSource && (sourceOf[quote.source] ?? quote.source) !== assignedSource) return false;
   const maxAge =
     quote.source === "twelvedata" ? Math.max(90, config.cycle * 1.5) : quote.source === "oanda" ? 15 : quote.source === "stocks" ? 45 : 30;
@@ -1129,7 +1148,7 @@ export async function marketFeedStatus() {
       .filter(([desk, ticker]) => getInstrument(desk) && config.blocked?.includes(ticker))
       .map(([desk]) => desk),
     sources: states.map((s) => {
-      const providerOf = { crypto: ["binance", "kraken", "okx"], fx: ["kraken_fx"], metals: ["gold-api"] };
+      const providerOf = { crypto: ["binance", "kraken", "okx", "kucoin"], fx: ["kraken_fx"], metals: ["gold-api"] };
       const members = counts.filter((c) => (providerOf[s.source] ?? [s.source]).includes(c.source));
       const last = members.map((c) => new Date(c.last).getTime()).sort((a, b) => b - a)[0];
       return {

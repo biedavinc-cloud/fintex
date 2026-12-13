@@ -244,6 +244,17 @@ function TerminalPage() {
         </div>
       )}
 
+      {usedMargin > 0 && (equity / usedMargin) * 100 < 100 && (
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border border-[#EF4444]/50 bg-[#EF4444]/10 px-4 py-2.5">
+          <p className="text-[11.5px] font-semibold text-ui-strong">
+            {`Appel de marge : niveau ${Math.round((equity / usedMargin) * 100)} %. À 50 %, vos positions les plus perdantes sont clôturées automatiquement.`}
+          </p>
+          <Link to="/gestion-fonds" className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-[#EF4444]">
+            Déposer des fonds
+          </Link>
+        </div>
+      )}
+
       <AccountBar
         equity={equity}
         balance={balance}

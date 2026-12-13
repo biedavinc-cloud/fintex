@@ -42,7 +42,7 @@ export const PAYOUT_METHODS = {
   },
   payunit: {
     label: "Mobile Money",
-    help: "Le paiement est envoyé sur votre compte Mobile Money, en XAF au taux du jour.",
+    help: "Le montant en USD est envoyé sur votre compte Mobile Money, converti au taux du jour sans frais Fintex.",
     fields: [
       { key: "operator", label: "Opérateur", kind: "select", options: ["Orange Money", "MTN Mobile Money"], required: true },
       { key: "phone", label: "Numéro Mobile Money (avec indicatif)", kind: "phone", placeholder: "+XXX XX XXX XXXX", required: true },

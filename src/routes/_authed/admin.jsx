@@ -1,10 +1,15 @@
 import { t } from "@/i18n/core";
-import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
+import { createFileRoute, Link, notFound, Outlet } from "@tanstack/react-router";
 import { ShieldAlert } from "lucide-react";
 import AdminShell from "@/components/admin/AdminShell";
 
 export const Route = createFileRoute("/_authed/admin")({
   head: () => ({ meta: [{ title: t("Back-office · Fintex Capital") }] }),
+  // Strict isolation: a client account never sees the back-office, not even its existence (404), whatever
+  // the link. Every server function checks the staff role again on its own (admin-fns, crm-fns, staff-fns…).
+  beforeLoad: ({ context }) => {
+    if (context.user?.role !== "admin") throw notFound();
+  },
   component: AdminLayout,
 });
 

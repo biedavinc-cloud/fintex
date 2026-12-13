@@ -33,9 +33,9 @@ export default function AccountSwitcher() {
     setBusy(true);
     try {
       await switchTradingAccount({ data: { kind } });
-      await queryClient.invalidateQueries();
-      await refetch();
-      toast.success(kind === "demo" ? "Compte démo activé : vous tradez avec un solde virtuel." : "Compte réel activé.");
+      // Every view (balances, equity, positions, orders, history) reloads on the new account.
+      window.location.reload();
+      return;
     } catch (error) {
       toast.error(error?.message ?? "Changement de compte impossible.");
     } finally {
@@ -47,9 +47,8 @@ export default function AccountSwitcher() {
     setBusy(true);
     try {
       await resetDemoBalance();
-      await queryClient.invalidateQueries();
-      await refetch();
-      toast.success("Solde démo réinitialisé à $10,000.");
+      window.location.reload();
+      return;
     } catch (error) {
       toast.error(error?.message ?? "Réinitialisation impossible.");
     } finally {

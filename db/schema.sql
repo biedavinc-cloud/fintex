@@ -200,3 +200,6 @@ create unique index if not exists crm_api_log_idem_uidx on crm_api_log (connecti
 -- Connexion par lien magique (e-mail) : nouvel usage des codes.
 alter table auth_codes drop constraint if exists auth_codes_purpose_check;
 alter table auth_codes add constraint auth_codes_purpose_check check (purpose in ('verify_email', 'reset_password', 'invite', 'magic_login'));
+
+-- Notifications lues par destinataire (data->>'user_id').
+create index if not exists records_notification_user_idx on records ((data->>'user_id'), created_date desc) where entity = 'Notification';

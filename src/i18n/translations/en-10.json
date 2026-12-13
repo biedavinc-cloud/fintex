@@ -527,5 +527,13 @@
  "Prime, Pro et Elite : spreads dès 0,1 pip, commission, levier jusqu'à 1:400 et dépôt minimum de $200. Comparez les comptes Fintex Capital.": "Prime, Pro and Elite: spreads from 0.1 pip, commission, leverage up to 1:400 and a $200 minimum deposit. Compare Fintex Capital accounts.",
  "Le terminal Fintex sur navigateur, mobile et ordinateur : graphiques avancés, ordres en un clic, analyste IA et compte démo.": "The Fintex terminal on browser, mobile and desktop: advanced charts, one-click orders, AI analyst and demo account.",
  "62 CFD en direct : Forex majeurs et croisés, indices, or et métaux, pétrole et gaz, crypto et actions US. Spreads et marges par instrument.": "62 live CFDs: Forex majors and crosses, indices, gold and metals, oil and gas, crypto and US stocks. Spreads and margins per instrument.",
- "Fintex Capital · Trading CFD multi-actifs en direct": "Fintex Capital · Live multi-asset CFD trading"
+ "Fintex Capital · Trading CFD multi-actifs en direct": "Fintex Capital · Live multi-asset CFD trading",
+ "Appel de marge : niveau {} %. À 50 %, vos positions les plus perdantes sont clôturées automatiquement.": "Margin call: level {}%. At 50%, your most losing positions are closed automatically.",
+ "Niveau de marge": "Margin level",
+ "Stop-out à {} %": "Stop-out at {}%",
+ "Montant du dépôt : {} USD, à régler sur la page de paiement sécurisée PayUnit (Mobile Money ou carte). Votre compte est crédité automatiquement dès la confirmation du paiement.": "Deposit amount: {} USD, to be paid on the secure PayUnit payment page (Mobile Money or card). Your account is credited automatically as soon as the payment is confirmed.",
+ "Page de paiement sécurisée PayUnit (Mobile Money, carte). Montant en USD, crédit automatique dès confirmation.": "Secure PayUnit payment page (Mobile Money, card). Amount in USD, credited automatically once confirmed.",
+ "Le montant en USD est envoyé sur votre compte Mobile Money, converti au taux du jour sans frais Fintex.": "The USD amount is sent to your Mobile Money account, converted at the day's rate with no Fintex fee.",
+ "Tous les montants sont exprimés et crédités en USD, sans frais de conversion Fintex : le montant déposé est crédité intégralement.": "All amounts are expressed and credited in USD, with no Fintex conversion fee: the deposited amount is credited in full.",
+ "Cette adresse appartient à un compte client : invitez le membre de l'équipe avec une adresse dédiée.": "This address belongs to a client account: invite the team member with a dedicated address."
 }

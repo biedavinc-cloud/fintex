@@ -28,7 +28,7 @@ export const PROVIDERS = [
     id: "payunit",
     label: "PayUnit",
     tag: "Mobile Money · Carte",
-    note: "Page de paiement sécurisée PayUnit (Orange Money, MTN Mobile Money, carte), réglée en XAF au taux du jour. Crédit automatique dès confirmation.",
+    note: "Page de paiement sécurisée PayUnit (Mobile Money, carte). Montant en USD, crédit automatique dès confirmation.",
   },
   {
     id: "paypal",

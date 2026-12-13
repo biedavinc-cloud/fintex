@@ -137,9 +137,8 @@ export const inviteStaff = createServerFn({ method: "POST" })
     const existing = (await service.entities.User.filter({ email }))[0];
     if (existing) {
       if (existing.role === "admin") throw new Error("Ce membre a déjà accès au back-office.");
-      await service.entities.User.update(existing.id, { role: "admin", staff_role: data.staff_role });
-      await audit(context.user, "staff.upgrade", existing.id, { staff_role: data.staff_role });
-      return { invited: false, upgraded: true };
+      // A trader account is never turned into a staff account: the team uses dedicated addresses.
+      throw new Error("Cette adresse appartient à un compte client : invitez le membre de l'équipe avec une adresse dédiée.");
     }
 
     // New staff member: an account without password plus a 7-day invitation link to choose one.

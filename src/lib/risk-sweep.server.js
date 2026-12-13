@@ -57,6 +57,7 @@ async function runStopOut(service, quotes, summary) {
               category: "trade",
               severity: "warning",
               link: "/historique-positions",
+              email: !isDemo(account),
             }),
           });
           summary.closed += 1;
@@ -76,7 +77,17 @@ async function runStopOut(service, quotes, summary) {
               category: "trade",
               severity: "warning",
               link: "/gestion-risques",
+              // Real money: also by email, with the figures, and to the client's CRM agent.
+              email: !isDemo(account),
+              highlight: { label: "Niveau de marge", value: `${Math.round(level * 100)} %`, hint: `Stop-out à ${STOP_OUT_LEVEL * 100} %` },
             });
+            if (!isDemo(account)) {
+              const { dispatchCrmEvent } = await import("@/lib/crm.server");
+              await dispatchCrmEvent(null, "position.margin_call", {
+                client_id: userId,
+                account: { id: account.id, balance, margin_level_pct: Math.round(level * 100), used_margin: Math.round(used * 100) / 100 },
+              });
+            }
           }
         }
         break;

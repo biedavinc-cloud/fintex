@@ -18,7 +18,7 @@ export const CRM_EVENT_GROUPS = [
       "withdrawal.rejected",
     ],
   },
-  { group: "Trading", events: ["trade.first", "trade.opened", "trade.closed", "position.stop_out"] },
+  { group: "Trading", events: ["trade.first", "trade.opened", "trade.closed", "position.margin_call", "position.stop_out"] },
   {
     group: "Relation client",
     events: ["note.created", "task.created", "task.updated", "message.sent", "message.received", "call.logged", "crm.request.pending", "crm.request.resolved"],

@@ -160,7 +160,7 @@ async function startPayunitCheckout(db, order) {
       amount_xaf: amountXaf,
       xaf_rate: Math.round(rate * 1000) / 1000,
       checkout_url: url,
-      instructions: `Montant à régler : ${amountXaf.toLocaleString("en-US")} XAF (${order.amount} USD) sur la page de paiement sécurisée PayUnit (Orange Money, MTN Mobile Money, carte). Votre compte est crédité automatiquement dès la confirmation du paiement.`,
+      instructions: `Montant du dépôt : ${order.amount} USD, à régler sur la page de paiement sécurisée PayUnit (Mobile Money ou carte). Votre compte est crédité automatiquement dès la confirmation du paiement.`,
     });
     return clientOrderView(updated);
   } catch (error) {

@@ -17,7 +17,15 @@ import { COUNTRIES } from "@/lib/countries";
  */
 export function RegisterPage() {
   // Tier chosen on the landing page (?tier=pro): pre-selected later on the deposit form.
+  const [refCode, setRefCode] = useState("");
+  const [refOpen, setRefOpen] = useState(false);
   useEffect(() => {
+    // Partner link (/r/CODE or ?ref=CODE): the code is shown and sent with the sign-up.
+    const ref = (new URLSearchParams(window.location.search).get("ref") ?? "").trim().toUpperCase();
+    if (/^[A-Z0-9]{5,16}$/.test(ref)) {
+      setRefCode(ref);
+      setRefOpen(true);
+    }
     const tier = new URLSearchParams(window.location.search).get("tier");
     if (["prime", "pro", "elite"].includes(tier)) {
       try {
@@ -61,7 +69,7 @@ export function RegisterPage() {
     setBusy(true);
     try {
       const result = await register({
-        data: { email, password, full_name: fullName.trim(), country, phone: phone.trim(), turnstile: human ?? undefined },
+        data: { email, password, full_name: fullName.trim(), country, phone: phone.trim(), ...(refCode.trim() ? { ref_code: refCode.trim().toUpperCase() } : {}), turnstile: human ?? undefined },
       });
       if (result?.verify) {
         setVerifyEmail(result.email);
@@ -134,6 +142,16 @@ export function RegisterPage() {
             <Input id="register-confirm" type="password" autoComplete="new-password" placeholder="••••••••" value={confirm} onChange={(e) => setConfirm(e.target.value)} className="h-12 pl-10" disabled={busy} required />
           </div>
         </div>
+        {refOpen ? (
+          <div className="space-y-2">
+            <Label htmlFor="register-ref">Code partenaire (facultatif)</Label>
+            <Input id="register-ref" value={refCode} onChange={(e) => setRefCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))} maxLength={16} className="h-12 uppercase tracking-[0.12em]" disabled={busy} placeholder="ABCD2345" />
+          </div>
+        ) : (
+          <button type="button" onClick={() => setRefOpen(true)} className="text-xs font-semibold text-muted-foreground underline-offset-2 hover:text-foreground hover:underline">
+            Vous avez un code partenaire ?
+          </button>
+        )}
         <label className="flex items-start gap-2 text-xs text-muted-foreground">
           <input type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} className="mt-0.5 h-3.5 w-3.5 accent-[#C1121F]" />
           <span>

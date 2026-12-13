@@ -1,20 +1,69 @@
 import { useEffect, useState } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { ArrowUpRight, LayoutDashboard, LogOut, Menu } from "lucide-react";
+import { ArrowUpRight, Handshake, LayoutDashboard, LogOut, Menu, MessageSquare } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import FintexLogo from "@/components/brand/FintexLogo";
 import ThemeToggle from "@/components/site/ThemeToggle";
 import { LanguageSwitch } from "@/components/i18n/LanguageSwitch";
 import { useAreaTheme } from "@/lib/ThemeContext";
 
+// Four destinations only: the rest (contact, terminal, legal) lives in the footer and the mobile menu.
 const NAV = [
   { label: "Marchés", to: "/markets" },
   { label: "Plateformes", to: "/platforms" },
   { label: "Comptes", to: "/accounts" },
-  { label: "Terminal", to: "/terminal" },
+  { label: "Partenaires", to: "/partenaires" },
 ];
+
+function UserMenu({ user, logout }) {
+  const initial = (user.full_name || user.email || "?").trim().charAt(0).toUpperCase();
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button
+          type="button"
+          aria-label="Mon compte"
+          className="hidden h-9 w-9 place-items-center rounded-full border border-border text-[13px] font-bold text-ink/75 transition-colors hover:border-cta/40 hover:text-cta sm:grid"
+        >
+          {initial}
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-56">
+        <DropdownMenuLabel className="truncate text-[11.5px] font-medium text-muted-foreground">{user.email}</DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem asChild>
+          <Link to="/tableau-bord" className="cursor-pointer">
+            <LayoutDashboard className="mr-2 h-4 w-4" /> Mon espace
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link to="/partenaire" className="cursor-pointer">
+            <Handshake className="mr-2 h-4 w-4" /> Programme partenaire
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link to="/contact-support" className="cursor-pointer">
+            <MessageSquare className="mr-2 h-4 w-4" /> Contact
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={() => logout()} className="cursor-pointer text-cta focus:text-cta">
+          <LogOut className="mr-2 h-4 w-4" /> Déconnexion
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
 
 export function Logo({ dark = false }) {
   return <FintexLogo dark={dark} size={32} />;
@@ -69,59 +118,31 @@ export default function SiteHeader() {
                 </Link>
               );
             })}
-            <Link
-              to="/contact-support"
-              className="group relative py-2 text-[13.5px] font-medium text-ink/70 transition-colors hover:text-ink"
-            >
-              Contact
-              <span className="absolute inset-x-0 -bottom-[2px] h-[2px] origin-left scale-x-0 rounded-full bg-cta transition-transform duration-300 group-hover:scale-x-100" />
-            </Link>
           </nav>
         </div>
 
         <div className="flex items-center gap-2">
-          <LanguageSwitch className="hidden sm:inline-flex" tone="light" />
-          <span className="hidden min-[400px]:inline-flex">
+          <LanguageSwitch className="hidden md:inline-flex" tone="light" />
+          <span className="hidden md:inline-flex">
             <ThemeToggle />
           </span>
-          {user ? (
-            <>
-              <Link
-                to="/tableau-bord"
-                className="hidden items-center gap-1.5 rounded-full border border-border px-3.5 py-2 text-[12.5px] font-semibold text-ink/75 transition-colors hover:border-cta/40 hover:text-cta sm:flex"
-              >
-                <LayoutDashboard className="h-3.5 w-3.5" />
-                Mon espace
-              </Link>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="hidden h-9 rounded-full px-3 text-[12.5px] font-semibold text-ink/55 hover:text-cta sm:flex"
-                onClick={() => logout()}
-              >
-                <LogOut className="mr-1.5 h-3.5 w-3.5" />
-                Déconnexion
-              </Button>
-            </>
-          ) : (
-            <Link
-              to="/login"
-              className="hidden px-2 text-[13px] font-semibold text-ink/70 transition-colors hover:text-cta sm:block"
-            >
+          <span className="mx-1 hidden h-5 w-px bg-border md:block" />
+          {!user && (
+            <Link to="/login" className="hidden px-2 text-[13px] font-semibold text-ink/70 transition-colors hover:text-cta sm:block">
               Connexion
             </Link>
           )}
-
           <Button
             asChild
             size="sm"
             className="group h-9 rounded-full bg-cta px-4 text-[13px] font-semibold text-cta-foreground shadow-[0_14px_30px_-16px_rgba(193,18,31,0.95)] hover:bg-cta/90"
           >
-            <Link to="/terminal">
-              Ouvrir un compte
+            <Link to={user ? "/tableau-bord" : "/register"}>
+              {user ? "Mon espace" : "Ouvrir un compte"}
               <ArrowUpRight className="ml-1 h-3.5 w-3.5 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
             </Link>
           </Button>
+          {user && <UserMenu user={user} logout={logout} />}
 
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger asChild>
@@ -157,14 +178,24 @@ export default function SiteHeader() {
                 >
                   Contact
                 </Link>
-                <div className="px-3 py-3"><LanguageSwitch tone="light" /></div>
+                <Link
+                  to="/terminal"
+                  onClick={() => setOpen(false)}
+                  className="rounded-lg px-3 py-3 text-[15px] font-medium text-ink transition-colors hover:bg-secondary"
+                >
+                  Terminal
+                </Link>
+                <div className="flex items-center gap-2 px-3 py-3">
+                  <LanguageSwitch tone="light" />
+                  <ThemeToggle />
+                </div>
                 {user && (
                   <Link
-                    to="/tableau-bord"
+                    to="/partenaire"
                     onClick={() => setOpen(false)}
                     className="rounded-lg px-3 py-3 text-[15px] font-medium text-ink transition-colors hover:bg-secondary"
                   >
-                    Mon espace
+                    Programme partenaire
                   </Link>
                 )}
               </nav>

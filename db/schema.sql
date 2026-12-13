@@ -203,3 +203,179 @@ alter table auth_codes add constraint auth_codes_purpose_check check (purpose in
 
 -- Notifications lues par destinataire (data->>'user_id').
 create index if not exists records_notification_user_idx on records ((data->>'user_id'), created_date desc) where entity = 'Notification';
+
+-- ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
+-- Programme partenaires (IB, affiliés, Master IB / Sub-IB) : commissions CPA par trader qualifié.
+-- Le moteur (src/lib/partners.server.js) écrit seul dans ces tables, à partir des événements serveur confirmés
+-- (KYC validé, dépôt crédité, position réelle ouverte). Le grand livre et le journal sont en ajout seul.
+
+create table if not exists partners (
+  id                 text primary key default gen_random_uuid()::text,
+  user_id            text not null unique references app_users (id) on delete cascade,
+  code               text not null unique check (code ~ '^[A-Z0-9]{5,16}$'),
+  kind               text not null default 'ib' check (kind in ('ib', 'affiliate')),
+  status             text not null default 'pending' check (status in ('pending', 'active', 'suspended', 'rejected')),
+  parent_id          text references partners (id),
+  can_recruit        boolean not null default false,
+  master_share_pct   numeric not null default 0 check (master_share_pct >= 0 and master_share_pct <= 100),
+  eligible           boolean not null default true,
+  eligibility_note   text,
+  application        jsonb not null default '{}'::jsonb,
+  beneficiary        jsonb,
+  beneficiary_status text not null default 'none' check (beneficiary_status in ('none', 'pending', 'verified', 'rejected')),
+  clicks             bigint not null default 0,
+  level              text,
+  approved_by        text,
+  approved_at        timestamptz,
+  created_at         timestamptz not null default now(),
+  updated_at         timestamptz not null default now()
+);
+create index if not exists partners_parent_idx on partners (parent_id);
+create index if not exists partners_status_idx on partners (status, created_at desc);
+
+-- Une seule attribution par client, pour toujours (clé primaire) : pas de double attribution ni de double CPA.
+create table if not exists partner_referrals (
+  client_id        text primary key references app_users (id) on delete cascade,
+  partner_id       text not null references partners (id) on delete cascade,
+  master_id        text references partners (id),
+  source           text not null check (source in ('link', 'code')),
+  signup_ip        text,
+  status           text not null default 'attributed' check (status in ('attributed', 'review', 'qualified', 'rejected', 'reversed')),
+  checks           jsonb not null default '{}'::jsonb,
+  flags            jsonb not null default '[]'::jsonb,
+  qualification_id text unique,
+  qualified_at     timestamptz,
+  qualified_month  date,
+  review_note      text,
+  reviewed_by      text,
+  evaluated_at     timestamptz,
+  created_at       timestamptz not null default now(),
+  updated_at       timestamptz not null default now()
+);
+create index if not exists partner_referrals_partner_idx on partner_referrals (partner_id, status, qualified_month);
+create index if not exists partner_referrals_due_idx on partner_referrals (status, evaluated_at);
+
+-- Un relevé par partenaire et par mois civil (UTC). Ouvert pendant le mois, figé à la clôture.
+create table if not exists partner_months (
+  partner_id    text not null references partners (id) on delete cascade,
+  month         date not null,
+  qualified     int not null default 0,
+  level         text,
+  peak_level    text,
+  rate          numeric not null default 0,
+  gross         numeric not null default 0,
+  master_share  numeric not null default 0,
+  override      numeric not null default 0,
+  net           numeric not null default 0,
+  status        text not null default 'open' check (status in ('open', 'closed', 'validated')),
+  statement     jsonb,
+  closed_at     timestamptz,
+  validated_at  timestamptz,
+  updated_at    timestamptz not null default now(),
+  primary key (partner_id, month)
+);
+create index if not exists partner_months_status_idx on partner_months (status, month);
+
+-- Grand livre des commissions. Solde d'un compartiment = somme de ses lignes. entry_key rend chaque écriture
+-- idempotente (une clôture, une validation ou un retrait ne peut être passé deux fois).
+create table if not exists partner_ledger (
+  id           bigserial primary key,
+  partner_id   text not null references partners (id) on delete cascade,
+  entry_key    text not null unique,
+  bucket       text not null check (bucket in ('pending', 'available', 'processing', 'paid')),
+  amount       numeric not null,
+  kind         text not null,
+  month        date,
+  ref          text,
+  note         text,
+  actor_id     text,
+  actor_email  text,
+  created_at   timestamptz not null default now()
+);
+create index if not exists partner_ledger_partner_idx on partner_ledger (partner_id, created_at desc);
+
+-- Journal d'audit du programme (attributions, qualifications, niveaux, revues, décisions).
+create table if not exists partner_events (
+  id           bigserial primary key,
+  partner_id   text references partners (id) on delete cascade,
+  client_id    text,
+  kind         text not null,
+  actor_id     text,
+  actor_email  text,
+  data         jsonb not null default '{}'::jsonb,
+  created_at   timestamptz not null default now()
+);
+create index if not exists partner_events_partner_idx on partner_events (partner_id, created_at desc);
+create index if not exists partner_events_created_idx on partner_events (created_at desc);
+
+create table if not exists partner_withdrawals (
+  id           text primary key default gen_random_uuid()::text,
+  partner_id   text not null references partners (id) on delete cascade,
+  amount       numeric not null check (amount > 0),
+  status       text not null default 'pending' check (status in ('pending', 'under_review', 'approved', 'processing', 'paid', 'rejected')),
+  beneficiary  jsonb not null,
+  reference    text,
+  note         text,
+  decided_by   text,
+  created_at   timestamptz not null default now(),
+  updated_at   timestamptz not null default now()
+);
+create index if not exists partner_withdrawals_partner_idx on partner_withdrawals (partner_id, created_at desc);
+create index if not exists partner_withdrawals_status_idx on partner_withdrawals (status, created_at);
+
+-- Ajustements (corrections, annulations de commissions frauduleuses) : demandés puis approuvés par une autre
+-- personne, et seulement alors écrits au grand livre.
+create table if not exists partner_adjustments (
+  id            text primary key default gen_random_uuid()::text,
+  partner_id    text not null references partners (id) on delete cascade,
+  amount        numeric not null check (amount <> 0),
+  bucket        text not null check (bucket in ('pending', 'available')),
+  reason        text not null,
+  reference     text not null,
+  client_id     text,
+  status        text not null default 'pending' check (status in ('pending', 'approved', 'rejected')),
+  requested_by  text not null,
+  requested_email text,
+  decided_by    text,
+  decided_email text,
+  decided_at    timestamptz,
+  decision_note text,
+  created_at    timestamptz not null default now()
+);
+create index if not exists partner_adjustments_status_idx on partner_adjustments (status, created_at desc);
+
+-- Barème et règles de qualification : chaque version est proposée, puis approuvée par un autre super admin
+-- avant de devenir active.
+create table if not exists partner_config (
+  id            bigserial primary key,
+  config        jsonb not null,
+  status        text not null default 'pending' check (status in ('pending', 'active', 'superseded', 'rejected')),
+  note          text,
+  proposed_by   text not null,
+  proposed_email text,
+  decided_by    text,
+  decided_email text,
+  decided_at    timestamptz,
+  created_at    timestamptz not null default now()
+);
+create unique index if not exists partner_config_one_active_uidx on partner_config (status) where status = 'active';
+
+-- Écritures financières et journal immuables : aucune modification, aucune suppression (une correction passe
+-- par une nouvelle écriture). Seule une purge explicite (set_config('fintex.purge','on') dans la même
+-- transaction) peut retirer des données de test.
+create or replace function partner_append_only() returns trigger
+language plpgsql as $fn$
+begin
+  if tg_op = 'DELETE' and coalesce(current_setting('fintex.purge', true), '') = 'on' then
+    return old;
+  end if;
+  raise exception 'Écriture financière immuable : passez une écriture corrective.' using errcode = 'P0001';
+end
+$fn$;
+
+drop trigger if exists partner_ledger_append_only on partner_ledger;
+create trigger partner_ledger_append_only before update or delete on partner_ledger
+  for each row execute function partner_append_only();
+drop trigger if exists partner_events_append_only on partner_events;
+create trigger partner_events_append_only before update or delete on partner_events
+  for each row execute function partner_append_only();

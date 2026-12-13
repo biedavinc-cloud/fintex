@@ -3,7 +3,7 @@ import ThemeToggle from "@/components/site/ThemeToggle";
 import { useAreaTheme } from "@/lib/ThemeContext";
 import { t } from "@/i18n/core";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Activity, ArrowLeft, Bell, KeyRound, LayoutDashboard, MessageSquare, Newspaper, Settings, ShieldCheck, UserCog, Users, Wallet, Percent, Bot, ScrollText, Mail, Plug, Sparkles } from "lucide-react";
+import { Activity, ArrowLeft, Bell, KeyRound, LayoutDashboard, MessageSquare, Newspaper, Settings, ShieldCheck, UserCog, Users, Wallet, Percent, Bot, ScrollText, Mail, Plug, Sparkles, Handshake } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
 import { FintexMark } from "@/components/brand/FintexLogo";
 
@@ -13,6 +13,7 @@ const NAV = [
   { to: "/admin/trades", label: "Contrôle des trades", icon: Activity },
   { to: "/admin/kyc", label: "Vérifications KYC", icon: ShieldCheck },
   { to: "/admin/paiements", label: "Paiements", icon: Wallet },
+  { to: "/admin/partenaires", label: "Partenaires CPA", icon: Handshake },
   { to: "/admin/support-tickets", label: "Support", icon: MessageSquare },
   { to: "/admin/alertes-prix", label: "Alertes prix", icon: Bell },
   { to: "/admin/blog", label: "Blog & contenus", icon: Newspaper },

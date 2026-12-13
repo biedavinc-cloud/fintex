@@ -40,7 +40,7 @@ function AccountsPage() {
               Prime pour un premier compte réel, Pro pour les traders actifs, Elite pour les gros volumes. Mêmes marchés, même exécution : le niveau fixe vos spreads et votre service.
             </p>
             <div className="mt-6 flex flex-wrap gap-2">
-              {["Dès $10", "Levier jusqu'à 1:400", "Fonds ségrégués", "Aucuns frais de dépôt"].map((item) => (
+              {["Dès $200", "Levier jusqu'à 1:400", "Fonds ségrégués", "Aucuns frais de dépôt"].map((item) => (
                 <span key={item} className="rounded-full border border-ink/10 bg-white px-3 py-1.5 text-[11.5px] text-ink/60">
                   {item}
                 </span>

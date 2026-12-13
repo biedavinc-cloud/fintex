@@ -34,7 +34,7 @@ import {
   Settings,
   ShieldCheck,
   UserRound,
-  Wallet, PanelLeftClose, PanelLeftOpen, Bot, Sparkles } from "lucide-react";
+  Wallet, PanelLeftClose, PanelLeftOpen, Bot, Sparkles, Handshake } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
 import { FintexMark } from "@/components/brand/FintexLogo";
 import { useOnboarding } from "@/hooks/useOnboarding";
@@ -78,6 +78,7 @@ const NAV_GROUPS = [
       { to: "/centre-securite", label: "Sécurité", icon: Lock },
       { to: "/parametres-trading", label: "Paramètres", icon: Settings },
       { to: "/profil-utilisateur", label: "Profil", icon: UserRound },
+      { to: "/partenaire", label: "Programme partenaire", icon: Handshake },
     ],
   },
   {
@@ -308,7 +309,6 @@ export default function AppShell({ children, tier }) {
               <LanguageSwitch tone="app" />
               <ThemeToggle tone="app" className="h-8 w-8" />
               <AccountSwitcher />
-              <span className="hidden max-w-[180px] truncate text-[10.5px] text-ui-subtle xl:block">{user?.email}</span>
             </div>
           </header>
 

@@ -22,6 +22,8 @@ const CATEGORY_LABEL = {
   trade: "Trading",
   security: "Sécurité",
   marketing: "Information",
+  partner: "Partenaire",
+  account: "Compte",
 };
 
 function NotificationsPage() {

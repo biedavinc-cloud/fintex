@@ -20,6 +20,19 @@ export const CRM_EVENT_GROUPS = [
   },
   { group: "Trading", events: ["trade.first", "trade.opened", "trade.closed", "position.margin_call", "position.stop_out"] },
   {
+    group: "Partenaires",
+    events: [
+      "partner.applied",
+      "partner.approved",
+      "partner.client_attributed",
+      "partner.client_qualified",
+      "partner.level_changed",
+      "partner.month_closed",
+      "partner.withdrawal_requested",
+      "partner.withdrawal_updated",
+    ],
+  },
+  {
     group: "Relation client",
     events: ["note.created", "task.created", "task.updated", "message.sent", "message.received", "call.logged", "crm.request.pending", "crm.request.resolved"],
   },

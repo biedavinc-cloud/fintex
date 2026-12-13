@@ -20,6 +20,7 @@ const COLUMNS = [
       { label: "Tableau de bord", to: "/tableau-bord" },
       { label: "Comptes", to: "/accounts" },
       { label: "Portefeuille", to: "/portfolio" },
+      { label: "Programme partenaires", to: "/partenaires" },
     ],
   },
   {

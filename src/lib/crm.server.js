@@ -112,7 +112,16 @@ function subscribed(connection, event) {
 
 // Records an event for every subscribed connection and tries to deliver it right away (bounded); what is not
 // delivered now is retried by the sweep. `payload.client_id` (or user_id) attaches the client snapshot.
+// Events after which a referred client may become a qualified trader for the partner programme.
+const PARTNER_EVENTS = new Set(["kyc.approved", "deposit.completed", "trade.first", "trade.opened", "client.updated"]);
+
 export async function dispatchCrmEvent(_db, event, payload = {}) {
+  const referredId = payload.client_id ?? payload.user_id ?? null;
+  if (PARTNER_EVENTS.has(event) && referredId) {
+    await import("@/lib/partners.server")
+      .then(({ evaluateReferral }) => evaluateReferral(referredId, { trigger: event }))
+      .catch((error) => console.error("partner_evaluate", event, error?.message ?? error));
+  }
   try {
     const connections = (await activeConnections()).filter((connection) => subscribed(connection, event));
     if (!connections.length) return false;

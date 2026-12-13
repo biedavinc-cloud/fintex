@@ -110,6 +110,7 @@ export const register = createServerFn({ method: "POST" })
       full_name: z.string().trim().min(2).max(120),
       country: z.string().trim().max(60).optional(),
       phone: z.string().trim().max(30).optional(),
+      ref_code: z.string().trim().max(16).optional(),
       turnstile: TURNSTILE,
     })
   )
@@ -141,6 +142,18 @@ export const register = createServerFn({ method: "POST" })
       ]
     );
     const user = toUser(row);
+    // Partner programme: the code typed in the form wins over the referral link cookie. Attribution is final.
+    const typed = data.ref_code?.trim();
+    const linked = readCookie(getRequest(), "fx_ref");
+    if (typed || linked) {
+      const { attributeReferral } = await import("@/lib/partners.server");
+      try {
+        const done = typed ? await attributeReferral(user.id, { code: typed, source: "code", ip: clientIp() }) : null;
+        if (!done && linked) await attributeReferral(user.id, { code: linked, source: "link", ip: clientIp() });
+      } catch (error) {
+        console.error("partner_attribution", error?.message ?? error);
+      }
+    }
     const { dispatchCrmEvent } = await import("@/lib/crm.server");
     await dispatchCrmEvent(null, "client.registered", { client_id: user.id, source: { country: data.country ?? "", phone: data.phone ?? "" } });
     if (verifyByEmail) {

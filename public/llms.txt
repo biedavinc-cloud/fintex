@@ -19,11 +19,13 @@
 - Web trading terminal with advanced charts and indicators, one-click market orders, pending orders, stop-loss and take-profit.
 - AI market analyst (Google Gemini) producing a bias, key levels, scenarios and a trade idea from live market data.
 - Trading bots: ready-made strategies, copy trading and configurable bots (minimum deposit $250). Protected trades option on the first deposit.
+- Partner programme for introducing brokers (IB) and affiliates: CPA commission per qualified trader (KYC approved, confirmed real deposit, first real trade), monthly levels from Starter IB ($2 per trader) to Master IB ($8 per trader from 150 qualified traders a month), Master IB / Sub-IB structure, real-time partner portal.
 
 ## Key pages
 - [Markets and live prices](https://fintexcapital.vip/markets)
 - [Account types and pricing](https://fintexcapital.vip/accounts)
 - [Platforms](https://fintexcapital.vip/platforms)
+- [Partner programme (IB & affiliates)](https://fintexcapital.vip/partenaires)
 - [Open an account](https://fintexcapital.vip/register)
 
 ## Risk warning

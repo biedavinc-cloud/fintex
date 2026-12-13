@@ -43,6 +43,48 @@ const TEMPLATES = {
     cta_label: "Open my live account",
     cta_url: "https://fintexcapital.vip/gestion-fonds",
   },
+  kyc: {
+    name: "Relance KYC",
+    segment: "kyc_pending",
+    lang: "en",
+    subject: "One step left to unlock withdrawals",
+    preheader: "Verify your identity in 2 minutes.",
+    eyebrow: "Account verification",
+    title: "Verify your identity in 2 minutes",
+    body:
+      "Your account is almost ready. Upload a valid ID document (passport, national ID card, driving licence or residence permit) to unlock withdrawals.\n\nOur compliance desk reviews documents within 24 business hours. Your documents are encrypted and stored privately.",
+    cta_label: "Verify my identity",
+    cta_url: "https://fintexcapital.vip/verification-kyc",
+  },
+  reactivation: {
+    name: "Réactivation",
+    segment: "inactive",
+    lang: "en",
+    subject: "Markets moved. Did you?",
+    preheader: "Gold, indices and crypto: here is what you missed.",
+    eyebrow: "We miss you",
+    title: "The markets haven't stopped moving",
+    body:
+      "It has been a while since your last visit. Spreads from 0.1 pip, leverage up to 1:400 and more than 60 instruments are waiting for you, with the AI analyst to help you read the market.\n\nPick up where you left off, on the web or on your phone.",
+    cta_label: "Open the platform",
+    cta_url: "https://fintexcapital.vip/terminal",
+  },
+  analyst: {
+    name: "Lancement Analyste IA",
+    segment: "all",
+    lang: "en",
+    subject: "New: your AI market analyst",
+    preheader: "Bias, key levels and scenarios on 60+ instruments, from live data.",
+    eyebrow: "New feature",
+    title: "Meet your AI market analyst",
+    body:
+      "Pick an instrument and a timeframe: our AI analyst reads the latest candles and indicators (moving averages, RSI, MACD, ATR) and gives you a market bias, key support and resistance levels, scenarios and a trade idea with stop-loss and take-profit.\n\nAvailable now in your client area, on every instrument.",
+    highlight_label: "Instruments covered",
+    highlight_value: "60+",
+    highlight_hint: "Forex, indices, metals, energies, crypto, US stocks",
+    cta_label: "Try the AI analyst",
+    cta_url: "https://fintexcapital.vip/analyste-ia",
+  },
   blank: { name: "", segment: "all", lang: "en", subject: "", preheader: "", eyebrow: "", title: "", body: "", cta_label: "", cta_url: "" },
 };
 

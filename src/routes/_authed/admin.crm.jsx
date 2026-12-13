@@ -333,10 +333,10 @@ function ConnectionForm({ value, onChange, onSave, onCancel, busy, providers }) 
             </option>
           ))}
         </SelectField>
-        <TextField label="Nom de la connexion" value={value.name} onChange={set("name")} placeholder="Atlas · desk Afrique" />
+        <TextField label="Nom de la connexion" value={value.name} onChange={set("name")} placeholder="Atlas · desk principal" />
         <TextField label="Société de courtage" value={value.company} onChange={set("company")} />
         <TextField label="URL de webhook du CRM (https)" value={value.webhook_url} onChange={set("webhook_url")} placeholder="https://…" className="md:col-span-2" />
-        <TextField label="Périmètre client (étiquette, optionnel)" value={value.company_tag} onChange={set("company_tag")} placeholder="ex. afrique" hint="Vide = tous les clients" />
+        <TextField label="Périmètre client (étiquette, optionnel)" value={value.company_tag} onChange={set("company_tag")} placeholder="ex. vip" hint="Vide = tous les clients" />
         <SelectField label="Authentification sortante" value={value.auth_mode} onChange={set("auth_mode")}>
           <option value="none">Signature HMAC seule</option>
           <option value="bearer">Bearer token + signature</option>

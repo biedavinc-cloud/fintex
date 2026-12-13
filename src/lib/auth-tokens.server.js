@@ -9,7 +9,7 @@ export async function issueLinkToken(userId, purpose, hours) {
   await query("update auth_codes set used_at = now() where user_id = $1 and purpose = $2 and used_at is null", [userId, purpose]);
   const secret = randomToken(32);
   const row = await queryOne(
-    "insert into auth_codes (user_id, purpose, code_hash, expires_at) values ($1, $2, $3, now() + make_interval(hours => $4)) returning id",
+    "insert into auth_codes (user_id, purpose, code_hash, expires_at) values ($1, $2, $3, now() + make_interval(secs => $4::float8 * 3600)) returning id",
     [userId, purpose, await sha256(secret), hours]
   );
   return `${row.id}.${secret}`;

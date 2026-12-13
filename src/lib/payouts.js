@@ -45,7 +45,7 @@ export const PAYOUT_METHODS = {
     help: "Le paiement est envoyé sur votre compte Mobile Money, en XAF au taux du jour.",
     fields: [
       { key: "operator", label: "Opérateur", kind: "select", options: ["Orange Money", "MTN Mobile Money"], required: true },
-      { key: "phone", label: "Numéro Mobile Money (avec indicatif)", kind: "phone", placeholder: "+237 6XX XX XX XX", required: true },
+      { key: "phone", label: "Numéro Mobile Money (avec indicatif)", kind: "phone", placeholder: "+XXX XX XXX XXXX", required: true },
       { key: "holder", label: "Nom du titulaire du compte", kind: "name", required: true, prefillName: true },
     ],
   },
@@ -103,7 +103,7 @@ export function validatePayout(method, raw = {}) {
     }
     if (field.kind === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value)) return { error: "Adresse e-mail invalide.", field: field.key };
     if (field.kind === "phone" && !/^\+\d{8,15}$/.test(value)) {
-      return { error: "Numéro invalide : indiquez l'indicatif pays, par exemple +237 6XX XX XX XX.", field: field.key };
+      return { error: "Numéro invalide : indiquez l'indicatif pays, par exemple +971 50 000 0000.", field: field.key };
     }
     if (field.kind === "swift" && !/^[A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?$/.test(value)) return { error: "Code BIC / SWIFT invalide.", field: field.key };
     if (field.kind === "account" && !/^[A-Z0-9]{6,34}$/.test(value)) return { error: "IBAN ou numéro de compte invalide.", field: field.key };

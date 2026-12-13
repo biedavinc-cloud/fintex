@@ -158,6 +158,25 @@ const YAHOO_DELAYED = {
   "AUS200.c": "^AXJO",
   "HK50.c": "^HSI",
 };
+// Capital.com Open API (free with a Capital.com account, demo or live): real-time bid/ask for indices and
+// energies, which the free sources only provide delayed. Market identifiers ("epics") can be overridden from
+// the vault (symbol_map JSON).
+const CAPITAL_EPICS = {
+  "US500.c": "US500",
+  "US100.c": "US100",
+  "DJ30.c": "US30",
+  "DE40.c": "DE40",
+  "UK100.c": "UK100",
+  "JP225.c": "J225",
+  "FRA40.c": "FR40",
+  "EU50.c": "EU50",
+  "AUS200.c": "AU200",
+  "HK50.c": "HK50",
+  "USOIL.c": "OIL_CRUDE",
+  "UKOIL.c": "OIL_BRENT",
+  XNGUSD: "NATURALGAS",
+};
+export const CAPITAL_REFRESH_S = 3;
 // Futures used to draw metal charts when no paid feed is configured (rescaled to the spot price).
 const YAHOO_METAL_FUTURES = { "XAU/USD": "GC=F", "XAG/USD": "SI=F", "XPT/USD": "PL=F", "XPD/USD": "PA=F" };
 // OANDA v20 (free practice account or live account, personal access token): real-time bid/ask for every
@@ -245,6 +264,17 @@ async function twelveConfig() {
   }
   let oanda = {};
   if (vaultReady()) oanda = await getPspCredentials("oanda").catch(() => ({}));
+  let capital = {};
+  if (vaultReady()) capital = await getPspCredentials("capitalcom").catch(() => ({}));
+  const capitalOn = Boolean(capital.api_key && capital.identifier && capital.password);
+  let capitalEpics = { ...CAPITAL_EPICS };
+  if (capital.symbol_map) {
+    try {
+      capitalEpics = { ...capitalEpics, ...JSON.parse(capital.symbol_map) };
+    } catch {
+      console.error("market_data", "symbol_map JSON invalide dans le coffre capitalcom");
+    }
+  }
   const oandaOn = Boolean(oanda.api_token);
   const apiKey = oandaOn ? null : creds.api_key || null;
   const requested = Math.max(5, Number(creds.refresh_seconds) || DEFAULT_TWELVE_REFRESH_S);
@@ -271,6 +301,7 @@ async function twelveConfig() {
     const desk = inst.symbol;
     if (isCrypto(desk)) sources[desk] = "crypto";
     else if (oandaOn && OANDA_SYMBOLS[desk]) sources[desk] = "oanda";
+    else if (capitalOn && YAHOO_DELAYED[desk] && capitalEpics[desk]) sources[desk] = "capital";
     else if (KRAKEN_FX[desk]) sources[desk] = "fx";
     else if (METALS[desk]) sources[desk] = "metals";
     else if (YAHOO_LIVE[desk]) sources[desk] = "yahoo";
@@ -290,6 +321,9 @@ async function twelveConfig() {
     blocked: meta.blocked,
     available,
     sources,
+    capital: capitalOn
+      ? { apiKey: capital.api_key, identifier: capital.identifier, password: capital.password, env: capital.environment === "live" ? "live" : "demo", epics: capitalEpics }
+      : null,
     oanda: oandaOn ? { token: oanda.api_token, env: oanda.environment === "live" ? "live" : "practice", accountId: oanda.account_id || null } : null,
   };
   configCache = { at: Date.now(), value };
@@ -584,6 +618,92 @@ export async function testOanda(creds) {
   return `Compte ${account} (${config.oanda.env}) · ${shown || "aucune cotation"}`;
 }
 
+// ---- Capital.com ------------------------------------------------------------------------------------
+// Session: POST /api/v1/session (X-CAP-API-KEY + login) → CST and X-SECURITY-TOKEN headers, valid 10 minutes
+// after the last call. Kept per isolate and renewed after 8 minutes or on a 401.
+const CAPITAL_BASE = { demo: "https://demo-api-capital.backend-capital.com", live: "https://api-capital.backend-capital.com" };
+let capitalSession = { key: null, at: 0, cst: null, token: null };
+
+async function capitalLogin(capital) {
+  const response = await fetch(`${CAPITAL_BASE[capital.env]}/api/v1/session`, {
+    method: "POST",
+    headers: { "X-CAP-API-KEY": capital.apiKey, "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify({ identifier: capital.identifier, password: capital.password, encryptedPassword: false }),
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({}));
+    throw new Error(`Capital.com : connexion refusée (${body.errorCode ?? `HTTP ${response.status}`})`);
+  }
+  capitalSession = {
+    key: `${capital.apiKey}:${capital.identifier}:${capital.env}`,
+    at: Date.now(),
+    cst: response.headers.get("CST"),
+    token: response.headers.get("X-SECURITY-TOKEN"),
+  };
+  return capitalSession;
+}
+
+async function capitalRequest(capital, path, retry = true) {
+  const key = `${capital.apiKey}:${capital.identifier}:${capital.env}`;
+  const session = capitalSession.key === key && Date.now() - capitalSession.at < 8 * 60_000 && capitalSession.cst ? capitalSession : await capitalLogin(capital);
+  const response = await fetch(`${CAPITAL_BASE[capital.env]}${path}`, {
+    headers: { CST: session.cst, "X-SECURITY-TOKEN": session.token, Accept: "application/json" },
+    signal: AbortSignal.timeout(8000),
+  });
+  if (response.status === 401 && retry) {
+    capitalSession = { key: null, at: 0, cst: null, token: null };
+    return capitalRequest(capital, path, false);
+  }
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(`Capital.com : ${body.errorCode ?? `HTTP ${response.status}`}`);
+  capitalSession.at = Date.now();
+  return body;
+}
+
+async function fetchCapitalQuotes(config) {
+  const desks = assigned(config, "capital");
+  if (!desks.length) return [];
+  const epics = desks.map((desk) => config.capital.epics[desk]);
+  const body = await capitalRequest(config.capital, `/api/v1/markets?epics=${encodeURIComponent(epics.join(","))}`);
+  const byEpic = Object.fromEntries(desks.map((desk) => [config.capital.epics[desk], desk]));
+  const out = [];
+  for (const market of body.marketDetails ?? []) {
+    const epic = market.instrument?.epic ?? market.epic;
+    const desk = byEpic[epic];
+    const bid = num(market.snapshot?.bid);
+    const ask = num(market.snapshot?.offer);
+    if (!desk || !bid || !ask) continue;
+    out.push({
+      symbol: desk,
+      mid: (bid + ask) / 2,
+      bid,
+      ask,
+      change_pct: Number(market.snapshot?.percentageChange) || 0,
+      market_open: market.snapshot?.marketStatus === "TRADEABLE",
+      quote_time: new Date(Date.parse(market.snapshot?.updateTimeUTC ? `${market.snapshot.updateTimeUTC}Z` : market.snapshot?.updateTime) || Date.now()).toISOString(),
+      source: "capital",
+    });
+  }
+  return out;
+}
+
+export async function testCapital(creds) {
+  const capital = { apiKey: creds.api_key, identifier: creds.identifier, password: creds.password, env: creds.environment === "live" ? "live" : "demo", epics: { ...CAPITAL_EPICS } };
+  if (creds.symbol_map) Object.assign(capital.epics, JSON.parse(creds.symbol_map));
+  const epics = Object.values(capital.epics);
+  const body = await capitalRequest(capital, `/api/v1/markets?epics=${encodeURIComponent(epics.join(","))}`);
+  const found = new Set((body.marketDetails ?? []).map((market) => market.instrument?.epic ?? market.epic));
+  const missing = epics.filter((epic) => !found.has(epic));
+  const sample = (body.marketDetails ?? [])
+    .slice(0, 3)
+    .map((market) => `${market.instrument?.epic} ${market.snapshot?.bid ?? "?"}`)
+    .join(" · ");
+  return `Connexion ${capital.env} OK · ${found.size}/${epics.length} marchés · ${sample}${missing.length ? ` · introuvables : ${missing.join(", ")}` : ""}`;
+}
+
+const CAPITAL_RESOLUTION = { M1: "MINUTE", M5: "MINUTE_5", M15: "MINUTE_15", H1: "HOUR", H4: "HOUR_4", D1: "DAY", W1: "WEEK" };
+
 // Crypto quotes: Binance first, Kraken when Binance is unavailable from this location.
 // Binance, then Kraken, then OKX: three independent exchanges so that one outage never freezes crypto prices.
 async function fetchCryptoQuotes() {
@@ -774,6 +894,7 @@ export async function refreshMarketData({ force = false } = {}) {
   const light = [["crypto", fetchCryptoQuotes, CRYPTO_REFRESH_S]];
   if (has("fx")) light.push(["fx", fetchKrakenFxQuotes, FX_REFRESH_S]);
   if (has("oanda")) light.push(["oanda", () => fetchOandaQuotes(config), OANDA_REFRESH_S]);
+  if (has("capital")) light.push(["capital", () => fetchCapitalQuotes(config), CAPITAL_REFRESH_S]);
   if (has("metals")) light.push(["metals", () => fetchMetalQuotes(config), FREE_REFRESH_S]);
   if (has("yahoo")) light.push(["yahoo", () => fetchYahooQuotes(config, "yahoo"), FREE_REFRESH_S]);
   if (has("twelvedata")) light.push(["twelvedata", () => fetchTwelveQuotes(config), config.refresh]);
@@ -920,7 +1041,7 @@ function isTradable(quote, config) {
   const sourceOf = { binance: "crypto", kraken: "crypto", okx: "crypto", kucoin: "crypto", kraken_fx: "fx", "gold-api": "metals" };
   if (assignedSource && (sourceOf[quote.source] ?? quote.source) !== assignedSource) return false;
   const maxAge =
-    quote.source === "twelvedata" ? Math.max(90, config.cycle * 1.5) : quote.source === "oanda" ? 15 : quote.source === "stocks" ? 45 : 30;
+    quote.source === "twelvedata" ? Math.max(90, config.cycle * 1.5) : quote.source === "oanda" || quote.source === "capital" ? 15 : quote.source === "stocks" ? 45 : 30;
   return quote.age <= maxAge;
 }
 
@@ -1050,6 +1171,21 @@ async function fetchCandles(symbol, timeframe, count, before) {
     }
   }
   const config = await twelveConfig();
+  if (config.capital && config.sources[symbol] === "capital" && CAPITAL_RESOLUTION[timeframe]) {
+    const epic = config.capital.epics[symbol];
+    const to = before ? `&to=${new Date(before - 1000).toISOString().slice(0, 19)}` : "";
+    const body = await capitalRequest(config.capital, `/api/v1/prices/${encodeURIComponent(epic)}?resolution=${CAPITAL_RESOLUTION[timeframe]}&max=${Math.min(count, 1000)}${to}`);
+    const mid = (price) => (Number(price?.bid) + Number(price?.ask ?? price?.bid)) / 2;
+    const candles = (body.prices ?? []).map((p) => ({
+      t: Date.parse(`${p.snapshotTimeUTC}Z`),
+      o: mid(p.openPrice),
+      h: mid(p.highPrice),
+      l: mid(p.lowPrice),
+      c: mid(p.closePrice),
+      v: Number(p.lastTradedVolume) || 0,
+    }));
+    if (candles.length) return candles.filter((c) => Number.isFinite(c.t) && Number.isFinite(c.c));
+  }
   if (config.oanda && OANDA_SYMBOLS[symbol]) {
     const to = before ? `&to=${Math.floor(before / 1000) - 1}` : "";
     const body = await oandaRequest(config, `/v3/instruments/${OANDA_SYMBOLS[symbol]}/candles?granularity=${tf.oanda}&count=${Math.min(count, 5000)}&price=M${to}`);

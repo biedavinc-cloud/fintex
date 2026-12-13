@@ -5,7 +5,7 @@ import { AuthError, AuthLink, SubmitButton, errorMessage } from "@/components/au
 import { VerifyCodeForm } from "@/components/auth/VerifyCodeForm";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { login } from "@/lib/auth-fns";
+import { login, requestMagicLink } from "@/lib/auth-fns";
 import { safeReturnTo } from "@/lib/authReturnTo";
 
 // The /login page. ?returnTo= is where the visitor goes after signing in.
@@ -16,6 +16,25 @@ export function LoginPage() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [verifyEmail, setVerifyEmail] = useState(null);
+  const [magic, setMagic] = useState(null);
+
+  async function sendMagicLink() {
+    setError("");
+    if (!/^\S+@\S+\.\S+$/.test(email)) {
+      setError("Saisissez votre adresse e-mail pour recevoir un lien de connexion.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const result = await requestMagicLink({ data: { email: email.trim().toLowerCase(), returnTo } });
+      if (!result.emailEnabled) setError("La connexion par lien n'est pas disponible pour le moment : utilisez votre mot de passe.");
+      else setMagic(email.trim().toLowerCase());
+    } catch (err) {
+      setError(errorMessage(err, "Envoi impossible. Réessayez."));
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function submit(e) {
     e.preventDefault();
@@ -34,6 +53,22 @@ export function LoginPage() {
       setError(errorMessage(err, "E-mail ou mot de passe incorrect."));
       setBusy(false);
     }
+  }
+
+  if (magic) {
+    return (
+      <AuthLayout icon={Mail} title="Vérifiez votre boîte mail" subtitle="Un lien de connexion vous attend">
+        <p className="text-center text-sm leading-relaxed text-muted-foreground">
+          Si un compte existe pour <span className="font-semibold text-foreground">{magic}</span>, un lien de connexion sécurisé vient de lui être
+          envoyé. Il est valable 15 minutes et ne fonctionne qu'une fois.
+        </p>
+        <p className="mt-5 text-center text-sm">
+          <button type="button" className="text-primary hover:underline" onClick={() => setMagic(null)}>
+            Revenir à la connexion
+          </button>
+        </p>
+      </AuthLayout>
+    );
   }
 
   if (verifyEmail) {
@@ -71,6 +106,17 @@ export function LoginPage() {
           Se connecter
         </SubmitButton>
       </form>
+      <div className="my-5 flex items-center gap-3 text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
+        <span className="h-px flex-1 bg-white/10" /> ou <span className="h-px flex-1 bg-white/10" />
+      </div>
+      <button
+        type="button"
+        onClick={sendMagicLink}
+        disabled={busy}
+        className="flex h-12 w-full items-center justify-center gap-2 rounded-md border border-white/15 text-sm font-semibold text-foreground transition-colors hover:border-white/30 disabled:opacity-60"
+      >
+        <Mail className="h-4 w-4" /> Recevoir un lien de connexion par e-mail
+      </button>
       <p className="mt-6 text-center text-sm text-muted-foreground">
         Pas encore de compte ?{" "}
         <AuthLink to="/register" returnTo={returnTo}>

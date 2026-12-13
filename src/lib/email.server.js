@@ -27,6 +27,9 @@ const escapeHtml = (text) =>
 // **bold** inside a paragraph (already escaped).
 const inline = (text) => escapeHtml(text).replace(/\*\*(.+?)\*\*/g, '<strong style="color:#0B1220">$1</strong>');
 
+// Logo served by the platform itself (APP_URL once the domain is attached).
+const logoUrl = () => `${(getEnv().APP_URL || "https://fintex.pages.dev").replace(/\/$/, "")}/icons/icon-96.png`;
+
 const FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,Roboto,Helvetica,Arial,sans-serif";
 
 function layout({ lang, preheader, eyebrow, title, paragraphs, code, codeHint, highlight, rows, cta, note, footerNote, unsubscribeUrl, accent }) {
@@ -61,8 +64,8 @@ function layout({ lang, preheader, eyebrow, title, paragraphs, code, codeHint, h
     : "";
 
   const ctaBlock = cta?.url
-    ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 22px"><tr><td style="border-radius:10px;background:${color}">
-        <a href="${escapeHtml(cta.url)}" style="display:inline-block;padding:14px 26px;font-size:15px;font-weight:700;color:#FFFFFF;text-decoration:none;border-radius:10px">${escapeHtml(cta.label)} &rarr;</a>
+    ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:8px 0 22px"><tr><td align="center" style="border-radius:10px;background:${color}">
+        <a href="${escapeHtml(cta.url)}" style="display:block;padding:15px 26px;font-size:15px;font-weight:700;color:#FFFFFF;text-decoration:none;border-radius:10px;text-align:center">${escapeHtml(cta.label)} &rarr;</a>
       </td></tr></table>
       <p style="margin:0 0 16px;font-size:12px;line-height:1.5;color:#94A3B8">${escapeHtml(tr("Le bouton ne fonctionne pas ? Copiez ce lien :"))}<br><a href="${escapeHtml(cta.url)}" style="color:#64748B;word-break:break-all">${escapeHtml(cta.url)}</a></p>`
     : "";
@@ -75,8 +78,8 @@ function layout({ lang, preheader, eyebrow, title, paragraphs, code, codeHint, h
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px">
     <tr><td style="background:${BRAND.ink};border-radius:16px 16px 0 0;padding:22px 28px">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
-        <td><span style="display:inline-block;width:26px;height:26px;border-radius:7px;background:${BRAND.green};color:#06241A;font-weight:900;font-size:15px;line-height:26px;text-align:center;vertical-align:middle">F</span>
-          <span style="margin-left:9px;font-size:16px;font-weight:800;letter-spacing:.3px;color:#FFFFFF;vertical-align:middle">FINTEX <span style="color:${BRAND.green}">CAPITAL</span></span></td>
+        <td><img src="${escapeHtml(logoUrl())}" width="30" height="30" alt="" style="display:inline-block;width:30px;height:30px;border:0;border-radius:8px;vertical-align:middle">
+          <span style="margin-left:10px;font-size:16px;font-weight:800;letter-spacing:.3px;color:#FFFFFF;vertical-align:middle">FINTEX <span style="color:${BRAND.green}">CAPITAL</span></span></td>
         <td align="right" style="font-size:11px;color:#64748B;letter-spacing:1px;text-transform:uppercase">${escapeHtml(eyebrow || tr("Multi-asset broker"))}</td>
       </tr></table>
     </td></tr>
@@ -164,8 +167,11 @@ export function renderEmail(message) {
   return { subject, html, text };
 }
 
+// MAIL_FROM may be a bare address ("no-reply@fintexcapital.vip") or "Name <address>".
 function sender(env) {
-  return { email: env.MAIL_FROM, name: "Fintex Capital" };
+  const raw = String(env.MAIL_FROM ?? "").trim();
+  const match = /^(.*)<([^>]+)>$/.exec(raw);
+  return { email: (match ? match[2] : raw).trim(), name: (match?.[1] ?? "").trim().replace(/^"|"$/g, "") || "Fintex Capital" };
 }
 
 export async function sendEmail(message) {
@@ -183,7 +189,7 @@ export async function sendEmail(message) {
     const response = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from: `Fintex Capital <${env.MAIL_FROM}>`, to: [message.to], subject, html, text, ...(headers ? { headers } : {}) }),
+      body: JSON.stringify({ from: `${sender(env).name} <${sender(env).email}>`, to: [message.to], subject, html, text, ...(headers ? { headers } : {}) }),
     });
     if (!response.ok) console.error("email_send_failed", response.status, await response.text());
     return response.ok;

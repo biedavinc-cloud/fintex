@@ -79,8 +79,8 @@ export default function ProfileStep({ state, onSaved }) {
             <option key={country} value={country}>{country}</option>
           ))}
         </SelectField>
-        <TextField label="Téléphone" value={form.phone} onChange={set("phone")} placeholder="+237 6XX XX XX XX" required />
-        <TextField label="Ville" value={form.city} onChange={set("city")} placeholder="Douala" />
+        <TextField label="Téléphone" value={form.phone} onChange={set("phone")} placeholder="+971 50 000 0000" required />
+        <TextField label="Ville" value={form.city} onChange={set("city")} placeholder="Dubai" />
         <TextField label="Adresse" value={form.address} onChange={set("address")} placeholder="Rue, immeuble, appartement" className="sm:col-span-2" />
         <TextField label="Code postal" value={form.postal_code} onChange={set("postal_code")} placeholder="00000" />
         <TextField label="Profession" value={form.occupation} onChange={set("occupation")} placeholder="Ingénieur, commerçant…" />

@@ -122,6 +122,31 @@ PSP_VAULTS.push({
   ],
 });
 
+// Capital.com Open API — https://open-api.capital.com : free with a Capital.com account (demo is enough).
+//   Settings > API integrations: generate an API key with a custom password; 2FA must be on. Real-time
+//   indices and energies (otherwise delayed). Use is subject to Capital.com's API terms.
+PSP_VAULTS.push({
+  id: "capitalcom",
+  label: "Capital.com (temps réel : indices, énergies)",
+  docs: "https://open-api.capital.com",
+  covers: [],
+  fields: [
+    { key: "environment", label: "Environnement", type: "select", options: ["demo", "live"], secret: false, required: true },
+    { key: "api_key", label: "Clé API", secret: true, required: true, max: 200 },
+    { key: "identifier", label: "Identifiant (e-mail du compte Capital.com)", secret: false, required: true, max: 160 },
+    { key: "password", label: "Mot de passe personnalisé de la clé API", secret: true, required: true, max: 200 },
+    {
+      key: "symbol_map",
+      label: "Correspondance des marchés (JSON, optionnel)",
+      secret: false,
+      required: false,
+      max: 2000,
+      placeholder: '{"US500.c":"US500"}',
+      hint: "Uniquement si un marché est introuvable lors du test.",
+    },
+  ],
+});
+
 // Live market feed for FX, metals, indices and energies (crypto comes from Binance public data, no key).
 PSP_VAULTS.push({
   id: "twelvedata",

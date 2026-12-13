@@ -141,6 +141,15 @@ export async function testProvider(providerId, settings = {}) {
     }
   }
 
+  if (providerId === "capitalcom") {
+    try {
+      const { testCapital } = await import("@/lib/market-data.server");
+      return { ok: true, message: await testCapital(creds) };
+    } catch (error) {
+      return { ok: false, message: error?.message || "Capital.com a refusé la connexion." };
+    }
+  }
+
   if (providerId === "trongrid") {
     const address = settings.usdt_address || "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t";
     const response = await fetch(`https://api.trongrid.io/v1/accounts/${encodeURIComponent(address)}`, {

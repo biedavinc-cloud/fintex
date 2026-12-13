@@ -205,6 +205,59 @@ export const requestPasswordReset = createServerFn({ method: "POST" })
     return { ok: true, emailEnabled: true };
   });
 
+// Passwordless sign-in: a single-use link valid 15 minutes, sent by email. The answer is the same whether the
+// address exists or not (no account enumeration). Staff accounts still go through their second factor.
+export const requestMagicLink = createServerFn({ method: "POST" })
+  .validator(z.object({ email: EMAIL, returnTo: z.string().max(300).optional() }))
+  .handler(async ({ data }) => {
+    if (!emailEnabled()) return { ok: true, emailEnabled: false };
+    const ipKey = `magic:${clientIp()}`;
+    const key = `magic:${data.email}`;
+    if ((await tooManyAttempts(key, 5, 60)) || (await tooManyAttempts(ipKey, 20, 60))) return { ok: true, emailEnabled: true };
+    await recordAttempt(key);
+    await recordAttempt(ipKey);
+    const row = await queryOne("select * from app_users where email = $1 and disabled = false", [data.email]);
+    if (row) {
+      const token = await issueLinkToken(row.id, "magic_login", 0.25);
+      const back = data.returnTo && data.returnTo.startsWith("/") && !data.returnTo.startsWith("//") ? `&returnTo=${encodeURIComponent(data.returnTo)}` : "";
+      const request = getRequest();
+      const ip = request?.headers?.get("cf-connecting-ip") ?? "";
+      const where = [request?.cf?.city, request?.cf?.country].filter(Boolean).join(", ");
+      await sendEmail({
+        to: row.email,
+        subject: "Votre lien de connexion Fintex Capital",
+        title: "Connectez-vous en un clic",
+        preheader: "Lien sécurisé, valable 15 minutes, utilisable une seule fois.",
+        eyebrow: "Connexion sécurisée",
+        lines: [
+          row.full_name ? `Bonjour ${row.full_name.split(" ")[0]},` : "Bonjour,",
+          "Cliquez sur le bouton ci-dessous pour accéder à votre espace Fintex Capital, sans mot de passe. Le lien est valable 15 minutes et ne fonctionne qu'une seule fois.",
+        ],
+        cta: { label: "Se connecter à Fintex Capital", url: appUrl(request, `/magic-link?token=${encodeURIComponent(token)}${back}`) },
+        rows: [
+          ["Demandé le", new Date().toUTCString().replace("GMT", "UTC")],
+          ...(where ? [["Lieu approximatif", where]] : []),
+          ...(ip ? [["Adresse IP", ip]] : []),
+        ],
+        note: "Vous n'êtes pas à l'origine de cette demande ? Ignorez cet e-mail : personne ne peut se connecter sans ce lien. Ne le transférez à personne.",
+      });
+    }
+    return { ok: true, emailEnabled: true };
+  });
+
+export const consumeMagicLink = createServerFn({ method: "POST" })
+  .validator(z.object({ token: z.string().min(10).max(220) }))
+  .handler(async ({ data }) => {
+    const used = await consumeLinkToken(data.token, ["magic_login"]);
+    if (!used) throw fail("Ce lien de connexion est invalide, déjà utilisé ou expiré. Demandez-en un nouveau.");
+    const row = await queryOne("select id, disabled from app_users where id = $1", [used.user_id]);
+    if (!row || row.disabled) throw fail("Ce compte est indisponible.", 403);
+    await query("update app_users set email_verified = true, last_login_at = now(), updated_date = now() where id = $1", [row.id]);
+    await audit({ id: row.id }, "auth.magic_link", row.id);
+    await startSession(row.id);
+    return { signedIn: true };
+  });
+
 export const resetPassword = createServerFn({ method: "POST" })
   .validator(z.object({ token: z.string().min(10).max(220), password: PASSWORD }))
   .handler(async ({ data }) => {

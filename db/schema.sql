@@ -33,7 +33,7 @@ create index if not exists sessions_expiry_idx on sessions (expires_at);
 create table if not exists auth_codes (
   id          text primary key default gen_random_uuid()::text,
   user_id     text not null references app_users (id) on delete cascade,
-  purpose     text not null check (purpose in ('verify_email', 'reset_password', 'invite')),
+  purpose     text not null check (purpose in ('verify_email', 'reset_password', 'invite', 'magic_login')),
   code_hash   text not null,
   attempts    int not null default 0,
   expires_at  timestamptz not null,
@@ -196,3 +196,7 @@ create table if not exists crm_api_log (
 );
 create index if not exists crm_api_log_conn_idx on crm_api_log (connection_id, created_at desc);
 create unique index if not exists crm_api_log_idem_uidx on crm_api_log (connection_id, idempotency_key) where idempotency_key is not null;
+
+-- Connexion par lien magique (e-mail) : nouvel usage des codes.
+alter table auth_codes drop constraint if exists auth_codes_purpose_check;
+alter table auth_codes add constraint auth_codes_purpose_check check (purpose in ('verify_email', 'reset_password', 'invite', 'magic_login'));

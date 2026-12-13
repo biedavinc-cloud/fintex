@@ -23,7 +23,7 @@ export default function PlatformsSection() {
   const instrument = getInstrument(symbol);
 
   return (
-    <section id="platforms" className="bg-navy py-14 text-white lg:py-20">
+    <section id="platforms" className="dark bg-navy py-14 text-white lg:py-20">
       <div className="mx-auto max-w-[1240px] px-5 lg:px-8">
         <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
           <div>
@@ -100,7 +100,7 @@ export default function PlatformsSection() {
                 ))}
               </div>
             </div>
-            <ProChart instrument={instrument} height="clamp(360px, 54vh, 540px)" />
+            <ProChart instrument={instrument} height="clamp(360px, 54vh, 540px)" forceTheme="dark" />
           </div>
         </div>
       </div>

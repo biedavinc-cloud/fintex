@@ -1,6 +1,6 @@
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 
-const FAQS = [
+export const FAQS = [
   {
     q: "Sur quelles plateformes puis-je trader ?",
     a: "Le terminal Fintex fonctionne dans tout navigateur récent et s'installe comme une application sur iPhone, Android et ordinateur (PWA) : mêmes cotations en direct, mêmes ordres, même compte.",
@@ -11,7 +11,7 @@ const FAQS = [
   },
   {
     q: "Quel est le dépôt minimum pour commencer ?",
-    a: "Le dépôt minimum est de $10, crédité en USD. Vous choisissez votre type de compte lors du dépôt : Pro à partir de $500, Elite à partir de $5 000. Le niveau s'active dès que le dépôt est crédité.",
+    a: "Le dépôt minimum est de $200, crédité en USD. Vous choisissez votre type de compte lors du dépôt : Pro à partir de $500, Elite à partir de $5 000. Le niveau s'active dès que le dépôt est crédité.",
   },
   {
     q: "Comment mes ordres sont-ils exécutés ?",
@@ -20,6 +20,18 @@ const FAQS = [
   {
     q: "Puis-je trader avec effet de levier ?",
     a: "Oui, jusqu'à 1:400 sur le Forex selon l'instrument et votre profil de risque. La marge requise est affichée avant chaque ordre.",
+  },
+  {
+    q: "Puis-je m'entraîner avant de trader avec de l'argent réel ?",
+    a: "Oui. Chaque client dispose d'un compte démo crédité de $10,000 virtuels, aux prix réels du marché. Vous passez du démo au réel en un clic et pouvez réinitialiser le solde démo à tout moment.",
+  },
+  {
+    q: "Proposez-vous un bonus de bienvenue ?",
+    a: "Oui : votre premier dépôt confirmé reçoit automatiquement un bonus de 50 % s'il est effectué en crypto (USDT) et de 20 % avec les autres moyens de paiement. Le bonus devient retirable après le volume de trading indiqué dans votre espace.",
+  },
+  {
+    q: "Fintex Capital est-il régulé ?",
+    a: "Fintex Capital Financial Markets LLC est agréée par la CMA des Émirats arabes unis (catégorie 1, licence 20200000258). Metaloft Technologies Ltd détient une licence internationale de courtage et de chambre de compensation de l'Anjouan Offshore Finance Authority (licence L15955/MT).",
   },
   {
     q: "Mes fonds sont-ils ségrégués ?",

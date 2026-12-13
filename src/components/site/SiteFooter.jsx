@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import FintexLogo from "@/components/brand/FintexLogo";
+import { telHref, useContact } from "@/hooks/useContact";
 
 const COLUMNS = [
   {
@@ -33,8 +34,9 @@ const COLUMNS = [
 ];
 
 export default function SiteFooter() {
+  const contact = useContact();
   return (
-    <footer id="contact" className="bg-navy text-white">
+    <footer id="contact" className="dark bg-navy text-white">
       <div className="mx-auto max-w-[1240px] px-5 py-16 lg:px-8">
         <div className="grid gap-10 border-b border-white/10 pb-12 md:grid-cols-[1.4fr_1fr_1fr_1.2fr]">
           <div>
@@ -60,10 +62,20 @@ export default function SiteFooter() {
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-white/40">Desk clients</p>
             <ul className="mt-4 space-y-2.5 text-[13.5px] text-white/70">
-              <li>800 MYFintex · 800 692 629</li>
-              <li>support@fintexcapital.ae</li>
-              <li>Limassol · Cyprus</li>
-              <li>Sun–Thu · 08:00–18:00 GST</li>
+              {contact.support_phone && (
+                <li>
+                  <a href={telHref(contact.support_phone)} className="hover:text-white">
+                    {contact.support_phone}
+                  </a>
+                </li>
+              )}
+              <li>
+                <a href={`mailto:${contact.support_email}`} className="hover:text-white">
+                  {contact.support_email}
+                </a>
+              </li>
+              {contact.office_address && <li>{contact.office_address}</li>}
+              {contact.support_hours && <li>{contact.support_hours}</li>}
             </ul>
           </div>
         </div>

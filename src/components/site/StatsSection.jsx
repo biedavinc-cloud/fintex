@@ -2,7 +2,7 @@ const STATS = [
   { value: "$8.2M", label: "Capital libéré" },
   { value: "Cat. 1", label: "Licence CMA" },
   { value: "1:400", label: "Levier maximum" },
-  { value: "20", label: "Instruments négociables" },
+  { value: "62", label: "Instruments négociables" },
 ];
 
 export default function StatsSection() {

@@ -7,9 +7,10 @@ import SiteFooter from "@/components/site/SiteFooter";
 import { ASSET_CLASSES, INSTRUMENTS, formatPrice, formatChange } from "@/lib/instruments";
 import { useLiveChanges, useLivePrices } from "@/hooks/useLivePrices";
 import { formatSpread } from "@/lib/pricing";
+import { seo } from "@/lib/seo";
 
 export const Route = createFileRoute("/_site/markets")({
-  head: () => ({ meta: [{ title: t("Marchés · Fintex Capital") }] }),
+  head: () => seo({ title: "Marchés · Fintex Capital", description: "62 CFD en direct : Forex majeurs et croisés, indices, or et métaux, pétrole et gaz, crypto et actions US. Spreads et marges par instrument.", path: "/markets" }),
   component: MarketsPage,
 });
 
@@ -33,7 +34,7 @@ function MarketsPage() {
               Marchés.
             </h1>
             <p className="mt-3 max-w-[560px] text-[14px] leading-relaxed text-ink/55">
-              Cinq classes d'actifs, 20 CFD, un seul accès. Cotations en direct : ouvrez le terminal pour trader n'importe quel symbole.
+              Six classes d'actifs, 62 CFD, un seul accès. Cotations en direct : ouvrez le terminal pour trader n'importe quel symbole.
             </p>
           </div>
         </section>
@@ -61,7 +62,7 @@ function MarketsPage() {
               <div className="hidden grid-cols-[1.4fr_0.9fr_0.7fr_0.7fr_0.7fr_auto] gap-3 border-b border-border bg-secondary/60 px-5 py-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-ink/40 md:grid">
                 <span>Instrument</span>
                 <span className="text-right">Prix</span>
-                <span className="text-right">Change</span>
+                <span className="text-right">Variation</span>
                 <span className="text-right">Spread</span>
                 <span className="text-right">Marge</span>
                 <span />
@@ -91,7 +92,7 @@ function MarketsPage() {
                       {formatSpread(inst.symbol, "prime", prices?.[inst.symbol])}
                     </p>
                     <p className="tnum hidden text-right text-[12px] text-ink/60 md:block">
-                      {Math.round(inst.marginRate * 100)}%
+                      {`${Number((inst.marginRate * 100).toFixed(2))} %`}
                     </p>
                     <Link
                       to="/terminal"

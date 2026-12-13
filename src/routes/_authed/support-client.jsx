@@ -12,6 +12,7 @@ import Panel from "@/components/app/Panel";
 import StatCard from "@/components/app/StatCard";
 import { Badge, PrimaryButton, SelectField, TextAreaField, TextField } from "@/components/app/ui";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { useContact } from "@/hooks/useContact";
 
 export const Route = createFileRoute("/_authed/support-client")({
   head: () => ({ meta: [{ title: t("Support client · Fintex Capital") }] }),
@@ -47,6 +48,7 @@ const FAQS = [
 ];
 
 function SupportPage() {
+  const contact = useContact();
   const { user } = useAuth();
   const { account } = useTradingState();
   const [tickets, setTickets] = useState([]);
@@ -145,7 +147,7 @@ function SupportPage() {
               {busy ? "Envoi…" : "Envoyer le ticket"}
             </PrimaryButton>
             <p className="text-[10px] text-ui-subtle">
-              Desk Chypre · lun–ven 09:00–18:00 EET · support@fintexcapital.ae
+              {contact.support_hours} · {contact.support_email}
             </p>
           </div>
         </Panel>

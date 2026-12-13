@@ -44,9 +44,16 @@ async function sendVerificationCode(user) {
     title: "Vérifiez votre adresse e-mail",
     preheader: "Votre code de vérification est valable 15 minutes.",
     eyebrow: "Sécurité du compte",
-    lines: ["Saisissez ce code pour confirmer votre adresse e-mail et activer votre compte Fintex Capital."],
+    lines: [
+      "Saisissez ce code pour confirmer votre adresse e-mail et activer votre compte Fintex Capital.",
+      "Vous pouvez aussi confirmer votre adresse en un clic avec le bouton ci-dessous.",
+    ],
     code,
     codeHint: "Valable 15 minutes · usage unique",
+    cta: {
+      label: "Vérifier mon adresse e-mail",
+      url: appUrl(getRequest(), `/verify-email?email=${encodeURIComponent(user.email)}&code=${code}`),
+    },
     note: "Vous n'êtes pas à l'origine de cette demande ? Ignorez cet e-mail : aucun compte ne sera activé sans ce code.",
   });
 }

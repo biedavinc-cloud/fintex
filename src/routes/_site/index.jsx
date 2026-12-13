@@ -14,19 +14,19 @@ import AccountTiers from "@/components/site/AccountTiers";
 import FundingSection from "@/components/site/FundingSection";
 import StepsSection from "@/components/site/StepsSection";
 import SpreadTable from "@/components/site/SpreadTable";
-import FaqSection from "@/components/site/FaqSection";
+import FaqSection, { FAQS } from "@/components/site/FaqSection";
+import { faqJsonLd, jsonLdScript, organizationJsonLd, seo } from "@/lib/seo";
 import CtaBand from "@/components/site/CtaBand";
 
 export const Route = createFileRoute("/_site/")({
   head: () => ({
-    meta: [
-      { title: t("Fintex Capital · Trading CFD multi-actifs en direct") },
-      {
-        name: "description",
-        content:
-          "Tradez Forex, indices, métaux, énergies et crypto CFD en direct depuis un seul compte, sur le web et sur mobile.",
-      },
-    ],
+    ...seo({
+      title: "Fintex Capital · Trading CFD multi-actifs en direct",
+      description:
+        "Courtier CFD régulé : Forex, indices, métaux, énergies, crypto et actions US depuis un seul compte. Compte démo de $10,000, dépôt dès $200, levier jusqu'à 1:400.",
+      path: "/",
+    }),
+    scripts: [jsonLdScript(organizationJsonLd()), jsonLdScript(faqJsonLd(FAQS))],
   }),
   component: HomePage,
 });
@@ -36,7 +36,7 @@ function HomePage() {
     <div className="min-h-screen bg-background">
       <TickerBar tone="dark" />
       <SiteHeader />
-      <div className="border-b border-white/5 bg-ui-bg text-white">
+      <div className="dark border-b border-white/5 bg-ui-bg text-white">
         <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-2 px-5 py-2.5 lg:px-8">
           <p className="text-[11px] font-medium text-white/70">
             Espace client Fintex · terminal CFD, dépôts, alertes et analyse de performance

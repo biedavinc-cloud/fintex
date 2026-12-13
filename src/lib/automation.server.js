@@ -79,11 +79,14 @@ export async function activateProtection(service, order, credited, isFirstDeposi
 // withdrawals and bonuses do not count).
 async function protectionResult(service, protection) {
   const since = Date.parse(protection.started_at);
-  const rows = asList(await service.entities.Transaction.filter({ created_by_id: protection.created_by_id }, { limit: 1000 }));
+  // Real-money trading only: demo-account results never count towards a protection refund.
+  const real = await loadAccount(service, protection.created_by_id, "real");
+  const onReal = (row) => !row.account_id || row.account_id === real.id;
+  const rows = asList(await service.entities.Transaction.filter({ created_by_id: protection.created_by_id }, { limit: 1000 })).filter(onReal);
   const result = rows
     .filter((row) => ["trade", "commission", "swap"].includes(row.type) && Date.parse(row.created_date) >= since)
     .reduce((sum, row) => sum + Number(row.amount || 0), 0);
-  const closed = asList(await service.entities.Position.filter({ created_by_id: protection.created_by_id, status: "closed" }, { limit: 1000 }));
+  const closed = asList(await service.entities.Position.filter({ created_by_id: protection.created_by_id, status: "closed" }, { limit: 1000 })).filter(onReal);
   const lots = closed
     .filter((position) => Date.parse(position.closed_at ?? position.updated_date) >= since && position.close_reason !== "demo_reset")
     .reduce((sum, position) => sum + Number(position.lots || 0), 0);

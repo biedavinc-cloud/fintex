@@ -23,10 +23,11 @@ export default function TickerBar({ tone = "dark" }) {
 
   return (
     <div
-      className={`overflow-hidden border-b ${dark ? "border-white/10 bg-ui-bg" : "border-border bg-card"}`}
+      className={`overflow-hidden border-b ${dark ? "dark border-white/10 bg-ui-bg" : "border-border bg-card"}`}
       aria-label="Cours CFD en direct"
     >
-      <div className="ticker-track py-2">
+      {/* Constant reading speed (~40 px/s) whatever the number of instruments. */}
+      <div className="ticker-track py-2" style={{ animationDuration: `${Math.max(40, list.length * 3.6)}s` }}>
         {items.map((instrument, index) => {
           const price = prices[instrument.symbol];
           const positive = changes[instrument.symbol] >= 0;

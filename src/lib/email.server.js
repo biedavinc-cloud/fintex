@@ -32,7 +32,7 @@ const logoUrl = () => `${(getEnv().APP_URL || "https://fintex.pages.dev").replac
 
 const FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,Roboto,Helvetica,Arial,sans-serif";
 
-function layout({ lang, preheader, eyebrow, title, paragraphs, code, codeHint, highlight, rows, cta, note, footerNote, unsubscribeUrl, accent }) {
+function layout({ supportEmail, lang, preheader, eyebrow, title, paragraphs, code, codeHint, highlight, rows, cta, note, footerNote, unsubscribeUrl, accent }) {
   const color = accent || BRAND.green;
   const tr = (text) => translate(text, lang);
   const p = (text) => `<p style="margin:0 0 14px;font-size:15px;line-height:1.6;color:#334155">${inline(text)}</p>`;
@@ -94,6 +94,7 @@ function layout({ lang, preheader, eyebrow, title, paragraphs, code, codeHint, h
     </td></tr>
     <tr><td style="background:#FFFFFF;border-radius:0 0 16px 16px;padding:0 28px 28px">
       <p style="margin:10px 0 0;padding-top:18px;border-top:1px solid #EEF2F6;font-size:13px;color:#64748B">${escapeHtml(tr("L'équipe Fintex Capital"))} · <a href="https://${BRAND.domain}" style="color:${BRAND.green};text-decoration:none">${BRAND.domain}</a></p>
+      <p style="margin:6px 0 0;font-size:12.5px;color:#94A3B8">${escapeHtml(tr("Une question ? Écrivez-nous :"))} <a href="mailto:${escapeHtml(supportEmail)}" style="color:#64748B">${escapeHtml(supportEmail)}</a></p>
     </td></tr>
     <tr><td style="padding:22px 18px 6px;font-size:11px;line-height:1.6;color:#94A3B8">
       ${footerNote ? `<p style="margin:0 0 10px">${escapeHtml(footerNote)}</p>` : ""}
@@ -133,6 +134,7 @@ export function renderEmail(message) {
   const rows = (message.rows ?? []).map(([label, value]) => [tr(label), String(value ?? "")]);
   const cta = message.cta?.url ? { label: tr(message.cta.label), url: message.cta.url } : null;
   const html = layout({
+    supportEmail: message.supportEmail || "support@fintexcapital.vip",
     lang,
     preheader: tr(message.preheader),
     eyebrow: tr(message.eyebrow),
@@ -167,6 +169,19 @@ export function renderEmail(message) {
   return { subject, html, text };
 }
 
+let supportCache = { at: 0, value: null };
+async function supportAddress() {
+  if (supportCache.value && Date.now() - supportCache.at < 300_000) return supportCache.value;
+  try {
+    const { getPlatformSettings } = await import("@/lib/crm.server");
+    const settings = await getPlatformSettings(null);
+    supportCache = { at: Date.now(), value: settings?.support_email?.trim() || "support@fintexcapital.vip" };
+  } catch {
+    supportCache = { at: Date.now(), value: "support@fintexcapital.vip" };
+  }
+  return supportCache.value;
+}
+
 // MAIL_FROM may be a bare address ("no-reply@fintexcapital.vip") or "Name <address>".
 function sender(env) {
   const raw = String(env.MAIL_FROM ?? "").trim();
@@ -177,19 +192,20 @@ function sender(env) {
 export async function sendEmail(message) {
   const env = getEnv();
   if (!emailEnabled()) return false;
-  const { subject, html, text } = renderEmail(message);
+  const support = await supportAddress();
+  const { subject, html, text } = renderEmail({ supportEmail: support, ...message });
   const headers = message.unsubscribeUrl
     ? { "List-Unsubscribe": `<${message.unsubscribeUrl}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" }
     : undefined;
   try {
     if (env.EMAIL) {
-      await env.EMAIL.send({ to: message.to, from: sender(env), subject, html, text, ...(headers ? { headers } : {}) });
+      await env.EMAIL.send({ to: message.to, from: sender(env), replyTo: support, subject, html, text, ...(headers ? { headers } : {}) });
       return true;
     }
     const response = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from: `${sender(env).name} <${sender(env).email}>`, to: [message.to], subject, html, text, ...(headers ? { headers } : {}) }),
+      body: JSON.stringify({ from: `${sender(env).name} <${sender(env).email}>`, to: [message.to], reply_to: support, subject, html, text, ...(headers ? { headers } : {}) }),
     });
     if (!response.ok) console.error("email_send_failed", response.status, await response.text());
     return response.ok;

@@ -35,7 +35,11 @@ const EMPTY = {
   bank_account_number: "",
   bank_swift: "",
   disabled_providers: [],
-  support_email: "",
+  support_email: "support@fintexcapital.vip",
+  support_phone: "",
+  support_whatsapp: "",
+  support_hours: "",
+  office_address: "",
   deposit_note: "",
   withdrawal_note: "",
   min_deposit: 200,
@@ -155,6 +159,16 @@ function SettingsPage() {
       />
 
       <div className="mt-4 grid gap-3 lg:grid-cols-2">
+        <section className="border border-ui-line bg-ui-panel px-4 py-3 lg:col-span-2">
+          <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-ui-subtle">Service client (affiché sur le site, la plateforme et les e-mails)</p>
+          <div className="mt-2 grid gap-2 sm:grid-cols-2">
+            <TextField label="E-mail du support" value={form.support_email} onChange={set("support_email")} placeholder="support@fintexcapital.vip" />
+            <TextField label="Téléphone du service client" value={form.support_phone} onChange={set("support_phone")} placeholder="+971 4 000 0000" hint="Avec l'indicatif pays. Laissé vide, il n'est pas affiché." />
+            <TextField label="WhatsApp (numéro)" value={form.support_whatsapp} onChange={set("support_whatsapp")} placeholder="+357 99 000000" hint="Optionnel : bouton WhatsApp sur la page contact." />
+            <TextField label="Horaires" value={form.support_hours} onChange={set("support_hours")} placeholder="Lun–ven 09:00–18:00 (GMT+4)" />
+            <TextField label="Adresse du bureau" value={form.office_address} onChange={set("office_address")} placeholder="Limassol, Chypre" className="sm:col-span-2" />
+          </div>
+        </section>
 
         <section className="border border-ui-line bg-ui-panel px-4 py-3">
           <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-ui-subtle">PayUnit & PayPal</p>
@@ -230,7 +244,6 @@ function SettingsPage() {
               onChange={set("dual_approval_threshold")}
               className="sm:col-span-2"
             />
-            <TextField label="E-mail support" value={form.support_email} onChange={set("support_email")} placeholder="ex. support@votredomaine.com" className="sm:col-span-2" />
             <TextAreaField label="Note affichée sur les dépôts" value={form.deposit_note} onChange={set("deposit_note")} className="sm:col-span-2" />
             <TextAreaField label="Note affichée sur les retraits" value={form.withdrawal_note} onChange={set("withdrawal_note")} className="sm:col-span-2" />
           </div>

@@ -25,7 +25,7 @@ const SECURITY_HEADERS = {
   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
 };
 
-const STATIC = /^\/(assets\/|icons\/|favicon\.svg$|manifest\.webmanifest$|sw\.js$|offline\.html$|robots\.txt$|apple-touch-icon\.png$)/;
+const STATIC = /^\/(assets\/|icons\/|favicon\.svg$|manifest\.webmanifest$|sw\.js$|offline\.html$|robots\.txt$|sitemap\.xml$|llms\.txt$|apple-touch-icon\.png$)/;
 
 // Background work (stop-losses, pending orders, swaps, bots…) where no cron exists (Pages): one request every
 // 20 s platform-wide wins a database claim and runs the sweep; that request then serves stored quotes without
@@ -81,9 +81,30 @@ async function maybeCrmSweep(queryOne, ctx) {
 async function serve(request, env, ctx) {
   setRuntimeEnv(env);
   const url = new URL(request.url);
+  // One public address: pages opened on *.pages.dev move (301) to the production domain (APP_URL).
+  const canonical = env?.APP_URL ? (() => { try { return new URL(env.APP_URL); } catch { return null; } })() : null;
+  if (
+    canonical &&
+    canonical.protocol === "https:" &&
+    url.hostname.endsWith(".pages.dev") &&
+    canonical.hostname !== url.hostname &&
+    ["GET", "HEAD"].includes(request.method) &&
+    !url.pathname.startsWith("/api/") &&
+    !url.pathname.startsWith("/_serverFn")
+  ) {
+    return Response.redirect(`${canonical.origin}${url.pathname}${url.search}`, 301);
+  }
   if (env?.ASSETS && STATIC.test(url.pathname)) {
     const asset = await env.ASSETS.fetch(request);
-    if (asset.status !== 404) return asset;
+    if (asset.status !== 404) {
+      // Fingerprinted bundles never change: cached for a year by browsers and the CDN.
+      if (url.pathname.startsWith("/assets/")) {
+        const headers = new Headers(asset.headers);
+        headers.set("Cache-Control", "public, max-age=31536000, immutable");
+        return new Response(asset.body, { status: asset.status, headers });
+      }
+      return asset;
+    }
   }
   // Connected CRMs (REST API and signed webhook commands) and email unsubscribe links: plain HTTP endpoints.
   if (env?.DATABASE_URL && url.pathname.startsWith("/api/crm/v1/")) {
@@ -110,8 +131,15 @@ function withSecurityHeaders(response) {
 }
 
 export default {
-  fetch(request, env, ctx) {
-    return languageStore.run(langFromCookieHeader(request.headers.get("cookie")), () => serve(request, env, ctx));
+  async fetch(request, env, ctx) {
+    // ?lang=en|fr (links from search engines, hreflang) wins over the cookie, and is remembered.
+    const asked = new URL(request.url).searchParams.get("lang");
+    const lang = asked === "fr" || asked === "en" ? asked : langFromCookieHeader(request.headers.get("cookie"));
+    const response = await languageStore.run(lang, () => serve(request, env, ctx));
+    if (asked !== lang || !(response.headers.get("content-type") ?? "").includes("text/html")) return response;
+    const headers = new Headers(response.headers);
+    headers.append("Set-Cookie", `fx_lang=${lang}; Path=/; Max-Age=31536000; SameSite=Lax; Secure`);
+    return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
   },
 
   async scheduled(_event, env, ctx) {

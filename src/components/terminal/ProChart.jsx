@@ -267,7 +267,7 @@ const writeStore = (key, value) => {
   }
 };
 
-export default function ProChart({ instrument, height = "clamp(360px, 62vh, 720px)" }) {
+export default function ProChart({ instrument, height = "clamp(360px, 62vh, 720px)", forceTheme = null }) {
   const symbol = instrument.symbol;
   const hostRef = useRef(null);
   const wrapRef = useRef(null);
@@ -404,7 +404,8 @@ export default function ProChart({ instrument, height = "clamp(360px, 62vh, 720p
   }, [quote?.mid, quote?.delayed, timeframe]);
 
   // Day / night palette.
-  const { theme } = useTheme();
+  const { theme: appTheme } = useTheme();
+  const theme = forceTheme ?? appTheme;
   useEffect(() => {
     const colors = UI_COLORS[theme === "dark" ? "dark" : "light"];
     Object.assign(PALETTE, {

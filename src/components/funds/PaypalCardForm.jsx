@@ -18,7 +18,7 @@ function loadSdk(clientId) {
       currency: "USD",
       intent: "capture",
       "enable-funding": "card",
-      "disable-funding": "paypal,paylater,venmo,credit",
+      "disable-funding": "paylater,venmo,credit",
     });
     script.src = `https://www.paypal.com/sdk/js?${params}`;
     script.async = true;

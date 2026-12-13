@@ -7,9 +7,10 @@ import StepsSection from "@/components/site/StepsSection";
 import CtaBand from "@/components/site/CtaBand";
 import { LEVERAGE_LABEL, TIERS as TIER_DEFS, eurusdSpread } from "@/lib/tiers";
 import { commissionLabel } from "@/lib/pricing";
+import { seo } from "@/lib/seo";
 
 export const Route = createFileRoute("/_site/accounts")({
-  head: () => ({ meta: [{ title: t("Types de compte · Fintex Capital") }] }),
+  head: () => seo({ title: "Types de compte · Fintex Capital", description: "Prime, Pro et Elite : spreads dès 0,1 pip, commission, levier jusqu'à 1:400 et dépôt minimum de $200. Comparez les comptes Fintex Capital.", path: "/accounts" }),
   component: AccountsPage,
 });
 

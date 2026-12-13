@@ -46,6 +46,19 @@ export const aiSaveConfig = createServerFn({ method: "POST" })
     if (!key) throw new Error("Saisissez la clé API Gemini.");
     const models = await listGeminiModels(key);
     if (!models.some((model) => model.id === data.model)) throw new Error("Ce modèle n'est pas disponible pour cette clé.");
+    // A real call before saving: a model can be listed yet refused (e.g. Gemini 4 Argon needs the paid tier).
+    const probe = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(data.model)}:generateContent`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+      body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: "Reply with the single word OK." }] }], generationConfig: { maxOutputTokens: 256 } }),
+      signal: AbortSignal.timeout(60000),
+    });
+    if (!probe.ok) {
+      const body = await probe.json().catch(() => ({}));
+      throw new Error(
+        `Google refuse ce modèle pour cette clé (${body?.error?.status ?? probe.status}) : ${body?.error?.message ?? ""} Activez la facturation sur Google AI Studio ou choisissez un autre modèle.`.trim()
+      );
+    }
     if (data.api_key) await storeSecret("gemini", "api_key", data.api_key, context.user.email);
     await storeSecret("gemini", "model", data.model, context.user.email);
     await audit(context.user, "ai.config", "gemini", { model: data.model });

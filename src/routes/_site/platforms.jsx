@@ -4,9 +4,10 @@ import SiteHeader from "@/components/site/SiteHeader";
 import SiteFooter from "@/components/site/SiteFooter";
 import PlatformsSection from "@/components/site/PlatformsSection";
 import CtaBand from "@/components/site/CtaBand";
+import { seo } from "@/lib/seo";
 
 export const Route = createFileRoute("/_site/platforms")({
-  head: () => ({ meta: [{ title: t("Plateformes · Fintex Capital") }] }),
+  head: () => seo({ title: "Plateformes · Fintex Capital", description: "Le terminal Fintex sur navigateur, mobile et ordinateur : graphiques avancés, ordres en un clic, analyste IA et compte démo.", path: "/platforms" }),
   component: PlatformsPage,
 });
 

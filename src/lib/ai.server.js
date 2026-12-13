@@ -128,6 +128,46 @@ const SCHEMA = {
   required: ["bias", "confidence", "summary", "support", "resistance", "scenarios", "trade_idea", "risks"],
 };
 
+// Gemini 3 / 4 take a thinking level; 2.x models a thinking budget. Low thinking keeps analyses fast.
+function generationConfig(model) {
+  const config = { responseMimeType: "application/json", responseSchema: SCHEMA, maxOutputTokens: 8192 };
+  if (/gemini-(3|4)/.test(model)) config.thinkingConfig = { thinkingLevel: "low" };
+  else if (/gemini-2\.5/.test(model)) config.thinkingConfig = { thinkingBudget: 1024 };
+  return config;
+}
+
+export async function callGemini(apiKey, model, prompt) {
+  const response = await fetch(`${API}/models/${encodeURIComponent(model)}:generateContent`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+    body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: generationConfig(model) }),
+    signal: AbortSignal.timeout(90000),
+  });
+  const body = await response.json().catch(() => ({}));
+  return { ok: response.ok, status: response.status, body };
+}
+
+async function generateWithFallback(apiKey, model, prompt) {
+  const tried = [];
+  let candidates = [model];
+  for (let index = 0; index < candidates.length && tried.length < 4; index += 1) {
+    const current = candidates[index];
+    tried.push(current);
+    const result = await callGemini(apiKey, current, prompt);
+    if (result.ok) return { body: result.body, usedModel: current };
+    console.error("gemini_error", current, result.status, result.body?.error?.message ?? "");
+    const unavailable = [403, 404].includes(result.status) || result.body?.error?.status === "NOT_FOUND" || result.status === 429;
+    if (!unavailable) {
+      throw Object.assign(new Error(`Gemini indisponible (${result.body?.error?.status ?? result.status}). Réessayez dans un instant.`), { status: 502 });
+    }
+    if (index === 0) {
+      const models = await listGeminiModels(apiKey).catch(() => []);
+      candidates = [current, ...models.map((item) => item.id).filter((id) => id !== current)];
+    }
+  }
+  throw Object.assign(new Error("Aucun modèle Gemini n'est accessible avec cette clé : vérifiez la clé et la facturation dans Google AI Studio."), { status: 502 });
+}
+
 // One analysis (cached 10 minutes per instrument, timeframe and language: same data, same answer).
 export async function analyzeMarket({ symbol, timeframe, lang = "en", userId }) {
   const instrument = getInstrument(symbol);
@@ -167,21 +207,10 @@ export async function analyzeMarket({ symbol, timeframe, lang = "en", userId }) 
     `Write all text in ${lang === "fr" ? "French" : "English"}. This is analysis, not investment advice.`,
   ].join("\n");
 
-  const response = await fetch(`${API}/models/${encodeURIComponent(model)}:generateContent`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-    body: JSON.stringify({
-      contents: [{ role: "user", parts: [{ text: prompt }] }],
-      generationConfig: { responseMimeType: "application/json", responseSchema: SCHEMA, maxOutputTokens: 2048 },
-    }),
-    signal: AbortSignal.timeout(60000),
-  });
-  const body = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    console.error("gemini_error", response.status, body?.error?.message ?? "");
-    throw Object.assign(new Error(`Gemini indisponible (${body?.error?.status ?? response.status}). Réessayez dans un instant.`), { status: 502 });
-  }
-  const text = body?.candidates?.[0]?.content?.parts?.map((part) => part.text ?? "").join("") ?? "";
+  // The configured model first; if Google refuses it for this key (e.g. a model reserved to the paid tier),
+  // the next most capable models the key can use.
+  const { body, usedModel } = await generateWithFallback(apiKey, model, prompt);
+  const text = body?.candidates?.[0]?.content?.parts?.filter((part) => !part.thought).map((part) => part.text ?? "").join("") ?? "";
   let analysis;
   try {
     analysis = JSON.parse(text);
@@ -195,7 +224,7 @@ export async function analyzeMarket({ symbol, timeframe, lang = "en", userId }) 
     symbol: instrument.symbol,
     timeframe,
     lang,
-    model,
+    model: usedModel,
     generated_at: new Date().toISOString(),
     data_as_of: new Date(candles.at(-1).t).toISOString(),
     indicators: snapshot,

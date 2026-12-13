@@ -32,7 +32,7 @@ export default function HeroSection() {
   const quote = bidAsk(heroSymbol, prices[heroSymbol], "prime");
 
   return (
-    <section className="relative overflow-hidden bg-ui-bg">
+    <section className="dark relative overflow-hidden bg-ui-bg">
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(120%_110%_at_12%_0%,#12203A_0%,#0A1220_42%,#050A12_100%)]" />
       <motion.div
         aria-hidden="true"

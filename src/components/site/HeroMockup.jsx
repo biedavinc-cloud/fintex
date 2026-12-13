@@ -57,7 +57,7 @@ export default function HeroMockup({ bid, ask, digits = 2, symbol = "XAU/USD" })
   const spread = Math.max(Number(ask) - Number(bid), 0) || 0;
 
   return (
-    <div className="relative mx-auto w-full max-w-[660px] select-none">
+    <div className="dark relative mx-auto w-full max-w-[660px] select-none">
       <div className="pointer-events-none absolute -inset-8 rounded-[56px] bg-[radial-gradient(closest-side,rgba(56,120,255,0.30),transparent_76%)] blur-2xl" />
       <div className="pointer-events-none absolute bottom-0 left-1/2 h-10 w-[80%] -translate-x-1/2 rounded-[100%] bg-black/60 blur-2xl" />
 

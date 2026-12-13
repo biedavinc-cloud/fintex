@@ -50,6 +50,8 @@ writeFileSync(join(client, ".assetsignore"), "_worker.js\n_routes.json\n.assetsi
 copyServer(join(root, "_worker.js"));
 writeFileSync(join(root, "_routes.json"), routes);
 for (const name of staticEntries) cpSync(join(client, name), join(root, name), { recursive: true });
+// Cache and content-type rules for static files (Cloudflare Pages _headers).
+if (existsSync(join(client, "_headers"))) cpSync(join(client, "_headers"), join(root, "_headers"));
 
 // In a Cloudflare Pages build (CF_PAGES=1) the Workers deploy redirect is not used and would make wrangler
 // read the Workers configuration instead of the Pages output: remove it there only.

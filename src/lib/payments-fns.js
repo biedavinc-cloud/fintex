@@ -244,7 +244,10 @@ export const createWithdrawalOrder = createServerFn({ method: "POST" })
     const account = await loadAccount(service, context.user.id);
     if (account.account_type === "demo") throw new Error("Les fonds d'un compte démo ne sont pas retirables.");
     const state = bonusState(account);
-    const open = asList(await service.entities.Position.filter({ created_by_id: context.user.id, status: "open" }, { limit: 200 }));
+    // Only the real account's positions tie up withdrawable funds (demo positions are virtual).
+    const open = asList(await service.entities.Position.filter({ created_by_id: context.user.id, status: "open" }, { limit: 200 })).filter(
+      (position) => !position.account_id || position.account_id === account.id
+    );
     const usedMargin = round2(open.reduce((sum, p) => sum + requiredMargin(p.symbol, p.lots, p.entry_price), 0));
     // Floating losses are not withdrawable either (floating gains are only paid once the position is closed).
     const stored = await getStoredQuotes([...new Set(open.map((p) => p.symbol))]);

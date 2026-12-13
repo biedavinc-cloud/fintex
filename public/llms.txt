@@ -1,0 +1,30 @@
+# Fintex Capital
+
+> Fintex Capital is a regulated multi-asset CFD broker. Clients trade Forex, indices, metals, energies, crypto and US stocks as CFDs from a single account, on the web, on mobile (installable app) and on desktop. Website: https://fintexcapital.vip
+
+## Regulation and company
+- Fintex Capital Financial Markets LLC: authorised by the UAE Capital Market Authority (CMA) as a Category 1 broker, licence no. 20200000258. Client funds are held in segregated accounts.
+- Metaloft Technologies Ltd: limited liability company incorporated in the Union of Comoros (registration no. 15955), registered office Hamchako, Mutsamudu, Autonomous Island of Anjouan; holds an International Brokerage and Clearing House licence from the Anjouan Offshore Finance Authority, licence no. L15955/MT.
+- Office: Limassol, Cyprus. Support: support@fintexcapital.vip (English and French).
+
+## Trading conditions
+- 62 CFD instruments: Forex majors, crosses and exotics, 10+ stock indices, gold, silver, platinum, palladium, WTI and Brent oil, natural gas, 13 cryptocurrencies, 10 US stocks.
+- Leverage up to 1:400 depending on the instrument. Margin and stop-out protection, negative balance protection.
+- Account types: Prime (from $200, spreads from 1.2 pips on EUR/USD, no commission), Pro (from $500, from 0.6 pip), Elite (from $5,000, raw spreads from 0.1 pip plus $3.50 per lot per side). Swap-free accounts available.
+- Minimum deposit: $200. Deposits: bank card, USDT (TRC20), PayPal, PayUnit (mobile money), bank transfer. Withdrawals after identity verification (KYC).
+- Free demo account with $10,000 in virtual money at real market prices.
+- Welcome bonus on the first confirmed deposit: 50% for crypto (USDT) deposits, 20% for other payment methods, withdrawable after the trading volume shown in the client area.
+
+## Tools
+- Web trading terminal with advanced charts and indicators, one-click market orders, pending orders, stop-loss and take-profit.
+- AI market analyst (Google Gemini) producing a bias, key levels, scenarios and a trade idea from live market data.
+- Trading bots: ready-made strategies, copy trading and configurable bots (minimum deposit $250). Protected trades option on the first deposit.
+
+## Key pages
+- [Markets and live prices](https://fintexcapital.vip/markets)
+- [Account types and pricing](https://fintexcapital.vip/accounts)
+- [Platforms](https://fintexcapital.vip/platforms)
+- [Open an account](https://fintexcapital.vip/register)
+
+## Risk warning
+CFDs are complex instruments and come with a high risk of losing money rapidly due to leverage. Clients should consider whether they understand how CFDs work and whether they can afford to take the high risk of losing their money.

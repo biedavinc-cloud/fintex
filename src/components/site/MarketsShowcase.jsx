@@ -30,7 +30,7 @@ export default function MarketsShowcase() {
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-brand">Ce que vous pouvez trader</p>
             <h2 className="mt-2.5 max-w-[560px] font-display text-[30px] font-extrabold leading-tight tracking-[-0.025em] text-ink sm:text-[38px]">
-              Cinq classes d'actifs, un seul compte de marge.
+              Six classes d'actifs, un seul compte de marge.
             </h2>
           </div>
           <p className="max-w-[380px] text-[13px] leading-relaxed text-ink/55">

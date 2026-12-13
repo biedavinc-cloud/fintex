@@ -297,6 +297,8 @@ export const adminPaymentContext = createServerFn({ method: "GET" })
       service.entities.PaymentOrder.filter({ created_by_id: owner }, { sort: "-created_date", limit: 100 }),
       service.entities.Position.filter({ created_by_id: owner, status: "open" }, { limit: 200 }),
     ]);
+    // Demo positions are virtual: only the real account's exposure matters for a payment review.
+    const realOpen = asList(open).filter((position) => !position.account_id || position.account_id === account.id);
     const profile = asList(profiles)[0] ?? null;
     const history = asList(orders);
     const sum = (type) =>
@@ -305,7 +307,7 @@ export const adminPaymentContext = createServerFn({ method: "GET" })
           .filter((row) => row.type === type && row.status === "completed")
           .reduce((total, row) => total + Number(row.credited_amount ?? row.amount), 0)
       );
-    const usedMargin = round2(asList(open).reduce((total, p) => total + requiredMargin(p.symbol, p.lots, p.entry_price), 0));
+    const usedMargin = round2(realOpen.reduce((total, p) => total + requiredMargin(p.symbol, p.lots, p.entry_price), 0));
     const deposits = sum("deposit");
     const withdrawals = sum("withdrawal");
     const duplicateRef = order.external_ref
@@ -357,7 +359,7 @@ export const adminPaymentContext = createServerFn({ method: "GET" })
         bonus_balance: Number(account.bonus_balance ?? 0),
         account_type: account.account_type ?? "real",
         used_margin: usedMargin,
-        open_positions: asList(open).length,
+        open_positions: realOpen.length,
       },
       totals: { deposits, withdrawals, net: round2(deposits - withdrawals) },
       history: history.slice(0, 12).map((row) => ({
@@ -501,7 +503,11 @@ export const adminSaveSettings = createServerFn({ method: "POST" })
         .max(20)
         .transform((ids) => ids.filter((id) => ["paypal_checkout", "izichange_usdt", "usdt_trc20", "payunit", "paypal", "bank_transfer"].includes(id)))
         .optional(),
-      support_email: z.string().max(120).optional(),
+      support_email: z.string().trim().max(120).refine((value) => !value || /^\S+@\S+\.\S+$/.test(value), "E-mail du support invalide").optional(),
+      support_phone: z.string().trim().max(40).regex(/^[+0-9 ()-]*$/, "Téléphone : chiffres, espaces et + uniquement").optional(),
+      support_whatsapp: z.string().trim().max(40).regex(/^[+0-9 ()-]*$/, "WhatsApp : chiffres, espaces et + uniquement").optional(),
+      support_hours: z.string().trim().max(120).optional(),
+      office_address: z.string().trim().max(200).optional(),
       deposit_note: z.string().max(400).optional(),
       withdrawal_note: z.string().max(400).optional(),
       min_deposit: z.number().min(200, "Dépôt minimum : 200 USD au moins (exigence légale).").max(100000).optional(),

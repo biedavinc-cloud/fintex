@@ -63,7 +63,7 @@ async function trackRecords(service, rules) {
   const since = Date.now() - 30 * 86_400_000;
   for (const master of rules.masters) {
     const closed = asList(await service.entities.Position.filter({ created_by_id: master.user_id, status: "closed" }, { limit: 500 })).filter(
-      (position) => Date.parse(position.closed_at ?? position.updated_date) >= since
+      (position) => Date.parse(position.closed_at ?? position.updated_date) >= since && position.account_type !== "demo"
     );
     const account = await service.entities.TradingAccount.filter({ created_by_id: master.user_id }, { limit: 1 });
     const balance = Number(asList(account)[0]?.balance ?? 0);

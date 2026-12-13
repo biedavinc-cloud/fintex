@@ -11,7 +11,7 @@ const MARQUEE = [
 export default function TrustStrip() {
   return (
     <div className="overflow-hidden border-b border-ink/10 bg-ink/[0.03] py-3">
-      <div className="flex w-max animate-[marquee_38s_linear_infinite] gap-10 whitespace-nowrap [animation:marquee_38s_linear_infinite] motion-reduce:animate-none">
+      <div className="flex w-max animate-[marquee_75s_linear_infinite] gap-10 whitespace-nowrap [animation:marquee_75s_linear_infinite] motion-reduce:animate-none">
         {[...MARQUEE, ...MARQUEE, ...MARQUEE].map((item, index) => (
           <span
             key={`${item}-${index}`}

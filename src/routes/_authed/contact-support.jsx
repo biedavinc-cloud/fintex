@@ -10,6 +10,7 @@ import AppShell from "@/components/app/AppShell";
 import PageHeader from "@/components/app/PageHeader";
 import Panel from "@/components/app/Panel";
 import { Badge, PrimaryButton, SelectField, TextAreaField, TextField } from "@/components/app/ui";
+import { telHref, useContact, whatsappHref } from "@/hooks/useContact";
 
 export const Route = createFileRoute("/_authed/contact-support")({
   head: () => ({ meta: [{ title: t("Contact support · Fintex Capital") }] }),
@@ -23,15 +24,18 @@ const PRIORITIES = [
   { value: "high", label: "Urgente" },
 ];
 
-const CHANNELS = [
-  { icon: Mail, label: "E-mail", value: "support@fintexcapital.ae" },
-  { icon: Phone, label: "Téléphone", value: "+971 4 000 0000" },
-  { icon: Clock, label: "Horaires", value: "Dim – Jeu · 08:00 – 18:00 GST" },
-  { icon: MapPin, label: "Bureau", value: "Limassol, Chypre · licence CMA Dubaï 20200000258" },
-  { icon: MapPin, label: "Société", value: "Metaloft Technologies Ltd · Mutsamudu, Anjouan (Comores) · licence AOFA L15955/MT" },
-];
+const channelsFor = (contact) =>
+  [
+    { icon: Mail, label: "E-mail", value: contact.support_email, href: `mailto:${contact.support_email}` },
+    contact.support_phone && { icon: Phone, label: "Téléphone", value: contact.support_phone, href: telHref(contact.support_phone) },
+    contact.support_whatsapp && { icon: Phone, label: "WhatsApp", value: contact.support_whatsapp, href: whatsappHref(contact.support_whatsapp) },
+    contact.support_hours && { icon: Clock, label: "Horaires", value: contact.support_hours },
+    { icon: MapPin, label: "Bureau", value: `${contact.office_address} · licence CMA 20200000258` },
+    { icon: MapPin, label: "Société", value: "Metaloft Technologies Ltd · Mutsamudu, Anjouan (Comores) · licence AOFA L15955/MT" },
+  ].filter(Boolean);
 
 function ContactPage() {
+  const CHANNELS = channelsFor(useContact());
   const { user } = useAuth();
   const [form, setForm] = useState({ subject: "", category: CATEGORIES[0], priority: "normal", message: "" });
   const [tickets, setTickets] = useState([]);
@@ -137,7 +141,7 @@ function ContactPage() {
                   <channel.icon className="mt-0.5 h-3.5 w-3.5 text-[#10B981]" />
                   <div>
                     <p className="text-[9px] uppercase tracking-[0.14em] text-ui-subtle">{channel.label}</p>
-                    <p className="text-[11.5px] text-ui-strong">{channel.value}</p>
+                    {channel.href ? (<a href={channel.href} className="block text-[11.5px] text-ui-strong hover:text-[#10B981]">{channel.value}</a>) : (<p className="text-[11.5px] text-ui-strong">{channel.value}</p>)}
                   </div>
                 </div>
               ))}

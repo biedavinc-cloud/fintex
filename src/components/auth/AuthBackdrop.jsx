@@ -121,7 +121,7 @@ export default function AuthBackdrop() {
 
       {/* ticker */}
       <div className="absolute inset-x-0 bottom-0 overflow-hidden border-t border-white/[0.06] bg-ui-bg/80 py-2">
-        <div className="ticker-track gap-8">
+        <div className="ticker-track gap-8" style={{ animationDuration: `${Math.max(40, ticker.length * 3.6)}s` }}>
           {[...ticker, ...ticker].map(({ symbol, price, up }, index) => (
             <span key={`${symbol}-${index}`} className="flex items-center gap-2 pr-8">
               <span className="text-[10px] font-semibold tracking-[0.08em] text-white/45">{symbol}</span>

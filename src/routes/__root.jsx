@@ -19,8 +19,9 @@ export const Route = createRootRoute({
       { title: t("Fintex Capital · Trading CFD multi-actifs") },
       {
         name: "description",
-        content:
-          "Fintex Capital : tradez Forex, indices, métaux, énergies et crypto CFD en direct depuis un seul compte, sur le web et sur mobile.",
+        content: t(
+          "Fintex Capital : tradez Forex, indices, métaux, énergies et crypto CFD en direct depuis un seul compte, sur le web et sur mobile."
+        ),
       },
       { name: "theme-color", content: "#060D18" },
       { name: "color-scheme", content: "dark light" },
@@ -32,7 +33,7 @@ export const Route = createRootRoute({
       { name: "format-detection", content: "telephone=no" },
       { property: "og:site_name", content: "Fintex Capital" },
       { property: "og:type", content: "website" },
-      { property: "og:image", content: "/icons/icon-512.png" },
+      { property: "og:image", content: "https://fintexcapital.vip/icons/og-image.png" },
     ],
     links: [
       { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },

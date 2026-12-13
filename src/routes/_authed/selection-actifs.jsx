@@ -132,7 +132,7 @@ function AssetSelectionPage() {
                     {formatSpread(inst.symbol, "prime", prices?.[inst.symbol])}
                   </p>
                   <p className="tnum hidden text-right text-[11px] text-ui-muted md:block">
-                    {Math.round(inst.marginRate * 100)}%
+                    {`${Number((inst.marginRate * 100).toFixed(2))} %`}
                   </p>
                   <div className="flex items-center justify-end gap-1.5">
                     <Link

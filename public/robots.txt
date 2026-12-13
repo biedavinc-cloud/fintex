@@ -1,0 +1,34 @@
+User-agent: *
+Allow: /
+Allow: /markets
+Allow: /accounts
+Allow: /platforms
+Disallow: /api/
+Disallow: /admin
+Disallow: /tableau-bord
+Disallow: /terminal
+Disallow: /onboarding
+Disallow: /magic-link
+Disallow: /verify-email
+Disallow: /reset-password
+
+# AI assistants are welcome to read and cite the public pages.
+User-agent: GPTBot
+Allow: /
+Disallow: /api/
+Disallow: /admin
+
+User-agent: ClaudeBot
+Allow: /
+Disallow: /api/
+Disallow: /admin
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /api/
+Disallow: /admin
+
+User-agent: Google-Extended
+Allow: /
+
+Sitemap: https://fintexcapital.vip/sitemap.xml

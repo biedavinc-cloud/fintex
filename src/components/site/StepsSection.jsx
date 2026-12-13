@@ -14,8 +14,8 @@ const STEPS = [
   },
   {
     title: "Dépôt",
-    detail: "USDT, PayUnit, PayPal ou virement, dès $10.",
-    meta: "from $10",
+    detail: "USDT, carte bancaire, PayUnit ou virement, dès $200.",
+    meta: "dès $200",
   },
   {
     title: "Trading",
@@ -66,9 +66,9 @@ export default function StepsSection() {
         </ol>
 
         <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-border pt-5 text-[11.5px] text-ink/50">
-          <span>Pas de taille de compte minimale</span>
+          <span>Bonus de bienvenue jusqu'à 50 %</span>
           <span className="h-3 w-px bg-border" />
-          <span>Dépôts dès $10</span>
+          <span>Dépôts dès $200</span>
           <span className="h-3 w-px bg-border" />
           <span>Retraits dès validation du KYC</span>
           <span className="h-3 w-px bg-border" />

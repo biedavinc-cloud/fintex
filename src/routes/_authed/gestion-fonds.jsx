@@ -451,7 +451,9 @@ function FundsPage() {
             </button>
           </div>
           <pre className="whitespace-pre-wrap px-4 py-3 font-body text-[10.5px] leading-relaxed text-ui-muted">
-            {created.instructions}
+            {String(created.instructions ?? "").split("\n").map((line, index) => (
+              <span key={index} className="block">{line}</span>
+            ))}
           </pre>
           {created.paypal_card && created.status === "pending" && (
             <PaypalCardForm

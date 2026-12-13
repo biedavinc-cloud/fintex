@@ -234,7 +234,9 @@ export default function DepositStep({ state, onSaved, onNext }) {
                 </button>
               </div>
               <pre className="whitespace-pre-wrap border border-ui-line bg-ui-inset px-3 py-2.5 font-body text-[10.5px] leading-relaxed text-ui-muted">
-                {order.instructions}
+                {String(order.instructions ?? "").split("\n").map((line, index) => (
+              <span key={index} className="block">{line}</span>
+            ))}
               </pre>
             </div>
           </div>

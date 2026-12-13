@@ -1,11 +1,12 @@
 import { Lock, LogIn, Mail } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { AuthLayout } from "@/components/auth/AuthLayout";
 import { AuthError, AuthLink, SubmitButton, errorMessage } from "@/components/auth/parts";
 import { VerifyCodeForm } from "@/components/auth/VerifyCodeForm";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { login, requestMagicLink } from "@/lib/auth-fns";
+import TurnstileWidget, { useTurnstileEnabled } from "@/components/auth/TurnstileWidget";
 import { safeReturnTo } from "@/lib/authReturnTo";
 
 // The /login page. ?returnTo= is where the visitor goes after signing in.
@@ -17,6 +18,17 @@ export function LoginPage() {
   const [busy, setBusy] = useState(false);
   const [verifyEmail, setVerifyEmail] = useState(null);
   const [magic, setMagic] = useState(null);
+  const [remember, setRemember] = useState(true);
+  const [human, setHuman] = useState(null);
+  const turnstileRef = useRef(null);
+  const captcha = useTurnstileEnabled();
+  const needHuman = () => {
+    if (captcha.siteKey && !human) {
+      setError("Validez la vérification anti-robot.");
+      return true;
+    }
+    return false;
+  };
 
   async function sendMagicLink() {
     setError("");
@@ -24,13 +36,15 @@ export function LoginPage() {
       setError("Saisissez votre adresse e-mail pour recevoir un lien de connexion.");
       return;
     }
+    if (needHuman()) return;
     setBusy(true);
     try {
-      const result = await requestMagicLink({ data: { email: email.trim().toLowerCase(), returnTo } });
+      const result = await requestMagicLink({ data: { email: email.trim().toLowerCase(), returnTo, turnstile: human ?? undefined } });
       if (!result.emailEnabled) setError("La connexion par lien n'est pas disponible pour le moment : utilisez votre mot de passe.");
       else setMagic(email.trim().toLowerCase());
     } catch (err) {
       setError(errorMessage(err, "Envoi impossible. Réessayez."));
+      turnstileRef.current?.reset();
     } finally {
       setBusy(false);
     }
@@ -39,9 +53,10 @@ export function LoginPage() {
   async function submit(e) {
     e.preventDefault();
     setError("");
+    if (needHuman()) return;
     setBusy(true);
     try {
-      const result = await login({ data: { email, password } });
+      const result = await login({ data: { email, password, remember, turnstile: human ?? undefined } });
       if (result?.verify) {
         setVerifyEmail(result.email);
         setBusy(false);
@@ -51,6 +66,7 @@ export function LoginPage() {
       window.location.href = returnTo;
     } catch (err) {
       setError(errorMessage(err, "E-mail ou mot de passe incorrect."));
+      turnstileRef.current?.reset();
       setBusy(false);
     }
   }
@@ -102,6 +118,11 @@ export function LoginPage() {
             <Input id="login-password" type="password" autoComplete="current-password" placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} className="h-12 pl-10" required />
           </div>
         </div>
+        <label className="flex items-center gap-2 text-sm text-muted-foreground">
+          <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="h-4 w-4 accent-[#C1121F]" />
+          Se souvenir de moi
+        </label>
+        <TurnstileWidget ref={turnstileRef} action="login" onToken={setHuman} />
         <SubmitButton busy={busy} busyLabel="Connexion…">
           Se connecter
         </SubmitButton>

@@ -26,10 +26,10 @@ export function sessionCookieOptions(request) {
 export const STAFF_SESSION_HOURS = 12;
 export const PENDING_MFA = "staff_pending_mfa";
 
-export async function createSession(userId, request) {
+export async function createSession(userId, request, { remember = true } = {}) {
   const token = randomToken(32);
   const staff = await queryOne("select role from app_users where id = $1", [userId]);
-  const hours = staff?.role === "admin" ? STAFF_SESSION_HOURS : SESSION_DAYS * 24;
+  const hours = staff?.role === "admin" ? STAFF_SESSION_HOURS : remember ? SESSION_DAYS * 24 : 24;
   await query(
     "insert into sessions (token_hash, user_id, expires_at, ip, user_agent) values ($1, $2, now() + make_interval(hours => $3), $4, $5)",
     [

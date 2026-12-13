@@ -30,10 +30,26 @@ const PASSWORD = z
 
 const fail = (message, status = 400) => Object.assign(new Error(message), { status });
 
-async function startSession(userId) {
+// remember = false: browser-session cookie and a 24 h server session; true: 30 days.
+async function startSession(userId, { remember = true } = {}) {
   const request = getRequest();
-  const token = await createSession(userId, request);
-  setCookie(SESSION_COOKIE, token, sessionCookieOptions(request));
+  const token = await createSession(userId, request, { remember });
+  const options = sessionCookieOptions(request);
+  if (!remember) delete options.maxAge;
+  setCookie(SESSION_COOKIE, token, options);
+}
+
+const TURNSTILE = z.string().max(2048).optional();
+
+// Public Turnstile configuration for the auth forms (null while not configured).
+export const getTurnstileConfig = createServerFn({ method: "GET" }).handler(async () => {
+  const { turnstileSiteKey } = await import("@/lib/turnstile.server");
+  return { siteKey: turnstileSiteKey() };
+});
+
+async function human(token, action) {
+  const { assertHuman } = await import("@/lib/turnstile.server");
+  await assertHuman(token, action, getRequest());
 }
 
 async function sendVerificationCode(user) {
@@ -94,9 +110,11 @@ export const register = createServerFn({ method: "POST" })
       full_name: z.string().trim().min(2).max(120),
       country: z.string().trim().max(60).optional(),
       phone: z.string().trim().max(30).optional(),
+      turnstile: TURNSTILE,
     })
   )
   .handler(async ({ data }) => {
+    await human(data.turnstile, "signup");
     const ipKey = `register:${clientIp()}`;
     if (await tooManyAttempts(ipKey, 10, 60)) throw fail("Trop de tentatives. Réessayez dans une heure.", 429);
     await recordAttempt(ipKey);
@@ -158,8 +176,9 @@ export const resendVerification = createServerFn({ method: "POST" })
   });
 
 export const login = createServerFn({ method: "POST" })
-  .validator(z.object({ email: EMAIL, password: z.string().min(1).max(128) }))
+  .validator(z.object({ email: EMAIL, password: z.string().min(1).max(128), remember: z.boolean().optional(), turnstile: TURNSTILE }))
   .handler(async ({ data }) => {
+    await human(data.turnstile, "login");
     const emailKey = `login:${data.email}`;
     const ipKey = `login-ip:${clientIp()}`;
     if ((await tooManyAttempts(emailKey, 8, 15)) || (await tooManyAttempts(ipKey, 30, 15))) {
@@ -177,7 +196,7 @@ export const login = createServerFn({ method: "POST" })
       await sendVerificationCode(toUser(row));
       return { verify: true, email: row.email };
     }
-    await startSession(row.id);
+    await startSession(row.id, { remember: data.remember !== false });
     return { signedIn: true };
   });
 
@@ -189,8 +208,9 @@ export const logout = createServerFn({ method: "POST" }).handler(async () => {
 });
 
 export const requestPasswordReset = createServerFn({ method: "POST" })
-  .validator(z.object({ email: EMAIL }))
+  .validator(z.object({ email: EMAIL, turnstile: TURNSTILE }))
   .handler(async ({ data }) => {
+    await human(data.turnstile, "reset");
     if (!emailEnabled()) return { ok: true, emailEnabled: false };
     const key = `reset:${data.email}`;
     if (await tooManyAttempts(key, 5, 60)) return { ok: true, emailEnabled: true };
@@ -215,8 +235,9 @@ export const requestPasswordReset = createServerFn({ method: "POST" })
 // Passwordless sign-in: a single-use link valid 15 minutes, sent by email. The answer is the same whether the
 // address exists or not (no account enumeration). Staff accounts still go through their second factor.
 export const requestMagicLink = createServerFn({ method: "POST" })
-  .validator(z.object({ email: EMAIL, returnTo: z.string().max(300).optional() }))
+  .validator(z.object({ email: EMAIL, returnTo: z.string().max(300).optional(), turnstile: TURNSTILE }))
   .handler(async ({ data }) => {
+    await human(data.turnstile, "magic_link");
     if (!emailEnabled()) return { ok: true, emailEnabled: false };
     const ipKey = `magic:${clientIp()}`;
     const key = `magic:${data.email}`;

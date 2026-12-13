@@ -1,10 +1,11 @@
 import { ArrowLeft, Mail } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { AuthLayout } from "@/components/auth/AuthLayout";
 import { AuthLink, SubmitButton } from "@/components/auth/parts";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { requestPasswordReset } from "@/lib/auth-fns";
+import TurnstileWidget, { useTurnstileEnabled } from "@/components/auth/TurnstileWidget";
 import { safeReturnTo } from "@/lib/authReturnTo";
 
 // The /forgot-password page. Always ends in the generic "if an account exists" message: the server does not
@@ -14,20 +15,34 @@ export function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(null);
+  const [human, setHuman] = useState(null);
+  const [error, setError] = useState("");
+  const turnstileRef = useRef(null);
+  const captcha = useTurnstileEnabled();
 
   async function submit(e) {
     e.preventDefault();
+    setError("");
+    if (captcha.siteKey && !human) {
+      setError("Validez la vérification anti-robot.");
+      return;
+    }
     setBusy(true);
     let emailEnabled = true;
     try {
-      const result = await requestPasswordReset({ data: { email } });
+      const result = await requestPasswordReset({ data: { email, turnstile: human ?? undefined } });
       emailEnabled = result?.emailEnabled !== false;
-    } catch {
-      // Same outcome either way.
-    } finally {
-      setBusy(false);
-      setSent({ emailEnabled });
+    } catch (err) {
+      if (err?.code === "TURNSTILE_FAILED" || /anti-robot|anti-bot|bot/i.test(err?.message ?? "")) {
+        setError(err.message);
+        turnstileRef.current?.reset();
+        setBusy(false);
+        return;
+      }
+      // Any other outcome looks the same (no account enumeration).
     }
+    setBusy(false);
+    setSent({ emailEnabled });
   }
 
   return (
@@ -47,6 +62,8 @@ export function ForgotPasswordPage() {
               <Input id="forgot-email" type="email" autoComplete="email" autoFocus placeholder="vous@exemple.com" value={email} onChange={(e) => setEmail(e.target.value)} className="h-12 pl-10" required />
             </div>
           </div>
+          <TurnstileWidget ref={turnstileRef} action="reset" onToken={setHuman} />
+          {error && <p className="text-sm text-red-400">{error}</p>}
           <SubmitButton busy={busy} busyLabel="Envoi…">
             Envoyer le lien
           </SubmitButton>

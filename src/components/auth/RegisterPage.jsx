@@ -2,6 +2,8 @@ import { Lock, Mail, UserPlus } from "lucide-react";
 import { useEffect, useState } from "react";
 import { AuthLayout } from "@/components/auth/AuthLayout";
 import { AuthError, AuthLink, SubmitButton, errorMessage } from "@/components/auth/parts";
+import TurnstileWidget, { useTurnstileEnabled } from "@/components/auth/TurnstileWidget";
+import { useRef } from "react";
 import { VerifyCodeForm } from "@/components/auth/VerifyCodeForm";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -35,6 +37,9 @@ export function RegisterPage() {
   const [confirm, setConfirm] = useState("");
   const [accepted, setAccepted] = useState(false);
   const [verifyEmail, setVerifyEmail] = useState(null);
+  const [human, setHuman] = useState(null);
+  const turnstileRef = useRef(null);
+  const captcha = useTurnstileEnabled();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -49,10 +54,14 @@ export function RegisterPage() {
       setError("Vous devez accepter les conditions d'utilisation.");
       return;
     }
+    if (captcha.siteKey && !human) {
+      setError("Validez la vérification anti-robot.");
+      return;
+    }
     setBusy(true);
     try {
       const result = await register({
-        data: { email, password, full_name: fullName.trim(), country, phone: phone.trim() },
+        data: { email, password, full_name: fullName.trim(), country, phone: phone.trim(), turnstile: human ?? undefined },
       });
       if (result?.verify) {
         setVerifyEmail(result.email);
@@ -62,6 +71,7 @@ export function RegisterPage() {
       window.location.href = returnTo;
     } catch (err) {
       setError(errorMessage(err, "Inscription impossible. Vérifiez les informations saisies."));
+      turnstileRef.current?.reset();
       setBusy(false);
     }
   }
@@ -131,6 +141,7 @@ export function RegisterPage() {
             risque élevé de perte en capital.
           </span>
         </label>
+        <TurnstileWidget ref={turnstileRef} action="signup" onToken={setHuman} />
         <SubmitButton busy={busy} busyLabel="Création du compte…">
           Créer mon compte
         </SubmitButton>

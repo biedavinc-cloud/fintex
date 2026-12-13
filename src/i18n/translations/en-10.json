@@ -535,5 +535,9 @@
  "Page de paiement sécurisée PayUnit (Mobile Money, carte). Montant en USD, crédit automatique dès confirmation.": "Secure PayUnit payment page (Mobile Money, card). Amount in USD, credited automatically once confirmed.",
  "Le montant en USD est envoyé sur votre compte Mobile Money, converti au taux du jour sans frais Fintex.": "The USD amount is sent to your Mobile Money account, converted at the day's rate with no Fintex fee.",
  "Tous les montants sont exprimés et crédités en USD, sans frais de conversion Fintex : le montant déposé est crédité intégralement.": "All amounts are expressed and credited in USD, with no Fintex conversion fee: the deposited amount is credited in full.",
- "Cette adresse appartient à un compte client : invitez le membre de l'équipe avec une adresse dédiée.": "This address belongs to a client account: invite the team member with a dedicated address."
+ "Cette adresse appartient à un compte client : invitez le membre de l'équipe avec une adresse dédiée.": "This address belongs to a client account: invite the team member with a dedicated address.",
+ "Se souvenir de moi": "Remember me",
+ "Validez la vérification anti-robot.": "Please complete the anti-bot check.",
+ "Vérification anti-robot échouée. Réessayez.": "Anti-bot check failed. Please try again.",
+ "La vérification anti-robot n'a pas pu se charger : vérifiez votre connexion puis rechargez la page.": "The anti-bot check could not load: check your connection and reload the page."
 }

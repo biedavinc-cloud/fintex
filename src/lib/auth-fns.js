@@ -42,7 +42,36 @@ async function sendVerificationCode(user) {
     to: user.email,
     subject: `${code} · votre code de vérification Fintex Capital`,
     title: "Vérifiez votre adresse e-mail",
-    lines: [`Votre code de vérification : ${code}`, "Il est valable 15 minutes."],
+    preheader: "Votre code de vérification est valable 15 minutes.",
+    eyebrow: "Sécurité du compte",
+    lines: ["Saisissez ce code pour confirmer votre adresse e-mail et activer votre compte Fintex Capital."],
+    code,
+    codeHint: "Valable 15 minutes · usage unique",
+    note: "Vous n'êtes pas à l'origine de cette demande ? Ignorez cet e-mail : aucun compte ne sera activé sans ce code.",
+  });
+}
+
+// Sent once the email address is verified.
+async function sendWelcomeEmail(row) {
+  const first = (row.full_name ?? "").split(" ")[0];
+  return sendEmail({
+    to: row.email,
+    subject: "Bienvenue chez Fintex Capital",
+    title: first ? `Bienvenue, ${first}` : "Bienvenue chez Fintex Capital",
+    preheader: "Votre compte est actif : compte démo de $10,000 et bonus de bienvenue sur votre premier dépôt.",
+    eyebrow: "Bienvenue",
+    lines: [
+      "Votre compte Fintex Capital est actif. Plus de 60 instruments CFD (Forex, indices, métaux, énergies, crypto, actions US) vous attendent sur une plateforme rapide, en web et sur mobile.",
+      "Entraînez-vous sans risque sur votre compte démo crédité de **$10,000 virtuels**, puis passez au réel quand vous êtes prêt.",
+      "Votre premier dépôt confirmé reçoit automatiquement un **bonus de bienvenue** : jusqu'à 50 % en crypto (USDT).",
+    ],
+    rows: [
+      ["Compte démo", "$10,000 virtuels"],
+      ["Dépôt minimum", "$200"],
+      ["Bonus de bienvenue", "50 % crypto · 20 % autres moyens"],
+    ],
+    cta: { label: "Accéder à mon espace", url: appUrl(getRequest(), "/onboarding") },
+    note: "Les CFD comportent un risque élevé de perte en capital : ne tradez que des fonds que vous pouvez vous permettre de perdre.",
   });
 }
 
@@ -87,6 +116,8 @@ export const register = createServerFn({ method: "POST" })
       ]
     );
     const user = toUser(row);
+    const { dispatchCrmEvent } = await import("@/lib/crm.server");
+    await dispatchCrmEvent(null, "client.registered", { client_id: user.id, source: { country: data.country ?? "", phone: data.phone ?? "" } });
     if (verifyByEmail) {
       await sendVerificationCode(user);
       return { verify: true, email: user.email };
@@ -103,6 +134,7 @@ export const verifyEmail = createServerFn({ method: "POST" })
       throw fail("Code invalide ou expiré. Demandez un nouveau code.");
     }
     await query("update app_users set email_verified = true, updated_date = now() where id = $1", [row.id]);
+    await sendWelcomeEmail(row).catch(() => null);
     await startSession(row.id);
     return { signedIn: true };
   });
@@ -163,10 +195,11 @@ export const requestPasswordReset = createServerFn({ method: "POST" })
         to: row.email,
         subject: "Réinitialisation de votre mot de passe Fintex Capital",
         title: "Réinitialiser votre mot de passe",
-        lines: [
-          "Une réinitialisation du mot de passe a été demandée pour votre compte.",
-          `Ouvrez ce lien (valable 1 heure) : ${appUrl(getRequest(), `/reset-password?token=${encodeURIComponent(token)}`)}`,
-        ],
+        preheader: "Lien valable 1 heure.",
+        eyebrow: "Sécurité du compte",
+        lines: ["Une réinitialisation du mot de passe a été demandée pour votre compte. Choisissez un nouveau mot de passe avec le bouton ci-dessous : le lien est valable 1 heure."],
+        cta: { label: "Choisir un nouveau mot de passe", url: appUrl(getRequest(), `/reset-password?token=${encodeURIComponent(token)}`) },
+        note: "Vous n'êtes pas à l'origine de cette demande ? Ignorez cet e-mail : votre mot de passe reste inchangé.",
       });
     }
     return { ok: true, emailEnabled: true };

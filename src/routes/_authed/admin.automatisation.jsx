@@ -14,8 +14,8 @@ export const Route = createFileRoute("/_authed/admin/automatisation")({
 });
 
 const input =
-  "tnum w-full border border-[#1F2937] bg-[#0B111C] px-2 py-1 text-[11.5px] text-[#F9FAFB] focus:border-[#C8A96A]/60 focus:outline-none disabled:opacity-60";
-const label = "text-[9.5px] font-semibold uppercase tracking-[0.12em] text-[#6B7280]";
+  "tnum w-full border border-ui-line bg-ui-inset px-2 py-1 text-[11.5px] text-ui-strong focus:border-[#C8A96A]/60 focus:outline-none disabled:opacity-60";
+const label = "text-[9.5px] font-semibold uppercase tracking-[0.12em] text-ui-subtle";
 const num = (value) => (value === "" || value === null || value === undefined ? 0 : Number(value));
 const STATUS = {
   active: "En cours",
@@ -31,7 +31,7 @@ function Field({ title, children, hint }) {
     <label className="block">
       <span className={label}>{title}</span>
       <div className="mt-1">{children}</div>
-      {hint && <span className="mt-0.5 block text-[9.5px] text-[#4B5563]">{hint}</span>}
+      {hint && <span className="mt-0.5 block text-[9.5px] text-ui-faint">{hint}</span>}
     </label>
   );
 }
@@ -61,16 +61,16 @@ function AutomationPage() {
 
   if (error || user?.role !== "admin") {
     return (
-      <div className="mx-auto mt-10 max-w-[460px] border border-[#1F2937] bg-[#111827] p-6 text-center">
+      <div className="mx-auto mt-10 max-w-[460px] border border-ui-line bg-ui-panel p-6 text-center">
         <ShieldAlert className="mx-auto h-6 w-6 text-[#C8A96A]" />
-        <p className="mt-3 text-[12px] text-[#D1D5DB]">{error || "Accès réservé aux administrateurs"}</p>
+        <p className="mt-3 text-[12px] text-ui-body">{error || "Accès réservé aux administrateurs"}</p>
       </div>
     );
   }
   if (!form) {
     return (
       <div className="grid min-h-[40vh] place-items-center">
-        <Loader2 className="h-5 w-5 animate-spin text-[#9CA3AF]" />
+        <Loader2 className="h-5 w-5 animate-spin text-ui-muted" />
       </div>
     );
   }
@@ -150,21 +150,21 @@ function AutomationPage() {
 
   return (
     <div className="pb-24">
-      <h1 className="font-display text-[22px] font-bold text-[#F9FAFB]">Bots & trades protégés</h1>
-      <p className="mt-1 max-w-[760px] text-[11.5px] leading-relaxed text-[#9CA3AF]">
+      <h1 className="font-display text-[22px] font-bold text-ui-strong">Bots & trades protégés</h1>
+      <p className="mt-1 max-w-[760px] text-[11.5px] leading-relaxed text-ui-muted">
         Règles des bots de trading (stratégies, copy trading, limites, frais) et des trades protégés sur premier dépôt.
         {!canEdit && " Lecture seule : seul un super administrateur peut modifier ces règles."}
       </p>
 
       {pending.length > 0 && (
-        <section className="mt-4 border border-[#C8A96A]/40 bg-[#111827]">
-          <p className="border-b border-[#1F2937] px-4 py-2.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#C8A96A]">
+        <section className="mt-4 border border-[#C8A96A]/40 bg-ui-panel">
+          <p className="border-b border-ui-line px-4 py-2.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#C8A96A]">
             Remboursements à valider ({pending.length})
           </p>
           {pending.map((item) => (
-            <div key={item.id} className="flex flex-wrap items-center gap-3 border-b border-[#1F2937]/60 px-4 py-2.5 text-[11.5px] last:border-0">
-              <span className="min-w-[180px] flex-1 text-[#F9FAFB]">{item.email}</span>
-              <span className="text-[#9CA3AF]">
+            <div key={item.id} className="flex flex-wrap items-center gap-3 border-b border-ui-line/60 px-4 py-2.5 text-[11.5px] last:border-0">
+              <span className="min-w-[180px] flex-1 text-ui-strong">{item.email}</span>
+              <span className="text-ui-muted">
                 Capital ${formatMoney(item.capital)} · perte ${formatMoney(item.loss ?? 0)} · {item.lots_traded ?? 0} lot(s)
               </span>
               <span className="tnum font-semibold text-[#C8A96A]">
@@ -182,10 +182,10 @@ function AutomationPage() {
       )}
 
       <div className="mt-4 grid gap-3 lg:grid-cols-2">
-        <section className="border border-[#1F2937] bg-[#111827] p-4">
+        <section className="border border-ui-line bg-ui-panel p-4">
           <div className="flex items-center justify-between">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#9CA3AF]">Trades protégés</p>
-            <label className="flex items-center gap-1.5 text-[11px] text-[#D1D5DB]">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ui-muted">Trades protégés</p>
+            <label className="flex items-center gap-1.5 text-[11px] text-ui-body">
               <input type="checkbox" disabled={!canEdit} checked={Boolean(p.enabled)} onChange={(event) => setP("enabled", event.target.checked)} /> Activés
             </label>
           </div>
@@ -215,7 +215,7 @@ function AutomationPage() {
           <p className={`${label} mt-3`}>Remboursement selon le premier dépôt</p>
           <div className="mt-1 space-y-1">
             {p.brackets.map((item, index) => (
-              <div key={index} className="flex items-center gap-2 text-[11px] text-[#9CA3AF]">
+              <div key={index} className="flex items-center gap-2 text-[11px] text-ui-muted">
                 dès $
                 <input
                   className={`${input} max-w-[110px]`}
@@ -234,7 +234,7 @@ function AutomationPage() {
                 />
                 % de la perte
                 {canEdit && p.brackets.length > 1 && (
-                  <button type="button" onClick={() => setP("brackets", p.brackets.filter((_, i) => i !== index))} className="text-[#6B7280] hover:text-[#EF4444]">
+                  <button type="button" onClick={() => setP("brackets", p.brackets.filter((_, i) => i !== index))} className="text-ui-subtle hover:text-[#EF4444]">
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
                 )}
@@ -246,16 +246,16 @@ function AutomationPage() {
               </button>
             )}
           </div>
-          <label className="mt-3 flex items-center gap-1.5 text-[11px] text-[#D1D5DB]">
+          <label className="mt-3 flex items-center gap-1.5 text-[11px] text-ui-body">
             <input type="checkbox" disabled={!canEdit} checked={Boolean(p.review_required)} onChange={(event) => setP("review_required", event.target.checked)} />
             Chaque remboursement est validé par le desk avant d'être crédité (recommandé contre les abus multi-comptes)
           </label>
         </section>
 
-        <section className="border border-[#1F2937] bg-[#111827] p-4">
+        <section className="border border-ui-line bg-ui-panel p-4">
           <div className="flex items-center justify-between">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#9CA3AF]">Bots de trading</p>
-            <label className="flex items-center gap-1.5 text-[11px] text-[#D1D5DB]">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ui-muted">Bots de trading</p>
+            <label className="flex items-center gap-1.5 text-[11px] text-ui-body">
               <input type="checkbox" disabled={!canEdit} checked={Boolean(b.enabled)} onChange={(event) => setB("enabled", event.target.checked)} /> Activés
             </label>
           </div>
@@ -286,7 +286,7 @@ function AutomationPage() {
                   type="button"
                   disabled={!canEdit}
                   onClick={() => setB("allowed_symbols", on ? b.allowed_symbols.filter((item) => item !== symbol) : [...b.allowed_symbols, symbol])}
-                  className={`border px-1.5 py-0.5 text-[10px] ${on ? "border-[#10B981]/50 text-[#10B981]" : "border-[#1F2937] text-[#6B7280]"}`}
+                  className={`border px-1.5 py-0.5 text-[10px] ${on ? "border-[#10B981]/50 text-[#10B981]" : "border-ui-line text-ui-subtle"}`}
                 >
                   {symbol}
                 </button>
@@ -296,11 +296,11 @@ function AutomationPage() {
         </section>
       </div>
 
-      <section className="mt-3 border border-[#1F2937] bg-[#111827] p-4">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#9CA3AF]">Stratégies prêtes</p>
+      <section className="mt-3 border border-ui-line bg-ui-panel p-4">
+        <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ui-muted">Stratégies prêtes</p>
         <div className="mt-2 space-y-3">
           {b.strategies.map((item, index) => (
-            <div key={index} className="grid gap-2 border border-[#1F2937] bg-[#0B111C] p-3 md:grid-cols-6">
+            <div key={index} className="grid gap-2 border border-ui-line bg-ui-inset p-3 md:grid-cols-6">
               <Field title="Identifiant">
                 <input className={input} disabled={!canEdit} value={item.id} onChange={(event) => setStrategy(index, "id", event.target.value.toLowerCase())} />
               </Field>
@@ -328,10 +328,10 @@ function AutomationPage() {
                   ))}
                 </select>
               </Field>
-              <label className="flex items-end gap-1.5 pb-1 text-[11px] text-[#D1D5DB]">
+              <label className="flex items-end gap-1.5 pb-1 text-[11px] text-ui-body">
                 <input type="checkbox" disabled={!canEdit} checked={item.enabled} onChange={(event) => setStrategy(index, "enabled", event.target.checked)} /> Proposée
                 {canEdit && (
-                  <button type="button" onClick={() => setB("strategies", b.strategies.filter((_, i) => i !== index))} className="ml-auto text-[#6B7280] hover:text-[#EF4444]">
+                  <button type="button" onClick={() => setB("strategies", b.strategies.filter((_, i) => i !== index))} className="ml-auto text-ui-subtle hover:text-[#EF4444]">
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
                 )}
@@ -381,9 +381,9 @@ function AutomationPage() {
         </div>
       </section>
 
-      <section className="mt-3 border border-[#1F2937] bg-[#111827] p-4">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#9CA3AF]">Copy trading · traders copiés</p>
-        <p className="mt-1 text-[10.5px] text-[#6B7280]">
+      <section className="mt-3 border border-ui-line bg-ui-panel p-4">
+        <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ui-muted">Copy trading · traders copiés</p>
+        <p className="mt-1 text-[10.5px] text-ui-subtle">
           Le compte copié doit exister sur Fintex (compte réel d'un trader du desk). Ses positions sont reproduites chez les copieurs, au prorata de leur allocation.
         </p>
         <div className="mt-2 space-y-2">
@@ -392,10 +392,10 @@ function AutomationPage() {
               <input className={input} placeholder="E-mail du compte" disabled={!canEdit} value={item.email} onChange={(event) => setMaster(index, "email", event.target.value)} />
               <input className={input} placeholder="Nom affiché" disabled={!canEdit} value={item.name} onChange={(event) => setMaster(index, "name", event.target.value)} />
               <input className={input} placeholder="Description" disabled={!canEdit} value={item.description} onChange={(event) => setMaster(index, "description", event.target.value)} />
-              <label className="flex items-center gap-1.5 text-[11px] text-[#D1D5DB]">
+              <label className="flex items-center gap-1.5 text-[11px] text-ui-body">
                 <input type="checkbox" disabled={!canEdit} checked={item.enabled} onChange={(event) => setMaster(index, "enabled", event.target.checked)} /> Actif
                 {canEdit && (
-                  <button type="button" onClick={() => setB("masters", b.masters.filter((_, i) => i !== index))} className="text-[#6B7280] hover:text-[#EF4444]">
+                  <button type="button" onClick={() => setB("masters", b.masters.filter((_, i) => i !== index))} className="text-ui-subtle hover:text-[#EF4444]">
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
                 )}
@@ -411,31 +411,31 @@ function AutomationPage() {
       </section>
 
       <div className="mt-3 grid gap-3 lg:grid-cols-2">
-        <section className="border border-[#1F2937] bg-[#111827]">
-          <p className="border-b border-[#1F2937] px-4 py-2.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#9CA3AF]">Bots des clients ({data.bots.length})</p>
+        <section className="border border-ui-line bg-ui-panel">
+          <p className="border-b border-ui-line px-4 py-2.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-ui-muted">Bots des clients ({data.bots.length})</p>
           <div className="max-h-[320px] overflow-y-auto">
             {data.bots.map((bot) => (
-              <div key={bot.id} className="flex items-center gap-2 border-b border-[#1F2937]/60 px-4 py-2 text-[11px] last:border-0">
-                <span className="min-w-0 flex-1 truncate text-[#D1D5DB]">
+              <div key={bot.id} className="flex items-center gap-2 border-b border-ui-line/60 px-4 py-2 text-[11px] last:border-0">
+                <span className="min-w-0 flex-1 truncate text-ui-body">
                   {bot.email} · {bot.name}
                 </span>
-                <span className="text-[#6B7280]">${formatMoney(bot.allocation, 0)}</span>
+                <span className="text-ui-subtle">${formatMoney(bot.allocation, 0)}</span>
                 <span className={`tnum ${bot.realized >= 0 ? "text-[#10B981]" : "text-[#EF4444]"}`}>${formatMoney(bot.realized)}</span>
-                <span className="text-[#9CA3AF]">{bot.status}</span>
+                <span className="text-ui-muted">{bot.status}</span>
               </div>
             ))}
           </div>
         </section>
-        <section className="border border-[#1F2937] bg-[#111827]">
-          <p className="border-b border-[#1F2937] px-4 py-2.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#9CA3AF]">Protections ({data.protections.length})</p>
+        <section className="border border-ui-line bg-ui-panel">
+          <p className="border-b border-ui-line px-4 py-2.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-ui-muted">Protections ({data.protections.length})</p>
           <div className="max-h-[320px] overflow-y-auto">
             {data.protections.map((item) => (
-              <div key={item.id} className="flex items-center gap-2 border-b border-[#1F2937]/60 px-4 py-2 text-[11px] last:border-0">
-                <span className="min-w-0 flex-1 truncate text-[#D1D5DB]">{item.email}</span>
-                <span className="text-[#6B7280]">
+              <div key={item.id} className="flex items-center gap-2 border-b border-ui-line/60 px-4 py-2 text-[11px] last:border-0">
+                <span className="min-w-0 flex-1 truncate text-ui-body">{item.email}</span>
+                <span className="text-ui-subtle">
                   ${formatMoney(item.capital, 0)} · {item.refund_pct} %
                 </span>
-                <span className="text-[#9CA3AF]">{STATUS[item.status] ?? item.status}</span>
+                <span className="text-ui-muted">{STATUS[item.status] ?? item.status}</span>
               </div>
             ))}
           </div>
@@ -443,7 +443,7 @@ function AutomationPage() {
       </div>
 
       {canEdit && (
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[#1F2937] bg-[#0B111C]/95 px-4 py-3 backdrop-blur lg:pl-[240px]">
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-ui-line bg-ui-inset/95 px-4 py-3 backdrop-blur lg:pl-[240px]">
           <div className="mx-auto flex max-w-[1200px] justify-end">
             <PrimaryButton onClick={save} disabled={busy} className="inline-flex items-center gap-2">
               {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />} Enregistrer les règles

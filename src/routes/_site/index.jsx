@@ -36,7 +36,7 @@ function HomePage() {
     <div className="min-h-screen bg-background">
       <TickerBar tone="dark" />
       <SiteHeader />
-      <div className="border-b border-white/5 bg-[#060D18] text-white">
+      <div className="border-b border-white/5 bg-ui-bg text-white">
         <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-2 px-5 py-2.5 lg:px-8">
           <p className="text-[11px] font-medium text-white/70">
             Espace client Fintex · terminal CFD, dépôts, alertes et analyse de performance

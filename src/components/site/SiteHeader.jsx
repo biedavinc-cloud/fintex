@@ -7,6 +7,7 @@ import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/s
 import FintexLogo from "@/components/brand/FintexLogo";
 import ThemeToggle from "@/components/site/ThemeToggle";
 import { LanguageSwitch } from "@/components/i18n/LanguageSwitch";
+import { useAreaTheme } from "@/lib/ThemeContext";
 
 const NAV = [
   { label: "Marchés", to: "/markets" },
@@ -20,6 +21,7 @@ export function Logo({ dark = false }) {
 }
 
 export default function SiteHeader() {
+  useAreaTheme("light");
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const { user, logout } = useAuth();
   const [open, setOpen] = useState(false);

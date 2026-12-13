@@ -77,6 +77,7 @@ export const saveClientProfile = createServerFn({ method: "POST" })
     });
     if (!wasComplete) {
       await dispatchCrmEvent(db, "client.profile_completed", {
+      client_id: context.user.id,
         client: { email: context.user.email, name: data.full_name, country: data.country, phone: data.phone },
       });
     }
@@ -87,7 +88,7 @@ export const submitKycDocument = createServerFn({ method: "POST" })
   .middleware([requireUser])
   .validator(
     z.object({
-      doc_type: z.enum(["Emirates ID", "Passeport", "Justificatif de domicile", "Autre"]),
+      doc_type: z.enum(["Carte d'identité nationale", "Passeport", "Permis de conduire", "Titre de séjour", "Justificatif de domicile", "Autre", "Emirates ID"]),
       file_uri: z.string().min(1).max(500),
       file_name: z.string().min(1).max(160),
       id_number: z.string().max(40).optional(),
@@ -113,6 +114,7 @@ export const submitKycDocument = createServerFn({ method: "POST" })
       onboarding_step: profile.questionnaire_completed ? "deposit" : "questionnaire",
     });
     await dispatchCrmEvent(db, "kyc.submitted", {
+      client_id: context.user.id,
       client: { email: context.user.email, name: profile.full_name, country: profile.country },
       document: { type: data.doc_type, file: data.file_name },
     });
@@ -153,6 +155,7 @@ export const submitQuestionnaire = createServerFn({ method: "POST" })
       onboarding_step: (await isFunded(db, context.user.id)) ? "complete" : "deposit",
     });
     await dispatchCrmEvent(db, "client.profile_completed", {
+      client_id: context.user.id,
       client: { email: context.user.email, name: profile.full_name, country: profile.country },
       questionnaire: { score, risk: riskToleranceFor(score) },
     });

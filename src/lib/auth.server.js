@@ -79,6 +79,10 @@ async function lookup(request) {
   // Strict back-office isolation: a staff account without a verified second factor in this session is not an
   // administrator anywhere (entity rules, server functions, routes all test role === "admin").
   if (clean.role === "admin" && !mfaAt) return { ...clean, role: PENDING_MFA, mfa_pending: true };
+  // Trader presence for the CRM (online / offline), written at most once a minute.
+  if (row.role === "user") {
+    await import("@/lib/crm.server").then(({ touchPresence }) => touchPresence(row)).catch(() => null);
+  }
   return clean;
 }
 

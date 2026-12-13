@@ -64,16 +64,16 @@ function PricingPage() {
 
   if (error || (user?.role !== "admin")) {
     return (
-      <div className="mx-auto mt-10 max-w-[460px] border border-[#1F2937] bg-[#111827] p-6 text-center">
+      <div className="mx-auto mt-10 max-w-[460px] border border-ui-line bg-ui-panel p-6 text-center">
         <ShieldAlert className="mx-auto h-6 w-6 text-[#C8A96A]" />
-        <p className="mt-3 text-[12px] text-[#D1D5DB]">{error || "Accès réservé aux administrateurs"}</p>
+        <p className="mt-3 text-[12px] text-ui-body">{error || "Accès réservé aux administrateurs"}</p>
       </div>
     );
   }
   if (!form) {
     return (
       <div className="grid min-h-[40vh] place-items-center">
-        <Loader2 className="h-5 w-5 animate-spin text-[#9CA3AF]" />
+        <Loader2 className="h-5 w-5 animate-spin text-ui-muted" />
       </div>
     );
   }
@@ -106,15 +106,15 @@ function PricingPage() {
   };
 
   const input =
-    "tnum w-full border border-[#1F2937] bg-[#0B111C] px-2 py-1 text-right text-[11.5px] text-[#F9FAFB] focus:border-[#C8A96A]/60 focus:outline-none disabled:opacity-60";
+    "tnum w-full border border-ui-line bg-ui-inset px-2 py-1 text-right text-[11.5px] text-ui-strong focus:border-[#C8A96A]/60 focus:outline-none disabled:opacity-60";
   const pct = num(form.min_spread_margin_pct);
 
   return (
     <div className="pb-24">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-display text-[22px] font-bold text-[#F9FAFB]">Tarification</h1>
-          <p className="mt-1 max-w-[720px] text-[11.5px] leading-relaxed text-[#9CA3AF]">
+          <h1 className="font-display text-[22px] font-bold text-ui-strong">Tarification</h1>
+          <p className="mt-1 max-w-[720px] text-[11.5px] leading-relaxed text-ui-muted">
             Spreads par instrument et type de compte, spread minimum, commission et swaps. Les changements s'appliquent
             immédiatement aux cotations affichées, aux nouveaux ordres et aux clôtures.
             {!canEdit && " Lecture seule : seul un super administrateur peut modifier la tarification."}
@@ -123,8 +123,8 @@ function PricingPage() {
       </div>
 
       <div className="mt-4 grid gap-3 lg:grid-cols-3">
-        <section className="border border-[#1F2937] bg-[#111827] px-4 py-3">
-          <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-[#6B7280]">Spread minimum</p>
+        <section className="border border-ui-line bg-ui-panel px-4 py-3">
+          <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-ui-subtle">Spread minimum</p>
           <label className="mt-2 flex items-center gap-2">
             <input
               className={`${input} max-w-[90px]`}
@@ -136,20 +136,20 @@ function PricingPage() {
               disabled={!canEdit}
               onChange={(event) => setForm({ ...form, min_spread_margin_pct: event.target.value })}
             />
-            <span className="text-[11.5px] text-[#D1D5DB]">% de la marge du trade</span>
+            <span className="text-[11.5px] text-ui-body">% de la marge du trade</span>
           </label>
-          <p className="mt-2 text-[10.5px] leading-relaxed text-[#6B7280]">
+          <p className="mt-2 text-[10.5px] leading-relaxed text-ui-subtle">
             Le coût du spread payé à l'ouverture est au moins égal à ce pourcentage du capital mobilisé (marge). Si le
             spread du tableau est plus faible, c'est ce minimum qui s'applique. 0 = désactivé.
           </p>
         </section>
 
-        <section className="border border-[#1F2937] bg-[#111827] px-4 py-3">
-          <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-[#6B7280]">Commission (USD par lot et par côté)</p>
+        <section className="border border-ui-line bg-ui-panel px-4 py-3">
+          <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-ui-subtle">Commission (USD par lot et par côté)</p>
           <div className="mt-2 grid grid-cols-3 gap-2">
             {PRICING_TIERS.map((tier) => (
               <label key={tier} className="block">
-                <span className="text-[10px] text-[#9CA3AF]">{TIER_LABEL[tier]}</span>
+                <span className="text-[10px] text-ui-muted">{TIER_LABEL[tier]}</span>
                 <input
                   className={input}
                   type="number"
@@ -162,17 +162,17 @@ function PricingPage() {
               </label>
             ))}
           </div>
-          <p className="mt-2 text-[10.5px] leading-relaxed text-[#6B7280]">
+          <p className="mt-2 text-[10.5px] leading-relaxed text-ui-subtle">
             Prélevée à l'ouverture et à la clôture. Exemple : 3 $ → 0,10 lot paie 0,30 $ à l'ouverture et 0,30 $ à la clôture.
           </p>
         </section>
 
-        <section className="border border-[#1F2937] bg-[#111827] px-4 py-3">
-          <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-[#6B7280]">Swaps</p>
+        <section className="border border-ui-line bg-ui-panel px-4 py-3">
+          <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-ui-subtle">Swaps</p>
           <label className="mt-2 block">
-            <span className="text-[10px] text-[#9CA3AF]">Jour du triple swap (marchés fermés le week-end)</span>
+            <span className="text-[10px] text-ui-muted">Jour du triple swap (marchés fermés le week-end)</span>
             <select
-              className="mt-1 w-full border border-[#1F2937] bg-[#0B111C] px-2 py-1 text-[11.5px] text-[#F9FAFB]"
+              className="mt-1 w-full border border-ui-line bg-ui-inset px-2 py-1 text-[11.5px] text-ui-strong"
               value={form.triple_swap_day}
               disabled={!canEdit}
               onChange={(event) => setForm({ ...form, triple_swap_day: Number(event.target.value) })}
@@ -184,7 +184,7 @@ function PricingPage() {
               ))}
             </select>
           </label>
-          <p className="mt-2 text-[10.5px] leading-relaxed text-[#6B7280]">
+          <p className="mt-2 text-[10.5px] leading-relaxed text-ui-subtle">
             Taux annuels en % de la valeur de la position, prélevés chaque nuit au rollover de 22:00 UTC (crypto : tous les
             jours). Une valeur négative est versée au client.
           </p>
@@ -198,7 +198,7 @@ function PricingPage() {
             type="button"
             onClick={() => setAssetClass(item)}
             className={`border px-3 py-1.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] ${
-              assetClass === item ? "border-[#C8A96A]/60 text-[#C8A96A]" : "border-[#1F2937] text-[#9CA3AF] hover:text-[#F9FAFB]"
+              assetClass === item ? "border-[#C8A96A]/60 text-[#C8A96A]" : "border-ui-line text-ui-muted hover:text-ui-strong"
             }`}
           >
             {item}
@@ -206,10 +206,10 @@ function PricingPage() {
         ))}
       </div>
 
-      <div className="mt-2 overflow-x-auto border border-[#1F2937] bg-[#111827]">
+      <div className="mt-2 overflow-x-auto border border-ui-line bg-ui-panel">
         <table className="w-full min-w-[980px] text-[11px]">
           <thead>
-            <tr className="border-b border-[#1F2937] text-left text-[9.5px] uppercase tracking-[0.12em] text-[#6B7280]">
+            <tr className="border-b border-ui-line text-left text-[9.5px] uppercase tracking-[0.12em] text-ui-subtle">
               <th className="px-3 py-2">Instrument</th>
               {PRICING_TIERS.map((tier) => (
                 <th key={tier} className="px-2 py-2 text-right">
@@ -231,10 +231,10 @@ function PricingPage() {
               const effective = Math.max(num(spread.prime), Number(minPips));
               const nightLong = (notionalPerLot(inst, mid) * num(swap.long)) / 100 / 360;
               return (
-                <tr key={inst.symbol} className="border-b border-[#1F2937]/60 last:border-0">
+                <tr key={inst.symbol} className="border-b border-ui-line/60 last:border-0">
                   <td className="px-3 py-1.5">
-                    <p className="font-semibold text-[#F9FAFB]">{inst.symbol}</p>
-                    <p className="text-[9.5px] text-[#6B7280]">
+                    <p className="font-semibold text-ui-strong">{inst.symbol}</p>
+                    <p className="text-[9.5px] text-ui-subtle">
                       {inst.assetClass === "Forex" || inst.assetClass === "Metals" ? "pips" : "points"} · marge{" "}
                       {requiredMarginLabel(inst)}
                     </p>
@@ -273,7 +273,7 @@ function PricingPage() {
                       onChange={(event) => setSwap(inst.symbol, "short", event.target.value)}
                     />
                   </td>
-                  <td className="tnum px-3 py-1.5 text-right text-[10.5px] text-[#9CA3AF]">
+                  <td className="tnum px-3 py-1.5 text-right text-[10.5px] text-ui-muted">
                     spread ${formatMoney(effective * inst.pipValue)} · swap ${formatMoney(nightLong)}/nuit
                   </td>
                 </tr>
@@ -282,12 +282,12 @@ function PricingPage() {
           </tbody>
         </table>
       </div>
-      <p className="mt-2 text-[10.5px] text-[#6B7280]">
+      <p className="mt-2 text-[10.5px] text-ui-subtle">
         Coût d'1 lot : spread Prime effectif (après minimum) et swap long d'une nuit, au prix actuel.
       </p>
 
       {canEdit && (
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[#1F2937] bg-[#0B111C]/95 px-4 py-3 backdrop-blur lg:pl-[240px]">
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-ui-line bg-ui-inset/95 px-4 py-3 backdrop-blur lg:pl-[240px]">
           <div className="mx-auto flex max-w-[1200px] justify-end">
             <PrimaryButton onClick={save} disabled={busy} className="inline-flex items-center gap-2">
               {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />} Enregistrer la tarification

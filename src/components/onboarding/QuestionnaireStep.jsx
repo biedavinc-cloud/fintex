@@ -47,25 +47,25 @@ export default function QuestionnaireStep({ state, onDone, onDeposit }) {
     return (
       <div>
         <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#10B981]">Étape 3 · Adéquation</p>
-        <h1 className="mt-2 font-display text-[26px] font-bold leading-tight text-[#F9FAFB]">Questionnaire complété</h1>
+        <h1 className="mt-2 font-display text-[26px] font-bold leading-tight text-ui-strong">Questionnaire complété</h1>
         <div className="mt-5 grid gap-3 sm:grid-cols-3">
-          <div className="border border-[#1F2937] bg-[#111827] px-4 py-3">
-            <p className="text-[9.5px] uppercase tracking-[0.14em] text-[#6B7280]">Score</p>
-            <p className="tnum mt-1 text-[20px] font-semibold text-[#F9FAFB]">{score} / 18</p>
+          <div className="border border-ui-line bg-ui-panel px-4 py-3">
+            <p className="text-[9.5px] uppercase tracking-[0.14em] text-ui-subtle">Score</p>
+            <p className="tnum mt-1 text-[20px] font-semibold text-ui-strong">{score} / 18</p>
           </div>
-          <div className="border border-[#1F2937] bg-[#111827] px-4 py-3">
-            <p className="text-[9.5px] uppercase tracking-[0.14em] text-[#6B7280]">Profil de risque</p>
+          <div className="border border-ui-line bg-ui-panel px-4 py-3">
+            <p className="text-[9.5px] uppercase tracking-[0.14em] text-ui-subtle">Profil de risque</p>
             <p className="mt-1 text-[20px] font-semibold text-[#10B981]">{risk}</p>
           </div>
-          <div className="border border-[#1F2937] bg-[#111827] px-4 py-3">
-            <p className="text-[9.5px] uppercase tracking-[0.14em] text-[#6B7280]">Statut</p>
-            <p className="mt-1 flex items-center gap-1.5 text-[12px] font-semibold text-[#F9FAFB]">
+          <div className="border border-ui-line bg-ui-panel px-4 py-3">
+            <p className="text-[9.5px] uppercase tracking-[0.14em] text-ui-subtle">Statut</p>
+            <p className="mt-1 flex items-center gap-1.5 text-[12px] font-semibold text-ui-strong">
               <ShieldCheck className={`h-3.5 w-3.5 ${funded ? "text-[#10B981]" : "text-[#F59E0B]"}`} />{" "}
               {funded ? "Trading activé" : "Dépôt requis pour trader"}
             </p>
           </div>
         </div>
-        <p className="mt-4 max-w-[560px] text-[11.5px] leading-relaxed text-[#9CA3AF]">
+        <p className="mt-4 max-w-[560px] text-[11.5px] leading-relaxed text-ui-muted">
           Votre compte est prêt. Les CFD sont des produits à effet de levier : vous pouvez perdre plus que votre
           investissement initial. Dimensionnez chaque position en conséquence.
         </p>
@@ -87,11 +87,11 @@ export default function QuestionnaireStep({ state, onDone, onDeposit }) {
             </button>
             <Link
               to="/tableau-bord"
-              className="border border-[#1F2937] px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#9CA3AF] hover:text-[#F9FAFB]"
+              className="border border-ui-line px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-ui-muted hover:text-ui-strong"
             >
               Plus tard
             </Link>
-            <p className="w-full text-[10px] text-[#6B7280]">Votre dossier est complet : un dépôt crédité suffit pour passer vos premiers ordres.</p>
+            <p className="w-full text-[10px] text-ui-subtle">Votre dossier est complet : un dépôt crédité suffit pour passer vos premiers ordres.</p>
           </div>
         )}
       </div>
@@ -101,16 +101,16 @@ export default function QuestionnaireStep({ state, onDone, onDeposit }) {
   return (
     <div>
       <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#10B981]">Étape 3 · Adéquation</p>
-      <h1 className="mt-2 font-display text-[26px] font-bold leading-tight text-[#F9FAFB]">Questionnaire d'adéquation</h1>
-      <p className="mt-2 max-w-[600px] text-[12px] leading-relaxed text-[#9CA3AF]">
+      <h1 className="mt-2 font-display text-[26px] font-bold leading-tight text-ui-strong">Questionnaire d'adéquation</h1>
+      <p className="mt-2 max-w-[600px] text-[12px] leading-relaxed text-ui-muted">
         Obligatoire avant le premier ordre. Vos réponses déterminent votre profil de risque et l'avertissement affiché
         sur la plateforme.
       </p>
 
       <div className="mt-5 space-y-3">
         {QUESTIONS.map((question, questionIndex) => (
-          <div key={question.id} className="border border-[#1F2937] bg-[#111827] px-4 py-3">
-            <p className="text-[11.5px] font-semibold text-[#F9FAFB]">
+          <div key={question.id} className="border border-ui-line bg-ui-panel px-4 py-3">
+            <p className="text-[11.5px] font-semibold text-ui-strong">
               {questionIndex + 1}. {question.label}
             </p>
             <div className="mt-2 grid gap-1.5 sm:grid-cols-2">
@@ -125,8 +125,8 @@ export default function QuestionnaireStep({ state, onDone, onDeposit }) {
                     }
                     className={`border px-3 py-2 text-left text-[11px] transition-colors ${
                       selected
-                        ? "border-[#10B981]/60 bg-[#10B981]/10 text-[#F9FAFB]"
-                        : "border-[#1F2937] text-[#9CA3AF] hover:border-[#374151] hover:text-[#F9FAFB]"
+                        ? "border-[#10B981]/60 bg-[#10B981]/10 text-ui-strong"
+                        : "border-ui-line text-ui-muted hover:border-ui-line2 hover:text-ui-strong"
                     }`}
                   >
                     {option}
@@ -145,7 +145,7 @@ export default function QuestionnaireStep({ state, onDone, onDeposit }) {
           {busy ? "Validation…" : "Valider le questionnaire"}
           {!busy && <ArrowRight className="h-3.5 w-3.5" />}
         </PrimaryButton>
-        <p className="text-[10px] text-[#6B7280]">
+        <p className="text-[10px] text-ui-subtle">
           {answers.filter((value) => value !== null).length}/{QUESTIONS.length} réponses
         </p>
       </div>

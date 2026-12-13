@@ -44,12 +44,37 @@ async function maybeSweep(request, ctx) {
      returning source`,
     [SWEEP_SECONDS]
   ).catch(() => null);
-  if (!won) return;
+  if (!won) {
+    await maybeCrmSweep(queryOne, ctx);
+    return;
+  }
   sweepRequests.add(request);
   ctx.waitUntil(
     import("@/lib/risk-sweep.server")
       .then(({ runRiskSweep }) => runRiskSweep())
       .catch((error) => console.error("risk_sweep_failed", error?.message ?? error))
+  );
+}
+
+// CRM outbox retries and trader presence (offline after 5 minutes), every 15 s platform-wide, in a request of
+// its own (separate subrequest budget from the risk sweep).
+async function maybeCrmSweep(queryOne, ctx) {
+  const won = await queryOne(
+    `insert into market_feed_state (source, last_attempt) values ('crm_sweep', now())
+     on conflict (source) do update set last_attempt = now()
+       where market_feed_state.last_attempt < now() - interval '15 seconds'
+     returning source`
+  ).catch(() => null);
+  if (!won) return;
+  ctx.waitUntil(
+    import("@/lib/crm.server")
+      .then(async ({ flushCrmOutbox, sweepPresence }) => {
+        await sweepPresence();
+        await flushCrmOutbox({ limit: 8 });
+        const { processCampaigns } = await import("@/lib/marketing.server");
+        await processCampaigns({ batch: 10 });
+      })
+      .catch((error) => console.error("crm_sweep_failed", error?.message ?? error))
   );
 }
 
@@ -60,13 +85,25 @@ async function serve(request, env, ctx) {
     const asset = await env.ASSETS.fetch(request);
     if (asset.status !== 404) return asset;
   }
+  // Connected CRMs (REST API and signed webhook commands) and email unsubscribe links: plain HTTP endpoints.
+  if (env?.DATABASE_URL && url.pathname.startsWith("/api/crm/v1/")) {
+    const { handleCrmApi } = await import("@/lib/crm/api.server");
+    return withSecurityHeaders(await handleCrmApi(request));
+  }
+  if (env?.DATABASE_URL && url.pathname === "/api/unsubscribe") {
+    const { handleUnsubscribe } = await import("@/lib/marketing.server");
+    return withSecurityHeaders(await handleUnsubscribe(request));
+  }
   if (env?.DATABASE_URL) {
     const { ensurePricing } = await import("@/lib/pricing.server");
     await ensurePricing();
     await maybeSweep(request, ctx);
   }
 
-  const response = await handler(request);
+  return withSecurityHeaders(await handler(request));
+}
+
+function withSecurityHeaders(response) {
   const headers = new Headers(response.headers);
   for (const [name, value] of Object.entries(SECURITY_HEADERS)) if (!headers.has(name)) headers.set(name, value);
   return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
@@ -82,6 +119,14 @@ export default {
     const { runRiskSweep } = await import("@/lib/risk-sweep.server");
     const { ensurePricing } = await import("@/lib/pricing.server");
     await ensurePricing();
+    ctx.waitUntil(
+      import("@/lib/crm.server")
+        .then(async ({ flushCrmOutbox, sweepPresence }) => {
+          await sweepPresence();
+          await flushCrmOutbox({ limit: 20 });
+        })
+        .catch((error) => console.error("crm_sweep_failed", error?.message ?? error))
+    );
     ctx.waitUntil(
       runRiskSweep({ refresh: true })
         .then((summary) => {

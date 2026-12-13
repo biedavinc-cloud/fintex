@@ -96,18 +96,18 @@ function TeamPage() {
   }
 
   const inviteBanner = inviteLink ? (
-    <div className="mt-3 border border-[#C8A96A]/40 bg-[#C8A96A]/10 px-3 py-2 text-[11px] text-[#F9FAFB]">
+    <div className="mt-3 border border-[#C8A96A]/40 bg-[#C8A96A]/10 px-3 py-2 text-[11px] text-ui-strong">
       <p className="font-semibold">Lien d'invitation (valable 7 jours, à usage unique)</p>
       <p className="mt-1 break-all font-mono text-[10.5px] text-[#C8A96A]">{inviteLink}</p>
       <div className="mt-2 flex gap-2">
         <button
           type="button"
           onClick={() => navigator.clipboard?.writeText(inviteLink).then(() => toast.success("Lien copié"))}
-          className="border border-[#1F2937] px-2 py-1 text-[10px] uppercase tracking-[0.1em] text-[#9CA3AF] hover:text-[#F9FAFB]"
+          className="border border-ui-line px-2 py-1 text-[10px] uppercase tracking-[0.1em] text-ui-muted hover:text-ui-strong"
         >
           Copier
         </button>
-        <button type="button" onClick={() => setInviteLink("")} className="px-2 py-1 text-[10px] uppercase tracking-[0.1em] text-[#6B7280]">
+        <button type="button" onClick={() => setInviteLink("")} className="px-2 py-1 text-[10px] uppercase tracking-[0.1em] text-ui-subtle">
           Masquer
         </button>
       </div>
@@ -119,8 +119,8 @@ function TeamPage() {
   return (
     <div>
       <p className="text-[9.5px] font-semibold uppercase tracking-[0.2em] text-[#C8A96A]">Gouvernance</p>
-      <h1 className="mt-1 font-display text-[22px] font-bold text-[#F9FAFB]">Équipe & rôles</h1>
-      <p className="mt-1 max-w-[660px] text-[11px] leading-relaxed text-[#9CA3AF]">
+      <h1 className="mt-1 font-display text-[22px] font-bold text-ui-strong">Équipe & rôles</h1>
+      <p className="mt-1 max-w-[660px] text-[11px] leading-relaxed text-ui-muted">
         {data.super_admins} super administrateur(s) actif(s). La plateforme conserve toujours au moins deux super
         administrateurs : leur rétrogradation et leur retrait sont bloqués tant que ce seuil est atteint.
       </p>
@@ -128,7 +128,7 @@ function TeamPage() {
       {!data.can_manage && (
         <div className="mt-3 flex items-start gap-2 border border-[#F59E0B]/40 bg-[#F59E0B]/10 px-4 py-3">
           <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-[#F59E0B]" />
-          <p className="text-[11px] leading-relaxed text-[#FDE68A]">
+          <p className="text-[11px] leading-relaxed text-[#B45309] dark:text-[#FDE68A]">
             Vous consultez cette page avec le rôle « {roleLabel(data.my_role)} ». Seul un super administrateur peut
             modifier l'équipe.
           </p>
@@ -136,8 +136,8 @@ function TeamPage() {
       )}
 
       {data.can_manage && (
-        <section className="mt-3 border border-[#1F2937] bg-[#111827] px-4 py-3">
-          <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-[#6B7280]">Ajouter un membre</p>
+        <section className="mt-3 border border-ui-line bg-ui-panel px-4 py-3">
+          <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-ui-subtle">Ajouter un membre</p>
           <div className="mt-2 grid gap-2 sm:grid-cols-[1.4fr_1fr_auto] sm:items-end">
             <TextField
               label="E-mail professionnel"
@@ -163,34 +163,34 @@ function TeamPage() {
               Inviter
             </button>
           </div>
-          <p className="mt-2 text-[10px] text-[#6B7280]">
+          <p className="mt-2 text-[10px] text-ui-subtle">
             L'invitation donne l'accès au back-office. Un compte client existant est promu sans nouvelle invitation.
           </p>
           {inviteBanner}
         </section>
       )}
 
-      <section className="mt-3 border border-[#1F2937] bg-[#111827]">
-        <div className="flex items-center justify-between border-b border-[#1F2937] px-4 py-2.5">
-          <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-[#6B7280]">
+      <section className="mt-3 border border-ui-line bg-ui-panel">
+        <div className="flex items-center justify-between border-b border-ui-line px-4 py-2.5">
+          <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-ui-subtle">
             Membres du back-office
           </p>
-          <p className="text-[10px] text-[#6B7280]">{data.staff.length} compte(s)</p>
+          <p className="text-[10px] text-ui-subtle">{data.staff.length} compte(s)</p>
         </div>
-        <div className="divide-y divide-[#1F2937]">
+        <div className="divide-y divide-ui-line">
           {data.staff.map((member) => (
             <div key={member.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
               <div className="min-w-[190px] flex-1">
-                <p className="flex items-center gap-1.5 text-[12px] font-semibold text-[#F9FAFB]">
+                <p className="flex items-center gap-1.5 text-[12px] font-semibold text-ui-strong">
                   {member.staff_role === "super_admin" && <ShieldCheck className="h-3.5 w-3.5 text-[#C8A96A]" />}
                   {member.email}
                   {member.is_self && (
-                    <span className="border border-[#1F2937] px-1.5 py-0.5 text-[8.5px] uppercase tracking-[0.1em] text-[#6B7280]">
+                    <span className="border border-ui-line px-1.5 py-0.5 text-[8.5px] uppercase tracking-[0.1em] text-ui-subtle">
                       vous
                     </span>
                   )}
                 </p>
-                <p className="mt-0.5 text-[10px] text-[#6B7280]">
+                <p className="mt-0.5 text-[10px] text-ui-subtle">
                   {member.full_name || "—"} · {roleLabel(member.staff_role)}
                 </p>
               </div>
@@ -199,7 +199,7 @@ function TeamPage() {
                 value={member.staff_role}
                 onChange={(event) => changeRole(member, event.target.value)}
                 disabled={!data.can_manage || locked(member) || busy === member.id}
-                className="border border-[#1F2937] bg-[#0B111C] px-2 py-1.5 text-[11px] text-[#F9FAFB] disabled:opacity-40"
+                className="border border-ui-line bg-ui-inset px-2 py-1.5 text-[11px] text-ui-strong disabled:opacity-40"
               >
                 {ROLES.map((item) => (
                   <option key={item.id} value={item.id}>
@@ -231,7 +231,7 @@ function TeamPage() {
                     }
                   }}
                   disabled={busy === member.id}
-                  className="border border-[#1F2937] px-2 py-1.5 text-[9.5px] font-semibold uppercase tracking-[0.1em] text-[#9CA3AF] hover:text-[#F9FAFB] disabled:opacity-30"
+                  className="border border-ui-line px-2 py-1.5 text-[9.5px] font-semibold uppercase tracking-[0.1em] text-ui-muted hover:text-ui-strong disabled:opacity-30"
                 >
                   Réinitialiser 2FA
                 </button>
@@ -240,7 +240,7 @@ function TeamPage() {
                 type="button"
                 onClick={() => revoke(member)}
                 disabled={!data.can_manage || locked(member) || member.is_self || busy === member.id}
-                className="flex items-center gap-1 border border-[#1F2937] px-2 py-1.5 text-[9.5px] font-semibold uppercase tracking-[0.1em] text-[#9CA3AF] transition-colors hover:border-[#EF4444]/40 hover:text-[#EF4444] disabled:opacity-30"
+                className="flex items-center gap-1 border border-ui-line px-2 py-1.5 text-[9.5px] font-semibold uppercase tracking-[0.1em] text-ui-muted transition-colors hover:border-[#EF4444]/40 hover:text-[#EF4444] disabled:opacity-30"
               >
                 <UserX className="h-3 w-3" /> Retirer
               </button>
@@ -249,7 +249,7 @@ function TeamPage() {
         </div>
       </section>
 
-      <p className="mt-3 text-[10px] leading-relaxed text-[#6B7280]">
+      <p className="mt-3 text-[10px] leading-relaxed text-ui-subtle">
         Rôles : super administrateur (gouvernance), administrateur (back-office complet), finance (paiements et bonus),
         conformité (KYC et contrôle des trades), support (tickets et notifications).
       </p>

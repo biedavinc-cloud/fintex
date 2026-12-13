@@ -76,7 +76,7 @@ function FinancialHistoryPage() {
             className={`border px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.1em] ${
               filter === key
                 ? "border-[#10B981]/50 bg-[#10B981]/10 text-[#10B981]"
-                : "border-[#1F2937] text-[#9CA3AF] hover:text-[#F9FAFB]"
+                : "border-ui-line text-ui-muted hover:text-ui-strong"
             }`}
           >
             {label}
@@ -91,32 +91,32 @@ function FinancialHistoryPage() {
               <Loader2 className="h-4 w-4 animate-spin text-[#10B981]" />
             </div>
           ) : rows.length === 0 ? (
-            <p className="px-4 py-10 text-center text-[11.5px] text-[#6B7280]">Aucune opération enregistrée.</p>
+            <p className="px-4 py-10 text-center text-[11.5px] text-ui-subtle">Aucune opération enregistrée.</p>
           ) : (
             rows.map((order) => {
               const status = clientStatus(order);
               return (
-                <div key={order.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1F2937]/70 px-4 py-2.5 last:border-0">
+                <div key={order.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-ui-line/70 px-4 py-2.5 last:border-0">
                   <div className="min-w-0">
-                    <p className="flex items-center gap-2 text-[11.5px] font-semibold text-[#F9FAFB]">
+                    <p className="flex items-center gap-2 text-[11.5px] font-semibold text-ui-strong">
                       <span className={order.type === "deposit" ? "text-[#10B981]" : "text-[#EF4444]"}>
                         {order.type === "deposit" ? "Dépôt" : "Retrait"}
                       </span>
                       <span className="tnum">${formatMoney(order.credited_amount ?? order.amount)}</span>
-                      <span className="font-normal text-[#6B7280]">{providerLabel(order.provider)}</span>
+                      <span className="font-normal text-ui-subtle">{providerLabel(order.provider)}</span>
                     </p>
-                    <p className="truncate text-[9.5px] text-[#6B7280]">
+                    <p className="truncate text-[9.5px] text-ui-subtle">
                       {order.reference} · {formatDateTime(order.created_date)}
                       {order.external_ref && ` · réf. ${order.external_ref}`}
                     </p>
                     {order.admin_note && <p className="text-[9.5px] text-[#F59E0B]">Motif : {order.admin_note}</p>}
-                    {order.payout_ref && <p className="truncate text-[9.5px] text-[#6B7280]">Réf. d'envoi : {order.payout_ref}</p>}
+                    {order.payout_ref && <p className="truncate text-[9.5px] text-ui-subtle">Réf. d'envoi : {order.payout_ref}</p>}
                     <OrderProgress order={order} />
                   </div>
                   <div className="flex items-center gap-2">
                     <Badge tone={status.tone}>{status.label}</Badge>
                     {order.reviewed_at && (
-                      <span className="text-[9px] text-[#4B5563]">{formatDateTime(order.reviewed_at)}</span>
+                      <span className="text-[9px] text-ui-faint">{formatDateTime(order.reviewed_at)}</span>
                     )}
                   </div>
                 </div>

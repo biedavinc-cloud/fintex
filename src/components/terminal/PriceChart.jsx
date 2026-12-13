@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useUiColors } from "@/lib/ui-colors";
 import { useQuery } from "@tanstack/react-query";
 import { useMarketQuotes } from "@/hooks/useLivePrices";
 import { formatChange, formatPrice } from "@/lib/instruments";
@@ -20,6 +21,7 @@ async function fetchCandles(symbol, timeframe) {
 }
 
 export default function PriceChart({ instrument, price, height = "clamp(240px, 42vh, 380px)" }) {
+  const ui = useUiColors();
   const [timeframe, setTimeframe] = useState("H1");
   const [hover, setHover] = useState(null);
   const { quotes } = useMarketQuotes();
@@ -80,15 +82,15 @@ export default function PriceChart({ instrument, price, height = "clamp(240px, 4
   };
 
   return (
-    <div className="border border-[#1F2937] bg-[#111827]">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#1F2937] px-4 py-3">
+    <div className="border border-ui-line bg-ui-panel">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ui-line px-4 py-3">
         <div>
           <div className="flex items-baseline gap-2">
-            <p className="font-display text-[17px] font-bold text-[#F9FAFB]">{instrument.symbol}</p>
-            <p className="text-[11px] text-[#6B7280]">{instrument.name}</p>
+            <p className="font-display text-[17px] font-bold text-ui-strong">{instrument.symbol}</p>
+            <p className="text-[11px] text-ui-subtle">{instrument.name}</p>
           </div>
           <div className="mt-1 flex items-baseline gap-2">
-            <p className="tnum text-[22px] font-semibold leading-none text-[#F9FAFB]">
+            <p className="tnum text-[22px] font-semibold leading-none text-ui-strong">
               {formatPrice(price, instrument.digits)}
             </p>
             <p className={`tnum text-[11.5px] font-semibold ${positive ? "text-[#10B981]" : "text-[#EF4444]"}`}>
@@ -103,7 +105,7 @@ export default function PriceChart({ instrument, price, height = "clamp(240px, 4
                 <span className="text-[9.5px] font-semibold uppercase tracking-[0.12em] text-[#F59E0B]">Marché fermé</span>
               )
             ) : (
-              <span className="text-[9.5px] uppercase tracking-[0.12em] text-[#6B7280]">Cotation en attente</span>
+              <span className="text-[9.5px] uppercase tracking-[0.12em] text-ui-subtle">Cotation en attente</span>
             )}
           </div>
         </div>
@@ -119,8 +121,8 @@ export default function PriceChart({ instrument, price, height = "clamp(240px, 4
               }}
               className={`px-2.5 py-1 text-[10.5px] font-semibold transition-colors ${
                 timeframe === tf
-                  ? "bg-[#F9FAFB] text-[#090D16]"
-                  : "border border-[#1F2937] text-[#9CA3AF] hover:text-[#F9FAFB]"
+                  ? "bg-ui-strong text-ui-bg"
+                  : "border border-ui-line text-ui-muted hover:text-ui-strong"
               }`}
             >
               {tf}
@@ -132,7 +134,7 @@ export default function PriceChart({ instrument, price, height = "clamp(240px, 4
       <div className="relative flex overflow-hidden">
         <div className="relative min-w-0 flex-1">
           {!live.length && (
-            <div className="absolute inset-0 z-10 grid place-items-center text-[11px] text-[#6B7280]">
+            <div className="absolute inset-0 z-10 grid place-items-center text-[11px] text-ui-subtle">
               {isPending ? "Chargement de l'historique…" : "Historique indisponible pour le moment"}
             </div>
           )}
@@ -146,7 +148,7 @@ export default function PriceChart({ instrument, price, height = "clamp(240px, 4
           >
             {gridLines.map((line) => {
               const y = TOP + (line * (CHART_BOTTOM - TOP)) / 4;
-              return <line key={line} x1="0" y1={y} x2={W} y2={y} stroke="#1F2937" strokeWidth="1" />;
+              return <line key={line} x1="0" y1={y} x2={W} y2={y} stroke={ui.line} strokeWidth="1" />;
             })}
 
             {live.map((candle, index) => {
@@ -202,14 +204,14 @@ export default function PriceChart({ instrument, price, height = "clamp(240px, 4
                   strokeWidth="1"
                   strokeDasharray="3 3"
                 />
-                <circle cx={hover * slot + slot / 2} cy={yOf(hovered.close)} r="3" fill="#F9FAFB" />
+                <circle cx={hover * slot + slot / 2} cy={yOf(hovered.close)} r="3" fill={ui.strong} />
               </g>
             )}
           </svg>
 
           {showPrice && (
             <span
-              className={`tnum absolute right-0 -translate-y-1/2 px-1.5 py-0.5 text-[10px] font-semibold text-[#090D16] ${
+              className={`tnum absolute right-0 -translate-y-1/2 px-1.5 py-0.5 text-[10px] font-semibold text-ui-bg ${
                 positive ? "bg-[#10B981]" : "bg-[#EF4444]"
               }`}
               style={{ top: `${Math.min(100, Math.max(0, (yOf(price) / H) * 100))}%` }}
@@ -220,13 +222,13 @@ export default function PriceChart({ instrument, price, height = "clamp(240px, 4
 
           {hovered && (
             <div
-              className="pointer-events-none absolute z-10 min-w-[150px] border border-[#374151] bg-[#0B111C]/95 px-2.5 py-2 text-[10px] shadow-xl"
+              className="pointer-events-none absolute z-10 min-w-[150px] border border-ui-line2 bg-ui-inset/95 px-2.5 py-2 text-[10px] shadow-xl"
               style={{
                 left: `${Math.min(Math.max(((hover + 0.5) / live.length) * 100, 12), 74)}%`,
                 top: `${Math.max((yOf(hovered.close) / H) * 100 - 34, 2)}%`,
               }}
             >
-              <p className="mb-1 text-[9px] uppercase tracking-[0.14em] text-[#6B7280]">
+              <p className="mb-1 text-[9px] uppercase tracking-[0.14em] text-ui-subtle">
                 {instrument.symbol} · {timeframe}
               </p>
               <div className="grid grid-cols-2 gap-x-3 gap-y-0.5">
@@ -237,34 +239,34 @@ export default function PriceChart({ instrument, price, height = "clamp(240px, 4
                   ["C", hovered.close],
                 ].map(([label, value]) => (
                   <p key={label} className="flex justify-between gap-2">
-                    <span className="text-[#6B7280]">{label}</span>
-                    <span className="tnum text-[#F9FAFB]">{formatPrice(value, instrument.digits)}</span>
+                    <span className="text-ui-subtle">{label}</span>
+                    <span className="tnum text-ui-strong">{formatPrice(value, instrument.digits)}</span>
                   </p>
                 ))}
               </div>
             </div>
           )}
 
-          <div className="flex items-center gap-3 border-t border-[#1F2937] px-2 py-1">
-            <span className="flex items-center gap-1 text-[9px] uppercase tracking-[0.12em] text-[#6B7280]">
+          <div className="flex items-center gap-3 border-t border-ui-line px-2 py-1">
+            <span className="flex items-center gap-1 text-[9px] uppercase tracking-[0.12em] text-ui-subtle">
               <span className="h-[2px] w-4 bg-[#60A5FA]" /> MA 20
             </span>
-            <span className="flex items-center gap-1 text-[9px] uppercase tracking-[0.12em] text-[#6B7280]">
-              <span className="h-2 w-2 bg-[#4B5563]" /> Volume
+            <span className="flex items-center gap-1 text-[9px] uppercase tracking-[0.12em] text-ui-subtle">
+              <span className="h-2 w-2 bg-ui-faint" /> Volume
             </span>
-            <span className="ml-auto text-[9px] uppercase tracking-[0.12em] text-[#4B5563]">
+            <span className="ml-auto text-[9px] uppercase tracking-[0.12em] text-ui-faint">
               Survolez le graphique pour le détail
             </span>
           </div>
         </div>
 
-        <div className="relative w-[68px] shrink-0 border-l border-[#1F2937]">
+        <div className="relative w-[68px] shrink-0 border-l border-ui-line">
           {gridLines.map((line) => {
             const value = max - (line * span) / 4;
             return (
               <span
                 key={line}
-                className="tnum absolute left-1.5 -translate-y-1/2 text-[9.5px] text-[#6B7280]"
+                className="tnum absolute left-1.5 -translate-y-1/2 text-[9.5px] text-ui-subtle"
                 style={{ top: `${((TOP + (line * (CHART_BOTTOM - TOP)) / 4) / H) * 100}%` }}
               >
                 {formatPrice(value, instrument.digits)}

@@ -62,7 +62,7 @@ const GROUPS = [
     items: [
       {
         q: "Quels documents sont demandés pour le KYC ?",
-        a: "Une pièce d'identité officielle en cours de validité (passeport ou Emirates ID). Un justificatif de domicile peut être demandé avant un retrait important.",
+        a: "Une pièce d'identité officielle en cours de validité (carte nationale d'identité, passeport, permis de conduire ou titre de séjour, selon votre pays). Un justificatif de domicile peut être demandé avant un retrait important.",
       },
       {
         q: "Puis-je déposer avant la validation du KYC ?",
@@ -143,7 +143,7 @@ function FaqPage() {
         actions={
           <Link
             to="/contact-support"
-            className="border border-[#1F2937] px-3 py-1.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[#9CA3AF] hover:text-[#F9FAFB]"
+            className="border border-ui-line px-3 py-1.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-ui-muted hover:text-ui-strong"
           >
             Contacter le desk
           </Link>
@@ -151,12 +151,12 @@ function FaqPage() {
       />
 
       <div className="relative max-w-[420px]">
-        <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6B7280]" />
+        <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ui-subtle" />
         <input
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           placeholder="Rechercher une question…"
-          className="w-full border border-[#1F2937] bg-[#0B111C] py-2 pl-9 pr-3 text-[12px] text-[#F9FAFB] placeholder:text-[#6B7280] focus:border-[#10B981]/60 focus:outline-none"
+          className="w-full border border-ui-line bg-ui-inset py-2 pl-9 pr-3 text-[12px] text-ui-strong placeholder:text-ui-subtle focus:border-[#10B981]/60 focus:outline-none"
         />
       </div>
 
@@ -170,7 +170,7 @@ function FaqPage() {
               className={`border px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.1em] ${
                 group === entry.key
                   ? "border-[#10B981]/50 bg-[#10B981]/10 text-[#10B981]"
-                  : "border-[#1F2937] text-[#9CA3AF] hover:text-[#F9FAFB]"
+                  : "border-ui-line text-ui-muted hover:text-ui-strong"
               }`}
             >
               {entry.label}
@@ -179,25 +179,25 @@ function FaqPage() {
         </div>
       )}
 
-      <div className="mt-3 border border-[#1F2937] bg-[#111827] px-4">
+      <div className="mt-3 border border-ui-line bg-ui-panel px-4">
         {items.length === 0 ? (
-          <p className="py-10 text-center text-[11.5px] text-[#6B7280]">Aucune question ne correspond à cette recherche.</p>
+          <p className="py-10 text-center text-[11.5px] text-ui-subtle">Aucune question ne correspond à cette recherche.</p>
         ) : (
           <Accordion type="single" collapsible className="w-full">
             {items.map((item, index) => (
-              <AccordionItem key={item.q} value={`item-${index}`} className="border-[#1F2937] last:border-0">
-                <AccordionTrigger className="py-3 text-left text-[12px] font-semibold text-[#F9FAFB] hover:no-underline">
+              <AccordionItem key={item.q} value={`item-${index}`} className="border-ui-line last:border-0">
+                <AccordionTrigger className="py-3 text-left text-[12px] font-semibold text-ui-strong hover:no-underline">
                   {item.q}
                 </AccordionTrigger>
-                <AccordionContent className="pb-3 text-[11.5px] leading-relaxed text-[#9CA3AF]">{item.a}</AccordionContent>
+                <AccordionContent className="pb-3 text-[11.5px] leading-relaxed text-ui-muted">{item.a}</AccordionContent>
               </AccordionItem>
             ))}
           </Accordion>
         )}
       </div>
 
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border border-[#1F2937] bg-[#111827] px-4 py-3">
-        <p className="text-[11px] text-[#9CA3AF]">Vous ne trouvez pas votre réponse ? Le desk répond en moins de 4 heures ouvrées.</p>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border border-ui-line bg-ui-panel px-4 py-3">
+        <p className="text-[11px] text-ui-muted">Vous ne trouvez pas votre réponse ? Le desk répond en moins de 4 heures ouvrées.</p>
         <Link to="/contact-support" className="bg-[#10B981] px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-[#06241A]">
           Ouvrir un ticket
         </Link>

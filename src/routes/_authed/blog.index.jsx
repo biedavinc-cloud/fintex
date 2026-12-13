@@ -38,9 +38,9 @@ function BlogIndexPage() {
           <Loader2 className="h-4 w-4 animate-spin text-[#10B981]" />
         </div>
       ) : posts.length === 0 ? (
-        <div className="border border-[#1F2937] bg-[#111827] px-4 py-16 text-center">
-          <p className="text-[12px] text-[#9CA3AF]">Aucun article publié pour le moment.</p>
-          <p className="mt-1 text-[10.5px] text-[#6B7280]">Les nouvelles publications apparaîtront ici.</p>
+        <div className="border border-ui-line bg-ui-panel px-4 py-16 text-center">
+          <p className="text-[12px] text-ui-muted">Aucun article publié pour le moment.</p>
+          <p className="mt-1 text-[10.5px] text-ui-subtle">Les nouvelles publications apparaîtront ici.</p>
         </div>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -49,9 +49,9 @@ function BlogIndexPage() {
               key={post.id}
               to="/blog/$slug"
               params={{ slug: post.slug }}
-              className="group flex flex-col border border-[#1F2937] bg-[#111827] transition-colors hover:border-[#10B981]/40"
+              className="group flex flex-col border border-ui-line bg-ui-panel transition-colors hover:border-[#10B981]/40"
             >
-              <div className="aspect-[16/9] w-full overflow-hidden border-b border-[#1F2937] bg-[#0B111C]">
+              <div className="aspect-[16/9] w-full overflow-hidden border-b border-ui-line bg-ui-inset">
                 {post.cover_image ? (
                   <Image
                     src={post.cover_image}
@@ -61,7 +61,7 @@ function BlogIndexPage() {
                   />
                 ) : (
                   <div className="grid h-full place-items-center">
-                    <span className="font-display text-[13px] font-bold uppercase tracking-[0.2em] text-[#1F2937]">
+                    <span className="font-display text-[13px] font-bold uppercase tracking-[0.2em] text-ui-line">
                       Fintex
                     </span>
                   </div>
@@ -70,13 +70,13 @@ function BlogIndexPage() {
               <div className="flex flex-1 flex-col p-3.5">
                 <div className="flex items-center gap-2">
                   <Badge tone="info">{post.category}</Badge>
-                  <span className="text-[9.5px] text-[#6B7280]">{post.read_minutes ?? 3} min</span>
+                  <span className="text-[9.5px] text-ui-subtle">{post.read_minutes ?? 3} min</span>
                 </div>
-                <p className="mt-2 font-display text-[14px] font-bold leading-snug text-[#F9FAFB]">{post.title}</p>
+                <p className="mt-2 font-display text-[14px] font-bold leading-snug text-ui-strong">{post.title}</p>
                 {post.excerpt && (
-                  <p className="mt-1.5 line-clamp-3 text-[10.5px] leading-relaxed text-[#9CA3AF]">{post.excerpt}</p>
+                  <p className="mt-1.5 line-clamp-3 text-[10.5px] leading-relaxed text-ui-muted">{post.excerpt}</p>
                 )}
-                <p className="mt-auto pt-3 text-[9.5px] text-[#4B5563]">
+                <p className="mt-auto pt-3 text-[9.5px] text-ui-faint">
                   {post.author} · {formatDate(post.published_at ?? post.created_date)}
                 </p>
               </div>

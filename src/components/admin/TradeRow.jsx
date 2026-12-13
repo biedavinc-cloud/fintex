@@ -44,14 +44,14 @@ export default function TradeRow({ position, price }) {
   };
 
   return (
-    <tr className="border-b border-[#1F2937]/60 text-[11.5px] text-[#D1D5DB] last:border-0">
+    <tr className="border-b border-ui-line/60 text-[11.5px] text-ui-body last:border-0">
       <td className="px-3 py-2">
-        <p className="font-semibold text-[#F9FAFB]">{position.client_name}</p>
-        <p className="text-[9px] text-[#6B7280]">{position.client_email}</p>
+        <p className="font-semibold text-ui-strong">{position.client_name}</p>
+        <p className="text-[9px] text-ui-subtle">{position.client_email}</p>
       </td>
       <td className="px-3 py-2">
-        <span className="font-semibold text-[#F9FAFB]">{position.symbol}</span>
-        <span className="ml-1.5 text-[9px] uppercase tracking-[0.1em] text-[#6B7280]">
+        <span className="font-semibold text-ui-strong">{position.symbol}</span>
+        <span className="ml-1.5 text-[9px] uppercase tracking-[0.1em] text-ui-subtle">
           {position.account_tier ?? "Prime"}
         </span>
       </td>
@@ -60,7 +60,7 @@ export default function TradeRow({ position, price }) {
       </td>
       <td className="tnum px-3 py-2">{position.lots}</td>
       <td className="tnum px-3 py-2">{formatPrice(position.entry_price, digits)}</td>
-      <td className="tnum px-3 py-2 text-[10.5px] text-[#9CA3AF]">
+      <td className="tnum px-3 py-2 text-[10.5px] text-ui-muted">
         {position.stop_loss ? formatPrice(position.stop_loss, digits) : "—"} /{" "}
         {position.take_profit ? formatPrice(position.take_profit, digits) : "—"}
       </td>
@@ -79,13 +79,13 @@ export default function TradeRow({ position, price }) {
       </td>
 
       <Dialog open={mode === "close"} onOpenChange={(open) => !open && setMode(null)}>
-        <DialogContent className="border-[#1F2937] bg-[#0B111C] text-[#F9FAFB]">
+        <DialogContent className="border-ui-line bg-ui-inset text-ui-strong">
           <DialogHeader>
-            <DialogTitle className="font-display text-[16px] text-[#F9FAFB]">
+            <DialogTitle className="font-display text-[16px] text-ui-strong">
               Clôturer {position.symbol} · {position.client_name}
             </DialogTitle>
           </DialogHeader>
-          <p className="text-[11px] text-[#9CA3AF]">
+          <p className="text-[11px] text-ui-muted">
             La position est clôturée au prix indiqué, le résultat est crédité sur le compte du client et une
             notification lui est envoyée.
           </p>
@@ -96,7 +96,7 @@ export default function TradeRow({ position, price }) {
             value={closePrice}
             onChange={(event) => setClosePrice(event.target.value)}
           />
-          <p className="tnum text-[11px] text-[#6B7280]">
+          <p className="tnum text-[11px] text-ui-subtle">
             Résultat estimé :{" "}
             <span className={positionPnl(position, Number(closePrice) || position.entry_price) >= 0 ? "text-[#10B981]" : "text-[#EF4444]"}>
               ${formatMoney(positionPnl(position, Number(closePrice) || position.entry_price))}
@@ -115,13 +115,13 @@ export default function TradeRow({ position, price }) {
       </Dialog>
 
       <Dialog open={mode === "adjust"} onOpenChange={(open) => !open && setMode(null)}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto border-[#1F2937] bg-[#0B111C] text-[#F9FAFB]">
+        <DialogContent className="max-h-[90vh] overflow-y-auto border-ui-line bg-ui-inset text-ui-strong">
           <DialogHeader>
-            <DialogTitle className="font-display text-[16px] text-[#F9FAFB]">
+            <DialogTitle className="font-display text-[16px] text-ui-strong">
               Ajuster {position.symbol} · {position.client_name}
             </DialogTitle>
           </DialogHeader>
-          <p className="text-[10.5px] leading-relaxed text-[#9CA3AF]">
+          <p className="text-[10.5px] leading-relaxed text-ui-muted">
             Modifiez le prix d'entrée ou le volume pour réduire (ou améliorer) le P&L affiché, ou appliquez un
             ajustement de solde motivé. Toute action est notifiée au client.
           </p>
@@ -142,8 +142,8 @@ export default function TradeRow({ position, price }) {
             <TextField label="Motif" value={note} onChange={(event) => setNote(event.target.value)} placeholder="Correction desk" />
           </div>
 
-          <div className="mt-1 flex items-center justify-between border border-[#1F2937] bg-[#111827] px-3 py-2">
-            <span className="text-[10px] uppercase tracking-[0.12em] text-[#6B7280]">P&L estimé</span>
+          <div className="mt-1 flex items-center justify-between border border-ui-line bg-ui-panel px-3 py-2">
+            <span className="text-[10px] uppercase tracking-[0.12em] text-ui-subtle">P&L estimé</span>
             <span className={`tnum text-[12px] font-semibold ${draftPnl >= 0 ? "text-[#10B981]" : "text-[#EF4444]"}`}>
               {draftPnl >= 0 ? "+" : "−"}${formatMoney(Math.abs(draftPnl))}
             </span>

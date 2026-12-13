@@ -79,7 +79,7 @@ export async function creditDeposit({ db, order, credited, actor, note = "", dec
   const priorDeposits = asList(
     await service.entities.PaymentOrder.filter({ created_by_id: owner, type: "deposit", status: "completed" })
   ).filter((row) => row.id !== order.id);
-  const bonus = computeBonus(settings, credited, priorDeposits.length === 0);
+  const bonus = computeBonus(settings, credited, priorDeposits.length === 0, order.provider);
   const requiredLots = requiredLotsForBonus(bonus, settings);
   await service.entities.TradingAccount.increment(account.id, "balance", round2(credited + bonus), {
     patch: {
@@ -101,11 +101,11 @@ export async function creditDeposit({ db, order, credited, actor, note = "", dec
       method: "Bonus de bienvenue",
       status: "completed",
       reference: `BON-${order.reference}`,
-      note: `Bonus · ${bonusLabel(settings)}`,
+      note: `Bonus · ${bonusLabel(settings, order.provider)}`,
     });
     await notifyUser(db, owner, {
       title: "Bonus de bienvenue crédité",
-      message: `Votre dépôt est complété par un bonus de $${formatUsd(bonus)} (${bonusLabel(settings)}). Ce bonus devient retirable après ${requiredLots} lot(s) négocié(s).`,
+      message: `Votre dépôt est complété par un bonus de $${formatUsd(bonus)} (${bonusLabel(settings, order.provider)}). Ce bonus devient retirable après ${requiredLots} lot(s) négocié(s).`,
       category: "payment",
       severity: "success",
       link: "/historique-financier",
@@ -141,6 +141,7 @@ export async function creditDeposit({ db, order, credited, actor, note = "", dec
   await updateOrderTransaction(service, order, "completed", actor ? "Dépôt validé par le desk" : "Paiement confirmé par le prestataire", credited);
   await audit(actor ?? { email: "système" }, "payment.completed", order.id, { type: "deposit", amount: credited, declared, client: owner });
   await dispatchCrmEvent(db, "deposit.completed", {
+      client_id: owner,
     client: { email: profiles[0]?.email ?? order.client_email, name: profiles[0]?.full_name ?? order.client_name },
     payment: { reference: order.reference, amount: credited, provider: order.provider },
   });

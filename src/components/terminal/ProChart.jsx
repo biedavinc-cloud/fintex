@@ -22,18 +22,21 @@ import {
 } from "lucide-react";
 import { useMarketQuotes } from "@/hooks/useLivePrices";
 import { getLang, t } from "@/i18n/core";
+import { UI_COLORS } from "@/lib/ui-colors";
+import { useTheme } from "@/lib/ThemeContext";
 
 // Fintex's own chart (KLineChart, Apache-2.0): years of history loaded while scrolling back, drawing tools
 // saved per instrument in the browser, indicators, chart types, screenshot and full screen — styled with the
 // platform palette. The last candle follows the live execution quote.
 
+// Theme-dependent entries are replaced on every day / night switch (see the theme effect below).
 const PALETTE = {
-  bg: "#0B111C",
-  panel: "#111827",
-  border: "#1F2937",
+  bg: UI_COLORS.dark.inset,
+  panel: UI_COLORS.dark.panel,
+  border: UI_COLORS.dark.line,
   grid: "rgba(31, 41, 55, 0.55)",
-  text: "#9CA3AF",
-  strong: "#F9FAFB",
+  text: UI_COLORS.dark.muted,
+  strong: UI_COLORS.dark.strong,
   up: "#10B981",
   down: "#EF4444",
   gold: "#C8A96A",
@@ -312,7 +315,8 @@ export default function ProChart({ instrument, height = "clamp(360px, 62vh, 720p
       libRef.current = lib;
       const chart = lib.init(hostRef.current, {
         locale: getLang() === "en" ? "en-US" : "fr-FR",
-        timezone: "Asia/Dubai",
+        // The viewer's own time zone.
+        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
         styles: chartStyles(chartType),
       });
       chartRef.current = chart;
@@ -399,6 +403,22 @@ export default function ProChart({ instrument, height = "clamp(360px, 62vh, 720p
     push(bar);
   }, [quote?.mid, quote?.delayed, timeframe]);
 
+  // Day / night palette.
+  const { theme } = useTheme();
+  useEffect(() => {
+    const colors = UI_COLORS[theme === "dark" ? "dark" : "light"];
+    Object.assign(PALETTE, {
+      bg: colors.inset,
+      panel: colors.panel,
+      border: colors.line,
+      grid: theme === "dark" ? "rgba(31, 41, 55, 0.55)" : "rgba(148, 163, 184, 0.25)",
+      text: colors.muted,
+      strong: colors.strong,
+    });
+    if (ready) chartRef.current?.setStyles(chartStyles(chartType));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [theme, ready]);
+
   // Chart type.
   useEffect(() => {
     if (!ready) return;
@@ -470,16 +490,16 @@ export default function ProChart({ instrument, height = "clamp(360px, 62vh, 720p
     link.click();
   };
 
-  const iconButton = "grid h-8 w-8 shrink-0 place-items-center text-[#9CA3AF] transition-colors hover:bg-[#182234] hover:text-[#F9FAFB]";
+  const iconButton = "grid h-8 w-8 shrink-0 place-items-center text-ui-muted transition-colors hover:bg-ui-raised hover:text-ui-strong";
 
   return (
     <div
       ref={wrapRef}
-      className={`flex min-w-0 flex-col border border-[#1F2937] bg-[#0B111C] ${fullscreen ? "fixed inset-0 z-[80]" : "relative"}`}
+      className={`flex min-w-0 flex-col border border-ui-line bg-ui-inset ${fullscreen ? "fixed inset-0 z-[80]" : "relative"}`}
       style={fullscreen ? undefined : { height }}
     >
       {/* Top toolbar: timeframes, chart type, indicators, actions */}
-      <div className="flex shrink-0 items-center gap-1 overflow-x-auto border-b border-[#1F2937] px-1.5 py-1 [scrollbar-width:none]">
+      <div className="flex shrink-0 items-center gap-1 overflow-x-auto border-b border-ui-line px-1.5 py-1 [scrollbar-width:none]">
         <div className="flex shrink-0 items-center">
           {TIMEFRAMES.map((item) => (
             <button
@@ -487,19 +507,19 @@ export default function ProChart({ instrument, height = "clamp(360px, 62vh, 720p
               type="button"
               onClick={() => setTimeframe(item.key)}
               className={`h-7 shrink-0 px-2 text-[11px] font-semibold tabular-nums transition-colors ${
-                timeframe === item.key ? "bg-[#182234] text-[#F9FAFB]" : "text-[#6B7280] hover:text-[#F9FAFB]"
+                timeframe === item.key ? "bg-ui-raised text-ui-strong" : "text-ui-subtle hover:text-ui-strong"
               }`}
             >
               {getLang() === "en" ? item.label.replace("J", "D").replace("S", "W") : item.label}
             </button>
           ))}
         </div>
-        <span className="mx-1 h-5 w-px shrink-0 bg-[#1F2937]" />
+        <span className="mx-1 h-5 w-px shrink-0 bg-ui-line" />
         <div className="relative shrink-0">
           <button
             type="button"
             onClick={() => setMenu(menu === "type" ? null : "type")}
-            className="h-7 px-2 text-[11px] font-semibold text-[#9CA3AF] hover:text-[#F9FAFB]"
+            className="h-7 px-2 text-[11px] font-semibold text-ui-muted hover:text-ui-strong"
           >
             {CHART_TYPES.find((item) => item.key === chartType)?.label ?? "Bougies"} ▾
           </button>
@@ -508,7 +528,7 @@ export default function ProChart({ instrument, height = "clamp(360px, 62vh, 720p
           <button
             type="button"
             onClick={() => setMenu(menu === "ind" ? null : "ind")}
-            className="h-7 px-2 text-[11px] font-semibold text-[#9CA3AF] hover:text-[#F9FAFB]"
+            className="h-7 px-2 text-[11px] font-semibold text-ui-muted hover:text-ui-strong"
           >
             Indicateurs{indicators.main.length + indicators.sub.length ? ` (${indicators.main.length + indicators.sub.length})` : ""} ▾
           </button>
@@ -532,7 +552,7 @@ export default function ProChart({ instrument, height = "clamp(360px, 62vh, 720p
       {menu && (
         <>
           <button type="button" aria-label={t("Fermer")} className="fixed inset-0 z-[85] cursor-default" onClick={() => setMenu(null)} />
-          <div className="absolute left-2 top-10 z-[90] w-[min(320px,calc(100%-16px))] border border-[#1F2937] bg-[#111827] p-1.5 shadow-2xl">
+          <div className="absolute left-2 top-10 z-[90] w-[min(320px,calc(100%-16px))] border border-ui-line bg-ui-panel p-1.5 shadow-2xl">
             {menu === "type" &&
               CHART_TYPES.map((item) => (
                 <button
@@ -543,7 +563,7 @@ export default function ProChart({ instrument, height = "clamp(360px, 62vh, 720p
                     setMenu(null);
                   }}
                   className={`block w-full px-2.5 py-1.5 text-left text-[11.5px] ${
-                    chartType === item.key ? "bg-[#182234] text-[#F9FAFB]" : "text-[#9CA3AF] hover:bg-[#182234]"
+                    chartType === item.key ? "bg-ui-raised text-ui-strong" : "text-ui-muted hover:bg-ui-raised"
                   }`}
                 >
                   {item.label}
@@ -556,7 +576,7 @@ export default function ProChart({ instrument, height = "clamp(360px, 62vh, 720p
                   ["sub", "Sous le graphique", SUB_INDICATORS],
                 ].map(([group, title, list]) => (
                   <div key={group}>
-                    <p className="px-1 pb-1 text-[9px] font-semibold uppercase tracking-[0.16em] text-[#6B7280]">{title}</p>
+                    <p className="px-1 pb-1 text-[9px] font-semibold uppercase tracking-[0.16em] text-ui-subtle">{title}</p>
                     <div className="grid grid-cols-2 gap-1">
                       {list.map(([name, label]) => {
                         const on = indicators[group].includes(name);
@@ -566,7 +586,7 @@ export default function ProChart({ instrument, height = "clamp(360px, 62vh, 720p
                             type="button"
                             onClick={() => toggleIndicator(group, name)}
                             className={`border px-2 py-1.5 text-left text-[10.5px] ${
-                              on ? "border-[#C8A96A]/60 bg-[#C8A96A]/10 text-[#F9FAFB]" : "border-[#1F2937] text-[#9CA3AF] hover:border-[#374151]"
+                              on ? "border-[#C8A96A]/60 bg-[#C8A96A]/10 text-ui-strong" : "border-ui-line text-ui-muted hover:border-ui-line2"
                             }`}
                           >
                             {label}
@@ -584,11 +604,11 @@ export default function ProChart({ instrument, height = "clamp(360px, 62vh, 720p
 
       <div className="flex min-h-0 flex-1 flex-col-reverse md:flex-row">
         {/* Drawing tools: vertical rail on desktop, scrollable row on mobile */}
-        <div className="flex shrink-0 items-center gap-0.5 overflow-x-auto border-t border-[#1F2937] px-1 py-1 [scrollbar-width:none] md:flex-col md:overflow-y-auto md:overflow-x-hidden md:border-r md:border-t-0 md:px-1 md:py-1.5">
+        <div className="flex shrink-0 items-center gap-0.5 overflow-x-auto border-t border-ui-line px-1 py-1 [scrollbar-width:none] md:flex-col md:overflow-y-auto md:overflow-x-hidden md:border-r md:border-t-0 md:px-1 md:py-1.5">
           <button
             type="button"
             onClick={() => setActiveTool(null)}
-            className={`${iconButton} ${activeTool === null ? "bg-[#182234] text-[#F9FAFB]" : ""}`}
+            className={`${iconButton} ${activeTool === null ? "bg-ui-raised text-ui-strong" : ""}`}
             title={t("Curseur")}
             aria-label={t("Curseur")}
           >
@@ -606,11 +626,11 @@ export default function ProChart({ instrument, height = "clamp(360px, 62vh, 720p
               <tool.icon className="h-3.5 w-3.5" />
             </button>
           ))}
-          <span className="mx-1 h-5 w-px shrink-0 bg-[#1F2937] md:mx-0 md:my-1 md:h-px md:w-5" />
+          <span className="mx-1 h-5 w-px shrink-0 bg-ui-line md:mx-0 md:my-1 md:h-px md:w-5" />
           <button
             type="button"
             onClick={() => setMagnet((value) => !value)}
-            className={`${iconButton} ${magnet ? "bg-[#182234] text-[#C8A96A]" : ""}`}
+            className={`${iconButton} ${magnet ? "bg-ui-raised text-[#C8A96A]" : ""}`}
             title={t("Aimant (accroche aux prix OHLC)")}
             aria-label={t("Aimant (accroche aux prix OHLC)")}
           >
@@ -619,7 +639,7 @@ export default function ProChart({ instrument, height = "clamp(360px, 62vh, 720p
           <button
             type="button"
             onClick={() => setLocked((value) => !value)}
-            className={`${iconButton} ${locked ? "bg-[#182234] text-[#C8A96A]" : ""}`}
+            className={`${iconButton} ${locked ? "bg-ui-raised text-[#C8A96A]" : ""}`}
             title={t(locked ? "Déverrouiller les tracés" : "Verrouiller les tracés")}
             aria-label={t(locked ? "Déverrouiller les tracés" : "Verrouiller les tracés")}
           >
@@ -638,10 +658,10 @@ export default function ProChart({ instrument, height = "clamp(360px, 62vh, 720p
         <div className="relative min-h-0 min-w-0 flex-1">
           <div ref={hostRef} className="absolute inset-0" />
           {!ready && (
-            <div className="absolute inset-0 grid place-items-center text-[11px] text-[#6B7280]">{t("Chargement du graphique…")}</div>
+            <div className="absolute inset-0 grid place-items-center text-[11px] text-ui-subtle">{t("Chargement du graphique…")}</div>
           )}
           {ready && empty && (
-            <div className="pointer-events-none absolute inset-0 grid place-items-center text-[11px] text-[#6B7280]">
+            <div className="pointer-events-none absolute inset-0 grid place-items-center text-[11px] text-ui-subtle">
               {t("Historique indisponible pour cette unité de temps.")}
             </div>
           )}

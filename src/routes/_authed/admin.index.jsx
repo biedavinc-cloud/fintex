@@ -13,10 +13,10 @@ export const Route = createFileRoute("/_authed/admin/")({
 
 function Tile({ label, value, hint, tone }) {
   return (
-    <div className="border border-[#1F2937] bg-[#111827] px-3.5 py-3">
-      <p className="text-[9px] font-semibold uppercase tracking-[0.14em] text-[#6B7280]">{label}</p>
-      <p className={`tnum mt-1 text-[19px] font-semibold ${tone ?? "text-[#F9FAFB]"}`}>{value}</p>
-      {hint && <p className="mt-0.5 text-[9.5px] text-[#4B5563]">{hint}</p>}
+    <div className="border border-ui-line bg-ui-panel px-3.5 py-3">
+      <p className="text-[9px] font-semibold uppercase tracking-[0.14em] text-ui-subtle">{label}</p>
+      <p className={`tnum mt-1 text-[19px] font-semibold ${tone ?? "text-ui-strong"}`}>{value}</p>
+      {hint && <p className="mt-0.5 text-[9.5px] text-ui-faint">{hint}</p>}
     </div>
   );
 }
@@ -54,9 +54,9 @@ function AdminOverview() {
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
           <p className="text-[9.5px] font-semibold uppercase tracking-[0.2em] text-[#C8A96A]">Conformité & opérations</p>
-          <h1 className="mt-1 font-display text-[22px] font-bold text-[#F9FAFB]">Vue d'ensemble</h1>
+          <h1 className="mt-1 font-display text-[22px] font-bold text-ui-strong">Vue d'ensemble</h1>
         </div>
-        <p className="text-[10px] text-[#6B7280]">Données consolidées en temps réel</p>
+        <p className="text-[10px] text-ui-subtle">Données consolidées en temps réel</p>
       </div>
 
       <div className="mt-4 grid grid-cols-2 gap-2 md:grid-cols-4">
@@ -74,20 +74,20 @@ function AdminOverview() {
         <Tile label="Résultat clients 30 j" value={money(flows.clientPnl30d)} hint={`Remboursements protection ${money(flows.refunds30d)}`} />
       </div>
 
-      <section className="mt-3 border border-[#1F2937] bg-[#111827]">
-        <div className="flex items-center justify-between border-b border-[#1F2937] px-4 py-2.5">
-          <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-[#6B7280]">Exposition nette du desk (comptes réels)</p>
+      <section className="mt-3 border border-ui-line bg-ui-panel">
+        <div className="flex items-center justify-between border-b border-ui-line px-4 py-2.5">
+          <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-ui-subtle">Exposition nette du desk (comptes réels)</p>
           <Link to="/admin/trades" className="flex items-center gap-1 text-[10px] font-semibold text-[#C8A96A]">
             Positions <ArrowUpRight className="h-3 w-3" />
           </Link>
         </div>
         {exposure.length === 0 ? (
-          <p className="px-4 py-5 text-center text-[11px] text-[#6B7280]">Aucune position ouverte sur un compte réel.</p>
+          <p className="px-4 py-5 text-center text-[11px] text-ui-subtle">Aucune position ouverte sur un compte réel.</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[560px] text-[11px]">
               <thead>
-                <tr className="text-left text-[9px] uppercase tracking-[0.12em] text-[#6B7280]">
+                <tr className="text-left text-[9px] uppercase tracking-[0.12em] text-ui-subtle">
                   <th className="px-4 py-2">Instrument</th>
                   <th className="px-2 py-2 text-right">Achat (lots)</th>
                   <th className="px-2 py-2 text-right">Vente (lots)</th>
@@ -98,12 +98,12 @@ function AdminOverview() {
               </thead>
               <tbody>
                 {exposure.map((row) => (
-                  <tr key={row.symbol} className="border-t border-[#1F2937]/70">
-                    <td className="px-4 py-1.5 font-semibold text-[#F9FAFB]">{row.symbol}</td>
+                  <tr key={row.symbol} className="border-t border-ui-line/70">
+                    <td className="px-4 py-1.5 font-semibold text-ui-strong">{row.symbol}</td>
                     <td className="tnum px-2 py-1.5 text-right text-[#10B981]">{row.long}</td>
                     <td className="tnum px-2 py-1.5 text-right text-[#EF4444]">{row.short}</td>
-                    <td className="tnum px-2 py-1.5 text-right text-[#F9FAFB]">{row.net > 0 ? `+${row.net}` : row.net}</td>
-                    <td className="tnum px-2 py-1.5 text-right text-[#9CA3AF]">{row.count}</td>
+                    <td className="tnum px-2 py-1.5 text-right text-ui-strong">{row.net > 0 ? `+${row.net}` : row.net}</td>
+                    <td className="tnum px-2 py-1.5 text-right text-ui-muted">{row.count}</td>
                     <td className={`tnum px-4 py-1.5 text-right ${row.pnl >= 0 ? "text-[#10B981]" : "text-[#EF4444]"}`}>{money(row.pnl)}</td>
                   </tr>
                 ))}
@@ -114,21 +114,21 @@ function AdminOverview() {
       </section>
 
       <div className="mt-3 grid gap-3 lg:grid-cols-2">
-        <section className="border border-[#1F2937] bg-[#111827]">
-          <div className="flex items-center justify-between border-b border-[#1F2937] px-4 py-2.5">
-            <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-[#6B7280]">File de vérification KYC</p>
+        <section className="border border-ui-line bg-ui-panel">
+          <div className="flex items-center justify-between border-b border-ui-line px-4 py-2.5">
+            <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-ui-subtle">File de vérification KYC</p>
             <Link to="/admin/kyc" className="flex items-center gap-1 text-[10px] font-semibold text-[#C8A96A]">
               Tout voir <ArrowUpRight className="h-3 w-3" />
             </Link>
           </div>
           {kycQueue.length === 0 ? (
-            <p className="px-4 py-6 text-center text-[11px] text-[#6B7280]">Aucun document en attente.</p>
+            <p className="px-4 py-6 text-center text-[11px] text-ui-subtle">Aucun document en attente.</p>
           ) : (
             kycQueue.map((doc) => (
-              <div key={doc.id} className="flex items-center justify-between gap-2 border-b border-[#1F2937]/70 px-4 py-2.5 last:border-0">
+              <div key={doc.id} className="flex items-center justify-between gap-2 border-b border-ui-line/70 px-4 py-2.5 last:border-0">
                 <div className="min-w-0">
-                  <p className="truncate text-[11.5px] font-semibold text-[#F9FAFB]">{doc.client_name}</p>
-                  <p className="truncate text-[9.5px] text-[#6B7280]">{doc.doc_type} · {doc.client_email}</p>
+                  <p className="truncate text-[11.5px] font-semibold text-ui-strong">{doc.client_name}</p>
+                  <p className="truncate text-[9.5px] text-ui-subtle">{doc.doc_type} · {doc.client_email}</p>
                 </div>
                 <Badge tone="warn">À vérifier</Badge>
               </div>
@@ -136,23 +136,23 @@ function AdminOverview() {
           )}
         </section>
 
-        <section className="border border-[#1F2937] bg-[#111827]">
-          <div className="flex items-center justify-between border-b border-[#1F2937] px-4 py-2.5">
-            <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-[#6B7280]">Opérations à valider</p>
+        <section className="border border-ui-line bg-ui-panel">
+          <div className="flex items-center justify-between border-b border-ui-line px-4 py-2.5">
+            <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-ui-subtle">Opérations à valider</p>
             <Link to="/admin/paiements" className="flex items-center gap-1 text-[10px] font-semibold text-[#C8A96A]">
               Tout voir <ArrowUpRight className="h-3 w-3" />
             </Link>
           </div>
           {paymentQueue.length === 0 ? (
-            <p className="px-4 py-6 text-center text-[11px] text-[#6B7280]">Aucune opération en attente.</p>
+            <p className="px-4 py-6 text-center text-[11px] text-ui-subtle">Aucune opération en attente.</p>
           ) : (
             paymentQueue.map((order) => (
-              <div key={order.id} className="flex items-center justify-between gap-2 border-b border-[#1F2937]/70 px-4 py-2.5 last:border-0">
+              <div key={order.id} className="flex items-center justify-between gap-2 border-b border-ui-line/70 px-4 py-2.5 last:border-0">
                 <div className="min-w-0">
-                  <p className="truncate text-[11.5px] font-semibold text-[#F9FAFB]">
+                  <p className="truncate text-[11.5px] font-semibold text-ui-strong">
                     {order.type === "deposit" ? "Dépôt" : "Retrait"} ${formatMoney(order.amount)}
                   </p>
-                  <p className="truncate text-[9.5px] text-[#6B7280]">{order.client_name} · {order.reference}</p>
+                  <p className="truncate text-[9.5px] text-ui-subtle">{order.client_name} · {order.reference}</p>
                 </div>
                 <Badge tone={order.status === "pending" ? "warn" : "info"}>
                   {order.status === "awaiting_review" ? "À valider" : order.status === "approved" ? "À payer" : "En attente"}
@@ -163,8 +163,8 @@ function AdminOverview() {
         </section>
       </div>
 
-      <div className="mt-3 border border-[#1F2937] bg-[#111827] px-4 py-3">
-        <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-[#6B7280]">Raccourcis</p>
+      <div className="mt-3 border border-ui-line bg-ui-panel px-4 py-3">
+        <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-ui-subtle">Raccourcis</p>
         <div className="mt-2 flex flex-wrap gap-2">
           {[
             { to: "/admin/trades", label: "Contrôle des trades" },
@@ -177,14 +177,14 @@ function AdminOverview() {
             <Link
               key={item.to}
               to={item.to}
-              className="border border-[#1F2937] px-3 py-1.5 text-[10.5px] font-semibold text-[#9CA3AF] hover:border-[#C8A96A]/40 hover:text-[#F9FAFB]"
+              className="border border-ui-line px-3 py-1.5 text-[10.5px] font-semibold text-ui-muted hover:border-[#C8A96A]/40 hover:text-ui-strong"
             >
               {item.label}
             </Link>
           ))}
         </div>
         {counts.openTickets > 0 && (
-          <p className="mt-2 text-[10px] text-[#6B7280]">{counts.openTickets} ticket(s) support ouvert(s).</p>
+          <p className="mt-2 text-[10px] text-ui-subtle">{counts.openTickets} ticket(s) support ouvert(s).</p>
         )}
       </div>
     </div>

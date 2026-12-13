@@ -9,8 +9,8 @@ export const PROVIDERS = [
   {
     id: "paypal_checkout",
     label: "Carte bancaire",
-    tag: "PayPal Checkout · Visa, Mastercard",
-    note: "Paiement sécurisé PayPal (compte PayPal ou carte bancaire). Crédit automatique dès confirmation.",
+    tag: "Carte bancaire · Visa, Mastercard, Amex",
+    note: "Paiement par carte directement sur cette page, sans redirection (sécurisé par PayPal). Crédit automatique dès confirmation.",
   },
   {
     id: "izichange_usdt",

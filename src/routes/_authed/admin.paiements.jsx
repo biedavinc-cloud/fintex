@@ -43,7 +43,7 @@ function PaymentsPage() {
   return (
     <div>
       <p className="text-[9.5px] font-semibold uppercase tracking-[0.2em] text-[#C8A96A]">Trésorerie</p>
-      <h1 className="mt-1 font-display text-[22px] font-bold text-[#F9FAFB]">Dépôts & retraits</h1>
+      <h1 className="mt-1 font-display text-[22px] font-bold text-ui-strong">Dépôts & retraits</h1>
       <div className="mt-2"><button
             type="button"
             disabled={!orders?.length}
@@ -58,11 +58,11 @@ function PaymentsPage() {
               { label: "Référence externe", value: "external_ref" },
               { label: "Créé", value: "created_date" },
             ])}
-            className="inline-flex items-center gap-1.5 border border-[#1F2937] px-3 py-1.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[#9CA3AF] hover:text-[#F9FAFB] disabled:opacity-40"
+            className="inline-flex items-center gap-1.5 border border-ui-line px-3 py-1.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-ui-muted hover:text-ui-strong disabled:opacity-40"
           >
             <Download className="h-3.5 w-3.5" /> CSV
           </button></div>
-      <p className="mt-1 text-[11px] text-[#9CA3AF]">
+      <p className="mt-1 text-[11px] text-ui-muted">
         Ouvrez une opération pour voir le dossier du client et les contrôles automatiques. Un dépôt n'est crédité
         qu'après vérification des fonds reçus ; un retrait est approuvé, puis marqué payé avec la référence d'envoi. Un
         retrait refusé est automatiquement recrédité.
@@ -84,7 +84,7 @@ function PaymentsPage() {
               className={`border px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.1em] ${
                 filter === item.key
                   ? "border-[#C8A96A]/50 bg-[#C8A96A]/10 text-[#C8A96A]"
-                  : "border-[#1F2937] text-[#9CA3AF] hover:text-[#F9FAFB]"
+                  : "border-ui-line text-ui-muted hover:text-ui-strong"
               }`}
             >
               {item.label} {orders ? `(${count})` : ""}
@@ -93,7 +93,7 @@ function PaymentsPage() {
         })}
       </div>
 
-      <div className="mt-3 border border-[#1F2937] bg-[#111827]">
+      <div className="mt-3 border border-ui-line bg-ui-panel">
         {!orders ? (
           <div className="grid place-items-center py-12">
             <Loader2 className="h-4 w-4 animate-spin text-[#10B981]" />

@@ -1,5 +1,6 @@
 import { t } from "@/i18n/core";
 import { uiLocale } from "@/i18n/core";
+import { useUiColors } from "@/lib/ui-colors";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   Area,
@@ -29,15 +30,17 @@ export const Route = createFileRoute("/_authed/analyse-performance")({
 });
 
 const ALL = INSTRUMENTS.map((inst) => inst.symbol);
-const TOOLTIP_STYLE = {
-  background: "#0B111C",
-  border: "1px solid #1F2937",
+const tooltipStyle = (ui) => ({
+  background: ui.inset,
+  border: `1px solid ${ui.line}`,
   borderRadius: 0,
   fontSize: 11,
-  color: "#F9FAFB",
-};
+  color: ui.strong,
+});
 
 function PerformancePage() {
+  const ui = useUiColors();
+  const TOOLTIP_STYLE = tooltipStyle(ui);
   const { account, open, closed, loading } = useTradingState();
   const prices = useLivePrices(ALL);
 
@@ -98,7 +101,7 @@ function PerformancePage() {
         actions={
           <Link
             to="/historique-transactions"
-            className="border border-[#1F2937] px-3 py-1.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[#9CA3AF] transition-colors hover:text-[#F9FAFB]"
+            className="border border-ui-line px-3 py-1.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-ui-muted transition-colors hover:text-ui-strong"
           >
             Historique
           </Link>
@@ -125,7 +128,7 @@ function PerformancePage() {
         <Panel title="Évolution du portefeuille" subtitle="Capital cumulé après chaque trade clôturé">
           {equityCurve.length < 2 ? (
             <div className="flex h-[260px] flex-col items-center justify-center text-center">
-              <p className="text-[11.5px] text-[#9CA3AF]">Aucun trade clôturé pour tracer la courbe.</p>
+              <p className="text-[11.5px] text-ui-muted">Aucun trade clôturé pour tracer la courbe.</p>
               <Link to="/terminal" className="mt-2 text-[11px] font-semibold text-[#10B981] underline">
                 Passer un premier ordre
               </Link>
@@ -139,10 +142,10 @@ function PerformancePage() {
                     <stop offset="100%" stopColor="#10B981" stopOpacity={0} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid stroke="#1F2937" vertical={false} />
-                <XAxis dataKey="label" tick={{ fill: "#6B7280", fontSize: 10 }} axisLine={{ stroke: "#1F2937" }} tickLine={false} />
+                <CartesianGrid stroke={ui.line} vertical={false} />
+                <XAxis dataKey="label" tick={{ fill: ui.subtle, fontSize: 10 }} axisLine={{ stroke: ui.line }} tickLine={false} />
                 <YAxis
-                  tick={{ fill: "#6B7280", fontSize: 10 }}
+                  tick={{ fill: ui.subtle, fontSize: 10 }}
                   axisLine={false}
                   tickLine={false}
                   domain={["dataMin - 200", "dataMax + 200"]}
@@ -151,7 +154,7 @@ function PerformancePage() {
                 <Tooltip
                   contentStyle={TOOLTIP_STYLE}
                   formatter={(value) => [`$${formatMoney(value)}`, "Capital"]}
-                  labelStyle={{ color: "#9CA3AF" }}
+                  labelStyle={{ color: ui.muted }}
                 />
                 <Area type="monotone" dataKey="equity" stroke="#10B981" strokeWidth={2} fill="url(#equityFill)" />
               </AreaChart>
@@ -161,7 +164,7 @@ function PerformancePage() {
 
         <Panel title="Répartition des résultats" subtitle="Trades gagnants vs perdants">
           {pieData.length === 0 ? (
-            <div className="flex h-[260px] items-center justify-center text-[11.5px] text-[#6B7280]">
+            <div className="flex h-[260px] items-center justify-center text-[11.5px] text-ui-subtle">
               Pas encore de données
             </div>
           ) : (
@@ -177,14 +180,14 @@ function PerformancePage() {
                 </PieChart>
               </ResponsiveContainer>
               <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-                <span className="tnum text-[20px] font-semibold text-[#F9FAFB]">{winRate}%</span>
-                <span className="text-[9px] uppercase tracking-[0.16em] text-[#6B7280]">réussite</span>
+                <span className="tnum text-[20px] font-semibold text-ui-strong">{winRate}%</span>
+                <span className="text-[9px] uppercase tracking-[0.16em] text-ui-subtle">réussite</span>
               </div>
             </div>
           )}
           <div className="mt-1 flex justify-center gap-4">
             {pieData.map((slice) => (
-              <span key={slice.name} className="flex items-center gap-1.5 text-[10px] text-[#9CA3AF]">
+              <span key={slice.name} className="flex items-center gap-1.5 text-[10px] text-ui-muted">
                 <span className="h-2 w-2" style={{ background: slice.color }} />
                 {slice.name} · {slice.value}
               </span>
@@ -196,15 +199,15 @@ function PerformancePage() {
       <div className="mt-3 grid gap-3 lg:grid-cols-[1.5fr_1fr]">
         <Panel title="P&L par mois" subtitle="Résultat réalisé, regroupé par mois">
           {monthly.length === 0 ? (
-            <div className="flex h-[200px] items-center justify-center text-[11.5px] text-[#6B7280]">
+            <div className="flex h-[200px] items-center justify-center text-[11.5px] text-ui-subtle">
               Pas encore de données
             </div>
           ) : (
             <ResponsiveContainer width="100%" height={200}>
               <BarChart data={monthly} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
-                <CartesianGrid stroke="#1F2937" vertical={false} />
-                <XAxis dataKey="month" tick={{ fill: "#6B7280", fontSize: 10 }} axisLine={{ stroke: "#1F2937" }} tickLine={false} />
-                <YAxis tick={{ fill: "#6B7280", fontSize: 10 }} axisLine={false} tickLine={false} />
+                <CartesianGrid stroke={ui.line} vertical={false} />
+                <XAxis dataKey="month" tick={{ fill: ui.subtle, fontSize: 10 }} axisLine={{ stroke: ui.line }} tickLine={false} />
+                <YAxis tick={{ fill: ui.subtle, fontSize: 10 }} axisLine={false} tickLine={false} />
                 <Tooltip
                   contentStyle={TOOLTIP_STYLE}
                   formatter={(value) => [`$${formatMoney(Math.abs(value))}`, value >= 0 ? "Gain" : "Perte"]}
@@ -226,13 +229,13 @@ function PerformancePage() {
               { label: "Pertes brutes", value: `−$${formatMoney(grossLoss)}`, tone: "text-[#EF4444]" },
               { label: "Meilleur trade", value: `+$${formatMoney(best)}`, tone: "text-[#10B981]" },
               { label: "Pire trade", value: `−$${formatMoney(Math.abs(worst))}`, tone: "text-[#EF4444]" },
-              { label: "Gain moyen", value: `$${formatMoney(wins.length ? grossWin / wins.length : 0)}`, tone: "text-[#D1D5DB]" },
-              { label: "Perte moyenne", value: `$${formatMoney(losses.length ? grossLoss / losses.length : 0)}`, tone: "text-[#D1D5DB]" },
-              { label: "Marge utilisée", value: `$${formatMoney(usedMargin)}`, tone: "text-[#D1D5DB]" },
+              { label: "Gain moyen", value: `$${formatMoney(wins.length ? grossWin / wins.length : 0)}`, tone: "text-ui-body" },
+              { label: "Perte moyenne", value: `$${formatMoney(losses.length ? grossLoss / losses.length : 0)}`, tone: "text-ui-body" },
+              { label: "Marge utilisée", value: `$${formatMoney(usedMargin)}`, tone: "text-ui-body" },
               { label: "Retour sur capital", value: `${(((balance - starting) / starting) * 100 || 0).toFixed(2)}%`, tone: balance >= starting ? "text-[#10B981]" : "text-[#EF4444]" },
             ].map((row) => (
-              <div key={row.label} className="flex items-center justify-between border-b border-[#1F2937]/60 pb-1.5">
-                <span className="text-[10.5px] text-[#6B7280]">{row.label}</span>
+              <div key={row.label} className="flex items-center justify-between border-b border-ui-line/60 pb-1.5">
+                <span className="text-[10.5px] text-ui-subtle">{row.label}</span>
                 <span className={`tnum text-[11px] font-semibold ${row.tone}`}>{row.value}</span>
               </div>
             ))}
@@ -240,7 +243,7 @@ function PerformancePage() {
         </Panel>
       </div>
 
-      {loading && <p className="mt-3 text-center text-[10.5px] text-[#6B7280]">Chargement des données…</p>}
+      {loading && <p className="mt-3 text-center text-[10.5px] text-ui-subtle">Chargement des données…</p>}
     </AppShell>
   );
 }

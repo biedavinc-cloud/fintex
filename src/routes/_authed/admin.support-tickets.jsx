@@ -23,10 +23,10 @@ const FILTERS = [
 const STATUS_TONE = {
   open: "border-[#C8A96A]/40 text-[#C8A96A]",
   answered: "border-[#38BDF8]/40 text-[#38BDF8]",
-  closed: "border-[#1F2937] text-[#6B7280]",
+  closed: "border-ui-line text-ui-subtle",
 };
 
-const PRIORITY_TONE = { high: "text-[#EF4444]", normal: "text-[#9CA3AF]", low: "text-[#6B7280]" };
+const PRIORITY_TONE = { high: "text-[#EF4444]", normal: "text-ui-muted", low: "text-ui-subtle" };
 
 function SupportTicketsPage() {
   const [tickets, setTickets] = useState([]);
@@ -87,8 +87,8 @@ function SupportTicketsPage() {
   return (
     <div>
       <p className="text-[9.5px] font-semibold uppercase tracking-[0.2em] text-[#C8A96A]">Support</p>
-      <h1 className="mt-1 font-display text-[22px] font-bold text-[#F9FAFB]">Tickets clients</h1>
-      <p className="mt-1 max-w-[640px] text-[11px] leading-relaxed text-[#9CA3AF]">
+      <h1 className="mt-1 font-display text-[22px] font-bold text-ui-strong">Tickets clients</h1>
+      <p className="mt-1 max-w-[640px] text-[11px] leading-relaxed text-ui-muted">
         {openCount} ticket{openCount === 1 ? "" : "s"} en attente de réponse. La réponse est notifiée au client dans son
         centre de notifications.
       </p>
@@ -99,24 +99,24 @@ function SupportTicketsPage() {
         </div>
       ) : (
         <div className="mt-4 grid gap-3 lg:grid-cols-[1.05fr_1fr]">
-          <section className="border border-[#1F2937] bg-[#111827]">
-            <div className="flex items-center gap-1 border-b border-[#1F2937] px-2 py-2">
+          <section className="border border-ui-line bg-ui-panel">
+            <div className="flex items-center gap-1 border-b border-ui-line px-2 py-2">
               {FILTERS.map((item) => (
                 <button
                   key={item.key}
                   type="button"
                   onClick={() => setFilter(item.key)}
                   className={`px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.1em] transition-colors ${
-                    filter === item.key ? "bg-[#182234] text-[#F9FAFB]" : "text-[#6B7280] hover:text-[#9CA3AF]"
+                    filter === item.key ? "bg-ui-raised text-ui-strong" : "text-ui-subtle hover:text-ui-muted"
                   }`}
                 >
                   {item.label}
                 </button>
               ))}
             </div>
-            <div className="max-h-[540px] divide-y divide-[#1F2937] overflow-y-auto">
+            <div className="max-h-[540px] divide-y divide-ui-line overflow-y-auto">
               {visible.length === 0 && (
-                <p className="px-4 py-10 text-center text-[11px] text-[#6B7280]">Aucun ticket dans ce filtre.</p>
+                <p className="px-4 py-10 text-center text-[11px] text-ui-subtle">Aucun ticket dans ce filtre.</p>
               )}
               {visible.map((ticket) => (
                 <button
@@ -127,52 +127,52 @@ function SupportTicketsPage() {
                     setReply("");
                   }}
                   className={`block w-full px-4 py-3 text-left transition-colors ${
-                    ticket.id === selectedId ? "bg-[#182234]" : "hover:bg-[#151E2D]"
+                    ticket.id === selectedId ? "bg-ui-raised" : "hover:bg-ui-panel"
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <p className="truncate text-[12px] font-semibold text-[#F9FAFB]">{ticket.subject}</p>
+                    <p className="truncate text-[12px] font-semibold text-ui-strong">{ticket.subject}</p>
                     <span className={`shrink-0 border px-1.5 py-0.5 text-[8.5px] font-bold uppercase tracking-[0.1em] ${STATUS_TONE[ticket.status] ?? STATUS_TONE.open}`}>
                       {ticket.status}
                     </span>
                   </div>
-                  <p className="mt-0.5 truncate text-[10px] text-[#6B7280]">
+                  <p className="mt-0.5 truncate text-[10px] text-ui-subtle">
                     {emailOf(ticket.created_by_id)} · {ticket.category} ·{" "}
                     <span className={PRIORITY_TONE[ticket.priority] ?? PRIORITY_TONE.normal}>{ticket.priority}</span>
                   </p>
-                  <p className="mt-1 line-clamp-1 text-[10.5px] text-[#9CA3AF]">{ticket.message}</p>
+                  <p className="mt-1 line-clamp-1 text-[10.5px] text-ui-muted">{ticket.message}</p>
                 </button>
               ))}
             </div>
           </section>
 
-          <section className="border border-[#1F2937] bg-[#111827]">
+          <section className="border border-ui-line bg-ui-panel">
             {!selected ? (
-              <p className="px-4 py-16 text-center text-[11px] text-[#6B7280]">Sélectionnez un ticket.</p>
+              <p className="px-4 py-16 text-center text-[11px] text-ui-subtle">Sélectionnez un ticket.</p>
             ) : (
               <div className="flex h-full flex-col">
-                <div className="border-b border-[#1F2937] px-4 py-3">
-                  <h2 className="text-[13px] font-semibold text-[#F9FAFB]">{selected.subject}</h2>
-                  <p className="mt-0.5 flex items-center gap-1.5 text-[10px] text-[#6B7280]">
+                <div className="border-b border-ui-line px-4 py-3">
+                  <h2 className="text-[13px] font-semibold text-ui-strong">{selected.subject}</h2>
+                  <p className="mt-0.5 flex items-center gap-1.5 text-[10px] text-ui-subtle">
                     <Mail className="h-3 w-3" /> {emailOf(selected.created_by_id)} · {selected.category}
                   </p>
                 </div>
 
                 <div className="flex-1 space-y-3 px-4 py-3">
-                  <div className="border border-[#1F2937] bg-[#0B111C] px-3 py-2">
-                    <p className="text-[9px] font-semibold uppercase tracking-[0.12em] text-[#6B7280]">Message du client</p>
-                    <p className="mt-1 whitespace-pre-wrap text-[11.5px] leading-relaxed text-[#D1D5DB]">{selected.message}</p>
+                  <div className="border border-ui-line bg-ui-inset px-3 py-2">
+                    <p className="text-[9px] font-semibold uppercase tracking-[0.12em] text-ui-subtle">Message du client</p>
+                    <p className="mt-1 whitespace-pre-wrap text-[11.5px] leading-relaxed text-ui-body">{selected.message}</p>
                   </div>
 
                   {selected.reply && (
                     <div className="border border-[#10B981]/30 bg-[#10B981]/5 px-3 py-2">
                       <p className="text-[9px] font-semibold uppercase tracking-[0.12em] text-[#10B981]">Réponse envoyée</p>
-                      <p className="mt-1 whitespace-pre-wrap text-[11.5px] leading-relaxed text-[#D1D5DB]">{selected.reply}</p>
+                      <p className="mt-1 whitespace-pre-wrap text-[11.5px] leading-relaxed text-ui-body">{selected.reply}</p>
                     </div>
                   )}
 
                   <label className="block">
-                    <span className="mb-1 block text-[10px] font-semibold uppercase tracking-[0.14em] text-[#6B7280]">
+                    <span className="mb-1 block text-[10px] font-semibold uppercase tracking-[0.14em] text-ui-subtle">
                       Votre réponse
                     </span>
                     <textarea
@@ -180,12 +180,12 @@ function SupportTicketsPage() {
                       onChange={(event) => setReply(event.target.value)}
                       rows={5}
                       placeholder="Réponse envoyée au client…"
-                      className="w-full border border-[#1F2937] bg-[#0B111C] px-3 py-2 text-[12px] text-[#F9FAFB] placeholder:text-[#6B7280] focus:border-[#10B981]/60 focus:outline-none"
+                      className="w-full border border-ui-line bg-ui-inset px-3 py-2 text-[12px] text-ui-strong placeholder:text-ui-subtle focus:border-[#10B981]/60 focus:outline-none"
                     />
                   </label>
                 </div>
 
-                <div className="flex items-center gap-2 border-t border-[#1F2937] px-4 py-3">
+                <div className="flex items-center gap-2 border-t border-ui-line px-4 py-3">
                   <button
                     type="button"
                     onClick={() => send("answered")}
@@ -199,7 +199,7 @@ function SupportTicketsPage() {
                     type="button"
                     onClick={() => send("closed")}
                     disabled={Boolean(busy)}
-                    className="border border-[#1F2937] px-3 py-1.5 text-[10.5px] font-semibold uppercase tracking-[0.1em] text-[#9CA3AF] hover:text-[#F9FAFB] disabled:opacity-50"
+                    className="border border-ui-line px-3 py-1.5 text-[10.5px] font-semibold uppercase tracking-[0.1em] text-ui-muted hover:text-ui-strong disabled:opacity-50"
                   >
                     {busy === "closed" ? "Fermeture…" : "Répondre et fermer"}
                   </button>

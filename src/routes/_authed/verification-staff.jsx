@@ -54,39 +54,39 @@ function StaffMfaPage() {
 
   if (user?.role !== "staff_pending_mfa" && user?.role !== "admin") {
     return (
-      <div className="grid min-h-screen place-items-center bg-[#090D16] px-4 text-center text-[12px] text-[#9CA3AF]">
+      <div className="grid min-h-screen place-items-center bg-ui-bg px-4 text-center text-[12px] text-ui-muted">
         Cette page est réservée à l'équipe Fintex.
       </div>
     );
   }
 
   return (
-    <div className="grid min-h-screen place-items-center bg-[#090D16] px-4 py-10">
-      <div className="w-full max-w-[440px] border border-[#1F2937] bg-[#111827] p-6">
+    <div className="grid min-h-screen place-items-center bg-ui-bg px-4 py-10">
+      <div className="w-full max-w-[440px] border border-ui-line bg-ui-panel p-6">
         <div className="flex items-center gap-2">
           <ShieldCheck className="h-5 w-5 text-[#C8A96A]" />
           <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#C8A96A]">Accès back-office sécurisé</p>
         </div>
-        <h1 className="mt-3 font-display text-[20px] font-bold text-[#F9FAFB]">Vérification en deux étapes</h1>
+        <h1 className="mt-3 font-display text-[20px] font-bold text-ui-strong">Vérification en deux étapes</h1>
 
-        {!state && !error && <Loader2 className="mt-6 h-5 w-5 animate-spin text-[#9CA3AF]" />}
+        {!state && !error && <Loader2 className="mt-6 h-5 w-5 animate-spin text-ui-muted" />}
 
         {state && !state.enrolled && (
-          <div className="mt-3 space-y-3 text-[11.5px] leading-relaxed text-[#9CA3AF]">
+          <div className="mt-3 space-y-3 text-[11.5px] leading-relaxed text-ui-muted">
             <p>
               Première connexion : installez une application d'authentification (Google Authenticator, Microsoft
               Authenticator, 1Password…) et scannez ce QR code. Ce code sera demandé à chaque connexion au back-office.
             </p>
             {qr && <img src={qr} alt="QR code" className="mx-auto h-[200px] w-[200px] bg-white p-2" />}
-            <div className="border border-[#1F2937] bg-[#0B111C] px-3 py-2">
-              <p className="text-[9.5px] uppercase tracking-[0.14em] text-[#6B7280]">Ou saisissez cette clé</p>
-              <p className="tnum mt-1 break-all font-mono text-[12px] text-[#F9FAFB]">{state.secret?.replace(/(.{4})/g, "$1 ").trim()}</p>
+            <div className="border border-ui-line bg-ui-inset px-3 py-2">
+              <p className="text-[9.5px] uppercase tracking-[0.14em] text-ui-subtle">Ou saisissez cette clé</p>
+              <p className="tnum mt-1 break-all font-mono text-[12px] text-ui-strong">{state.secret?.replace(/(.{4})/g, "$1 ").trim()}</p>
             </div>
           </div>
         )}
 
         {state?.enrolled && (
-          <p className="mt-3 text-[11.5px] leading-relaxed text-[#9CA3AF]">
+          <p className="mt-3 text-[11.5px] leading-relaxed text-ui-muted">
             Saisissez le code à 6 chiffres affiché par votre application d'authentification.
           </p>
         )}
@@ -94,9 +94,9 @@ function StaffMfaPage() {
         {state && (
           <form onSubmit={submit} className="mt-4 space-y-3">
             <label className="block">
-              <span className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-[#6B7280]">Code à 6 chiffres</span>
-              <div className="mt-1 flex items-center gap-2 border border-[#1F2937] bg-[#0B111C] px-3">
-                <KeyRound className="h-4 w-4 text-[#6B7280]" />
+              <span className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-ui-subtle">Code à 6 chiffres</span>
+              <div className="mt-1 flex items-center gap-2 border border-ui-line bg-ui-inset px-3">
+                <KeyRound className="h-4 w-4 text-ui-subtle" />
                 <input
                   id="staff-mfa-code"
                   inputMode="numeric"
@@ -105,7 +105,7 @@ function StaffMfaPage() {
                   maxLength={7}
                   value={code}
                   onChange={(event) => setCode(event.target.value.replace(/[^\d ]/g, ""))}
-                  className="tnum w-full bg-transparent py-2.5 text-[18px] tracking-[0.3em] text-[#F9FAFB] focus:outline-none"
+                  className="tnum w-full bg-transparent py-2.5 text-[18px] tracking-[0.3em] text-ui-strong focus:outline-none"
                   placeholder="000000"
                 />
               </div>
@@ -122,10 +122,10 @@ function StaffMfaPage() {
         )}
         {error && !state && <p className="mt-4 text-[11px] text-[#F87171]">{error}</p>}
 
-        <button type="button" onClick={signOut} className="mt-5 inline-flex items-center gap-1.5 text-[10.5px] text-[#6B7280] hover:text-[#F9FAFB]">
+        <button type="button" onClick={signOut} className="mt-5 inline-flex items-center gap-1.5 text-[10.5px] text-ui-subtle hover:text-ui-strong">
           <LogOut className="h-3.5 w-3.5" /> Se déconnecter
         </button>
-        <p className="mt-3 text-[10px] leading-relaxed text-[#4B5563]">
+        <p className="mt-3 text-[10px] leading-relaxed text-ui-faint">
           Téléphone perdu ? Un super administrateur peut réinitialiser votre authentificateur depuis Équipe &amp; rôles.
         </p>
       </div>

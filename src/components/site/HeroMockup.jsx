@@ -98,7 +98,7 @@ export default function HeroMockup({ bid, ask, digits = 2, symbol = "XAU/USD" })
 
             <div className="relative flex h-[calc(100%-15px)]">
               {/* tool rail */}
-              <div className="flex w-[14px] flex-col items-center gap-[5px] border-r border-white/[0.06] bg-[#0A0F15] py-2">
+              <div className="flex w-[14px] flex-col items-center gap-[5px] border-r border-white/[0.06] bg-ui-bg py-2">
                 {[0, 1, 2, 3, 4, 5, 6].map((item) => (
                   <span
                     key={item}
@@ -204,7 +204,7 @@ export default function HeroMockup({ bid, ask, digits = 2, symbol = "XAU/USD" })
               </div>
 
               {/* watchlist */}
-              <div className="w-[62px] border-l border-white/[0.06] bg-[#0A0F15]">
+              <div className="w-[62px] border-l border-white/[0.06] bg-ui-bg">
                 <p className="border-b border-white/[0.06] px-1.5 py-[2.5px] text-[3px] uppercase tracking-[0.12em] text-white/25">
                   Watchlist
                 </p>
@@ -221,7 +221,7 @@ export default function HeroMockup({ bid, ask, digits = 2, symbol = "XAU/USD" })
             </div>
 
             {/* positions table */}
-            <div className="absolute inset-x-0 bottom-0 border-t border-white/[0.06] bg-[#0A0F15]">
+            <div className="absolute inset-x-0 bottom-0 border-t border-white/[0.06] bg-ui-bg">
               <div className="flex items-center gap-2 px-2 py-[2.5px] text-[2.8px] uppercase tracking-[0.14em] text-white/20">
                 <span className="w-[40px]">Instrument</span>
                 <span className="w-[20px]">Sens</span>
@@ -250,7 +250,7 @@ export default function HeroMockup({ bid, ask, digits = 2, symbol = "XAU/USD" })
         initial={{ opacity: 0, y: 14 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.5, duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-        className="absolute right-[-2%] top-[30%] w-[46%] min-w-[196px] max-w-[238px] rounded-[10px] border border-white/10 bg-[#070C12]/95 p-2.5 shadow-[0_34px_70px_-22px_rgba(0,0,0,0.95)] backdrop-blur"
+        className="absolute right-[-2%] top-[30%] w-[46%] min-w-[196px] max-w-[238px] rounded-[10px] border border-white/10 bg-ui-bg/95 p-2.5 shadow-[0_34px_70px_-22px_rgba(0,0,0,0.95)] backdrop-blur"
       >
         <div className="flex items-center justify-between text-[5.5px] text-white/35">
           <span className="flex items-center gap-1">
@@ -278,11 +278,11 @@ export default function HeroMockup({ bid, ask, digits = 2, symbol = "XAU/USD" })
         </div>
 
         <div className="mt-2 grid grid-cols-2 gap-1">
-          <div className="rounded-[4px] bg-[#161F2A] px-1.5 py-1.5">
+          <div className="rounded-[4px] bg-ui-panel px-1.5 py-1.5">
             <p className="text-[4.6px] uppercase tracking-[0.16em] text-white/35">Vente</p>
             <p className="tnum text-[9px] font-semibold leading-tight text-white">{fmt(bid)}</p>
           </div>
-          <div className="rounded-[4px] bg-[#1E2C3D] px-1.5 py-1.5">
+          <div className="rounded-[4px] bg-ui-raised px-1.5 py-1.5">
             <p className="text-[4.6px] uppercase tracking-[0.16em] text-white/35">Achat</p>
             <p className="tnum text-[9px] font-semibold leading-tight text-white">{fmt(ask)}</p>
           </div>
@@ -307,7 +307,7 @@ export default function HeroMockup({ bid, ask, digits = 2, symbol = "XAU/USD" })
         initial={{ opacity: 0, x: -12 }}
         animate={{ opacity: 1, x: 0 }}
         transition={{ delay: 0.75, duration: 0.6 }}
-        className="absolute bottom-[6%] left-[2%] flex items-center gap-2 rounded-[8px] border border-white/10 bg-[#070C12]/95 px-2.5 py-1.5 shadow-[0_20px_45px_-18px_rgba(0,0,0,0.9)] backdrop-blur"
+        className="absolute bottom-[6%] left-[2%] flex items-center gap-2 rounded-[8px] border border-white/10 bg-ui-bg/95 px-2.5 py-1.5 shadow-[0_20px_45px_-18px_rgba(0,0,0,0.9)] backdrop-blur"
       >
         <span className="grid h-5 w-5 place-items-center rounded-[4px] bg-[#26A69A]/15 text-[8px] font-bold text-[#4ADE80]">▲</span>
         <div>

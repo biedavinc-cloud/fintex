@@ -91,12 +91,12 @@ function CalendarPage() {
         subtitle="Annonces macroéconomiques clés susceptibles de faire bouger les marchés, heures affichées en GST."
       />
 
-      <div className="flex flex-wrap items-center justify-between gap-3 border border-[#1F2937] bg-[#111827] px-3 py-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-3 border border-ui-line bg-ui-panel px-3 py-2.5">
         <div className="flex items-center gap-2">
           <GhostButton className="px-2 py-1" onClick={() => setWeekOffset((value) => value - 1)} aria-label="Semaine précédente">
             <ChevronLeft className="h-3.5 w-3.5" />
           </GhostButton>
-          <span className="min-w-[190px] text-center text-[11.5px] font-semibold text-[#F9FAFB]">
+          <span className="min-w-[190px] text-center text-[11.5px] font-semibold text-ui-strong">
             {weekStart
               ? `${formatDayLabel(new Date(weekStart.getTime() + weekOffset * 7 * 86400000))}`
               : "Chargement…"}
@@ -119,7 +119,7 @@ function CalendarPage() {
               className={`border px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.1em] ${
                 impact === item.key
                   ? "border-[#10B981]/50 bg-[#10B981]/10 text-[#10B981]"
-                  : "border-[#1F2937] text-[#9CA3AF] hover:text-[#F9FAFB]"
+                  : "border-ui-line text-ui-muted hover:text-ui-strong"
               }`}
             >
               {item.label}
@@ -131,7 +131,7 @@ function CalendarPage() {
       <div className="mt-3 space-y-3">
         {Object.keys(grouped).length === 0 ? (
           <Panel title="Aucun événement" bodyClassName="p-6">
-            <p className="text-center text-[11.5px] text-[#6B7280]">Aucun événement pour ce filtre cette semaine.</p>
+            <p className="text-center text-[11.5px] text-ui-subtle">Aucun événement pour ce filtre cette semaine.</p>
           </Panel>
         ) : (
           Object.entries(grouped).map(([day, dayEvents]) => (
@@ -144,17 +144,17 @@ function CalendarPage() {
               {dayEvents.map((event) => (
                 <div
                   key={event.id}
-                  className="grid grid-cols-[64px_1fr] items-start gap-3 border-b border-[#1F2937]/70 px-4 py-2.5 last:border-0 md:grid-cols-[64px_56px_1fr_90px_120px] md:items-center"
+                  className="grid grid-cols-[64px_1fr] items-start gap-3 border-b border-ui-line/70 px-4 py-2.5 last:border-0 md:grid-cols-[64px_56px_1fr_90px_120px] md:items-center"
                 >
-                  <span className="tnum text-[11px] font-semibold text-[#F9FAFB]">
+                  <span className="tnum text-[11px] font-semibold text-ui-strong">
                     {event.date.toLocaleTimeString(uiLocale(), { timeZone: "Asia/Dubai", hour: "2-digit", minute: "2-digit" })}
                   </span>
-                  <span className="hidden text-[10px] font-bold uppercase tracking-[0.1em] text-[#9CA3AF] md:block">
+                  <span className="hidden text-[10px] font-bold uppercase tracking-[0.1em] text-ui-muted md:block">
                     {event.currency}
                   </span>
                   <div>
-                    <p className="text-[11.5px] text-[#F9FAFB]">{event.event}</p>
-                    <p className="mt-0.5 text-[9.5px] text-[#6B7280] md:hidden">
+                    <p className="text-[11.5px] text-ui-strong">{event.event}</p>
+                    <p className="mt-0.5 text-[9.5px] text-ui-subtle md:hidden">
                       {event.currency} · prévision {event.forecast} · précédent {event.previous}
                     </p>
                   </div>
@@ -164,8 +164,8 @@ function CalendarPage() {
                     </Badge>
                   </div>
                   <div className="col-start-2 hidden text-right md:col-start-auto md:block">
-                    <p className="tnum text-[10.5px] text-[#D1D5DB]">Prév. {event.forecast}</p>
-                    <p className="tnum text-[9.5px] text-[#6B7280]">Préc. {event.previous}</p>
+                    <p className="tnum text-[10.5px] text-ui-body">Prév. {event.forecast}</p>
+                    <p className="tnum text-[9.5px] text-ui-subtle">Préc. {event.previous}</p>
                   </div>
                 </div>
               ))}

@@ -43,7 +43,7 @@ function ClientsPage() {
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
           <p className="text-[9.5px] font-semibold uppercase tracking-[0.2em] text-[#C8A96A]">Portefeuille clients</p>
-          <h1 className="mt-1 font-display text-[22px] font-bold text-[#F9FAFB]">Dossiers clients</h1>
+          <h1 className="mt-1 font-display text-[22px] font-bold text-ui-strong">Dossiers clients</h1>
         </div>
         <div className="flex items-end gap-2">
           <button
@@ -59,13 +59,13 @@ function ClientsPage() {
               { label: "Dépôts", value: "deposit_total" },
               { label: "Inscription", value: "created_date" },
             ])}
-            className="inline-flex items-center gap-1.5 border border-[#1F2937] px-3 py-1.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[#9CA3AF] hover:text-[#F9FAFB] disabled:opacity-40"
+            className="inline-flex items-center gap-1.5 border border-ui-line px-3 py-1.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-ui-muted hover:text-ui-strong disabled:opacity-40"
           >
             <Download className="h-3.5 w-3.5" /> CSV
           </button>
         <div className="w-full max-w-[280px]">
           <div className="relative">
-            <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6B7280]" />
+            <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ui-subtle" />
             <TextField
               value={search}
               onChange={(event) => setSearch(event.target.value)}
@@ -77,10 +77,10 @@ function ClientsPage() {
         </div>
       </div>
 
-      <div className="mt-4 overflow-x-auto border border-[#1F2937] bg-[#111827]">
+      <div className="mt-4 overflow-x-auto border border-ui-line bg-ui-panel">
         <table className="w-full min-w-[760px] border-collapse text-left">
           <thead>
-            <tr className="border-b border-[#1F2937] text-[9px] uppercase tracking-[0.14em] text-[#6B7280]">
+            <tr className="border-b border-ui-line text-[9px] uppercase tracking-[0.14em] text-ui-subtle">
               <th className="px-4 py-2.5 font-semibold">Client</th>
               <th className="px-4 py-2.5 font-semibold">Pays</th>
               <th className="px-4 py-2.5 font-semibold">KYC</th>
@@ -99,27 +99,27 @@ function ClientsPage() {
               </tr>
             ) : rows.length === 0 ? (
               <tr>
-                <td colSpan={7} className="px-4 py-10 text-center text-[11px] text-[#6B7280]">Aucun client trouvé.</td>
+                <td colSpan={7} className="px-4 py-10 text-center text-[11px] text-ui-subtle">Aucun client trouvé.</td>
               </tr>
             ) : (
               rows.map((row) => {
                 const kyc = KYC[row.kyc_status] ?? KYC.not_started;
                 return (
-                  <tr key={row.id} className="border-b border-[#1F2937]/60 text-[11.5px] text-[#D1D5DB] last:border-0">
+                  <tr key={row.id} className="border-b border-ui-line/60 text-[11.5px] text-ui-body last:border-0">
                     <td className="px-4 py-2.5">
-                      <p className="font-semibold text-[#F9FAFB]">{row.full_name}</p>
-                      <p className="text-[9.5px] text-[#6B7280]">{row.email}</p>
+                      <p className="font-semibold text-ui-strong">{row.full_name}</p>
+                      <p className="text-[9.5px] text-ui-subtle">{row.email}</p>
                     </td>
                     <td className="px-4 py-2.5">{row.country}</td>
                     <td className="px-4 py-2.5"><Badge tone={kyc.tone}>{kyc.label}</Badge></td>
                     <td className="tnum px-4 py-2.5">${formatMoney(row.deposit_total)}</td>
                     <td className="tnum px-4 py-2.5">${formatMoney(row.balance)}</td>
-                    <td className="px-4 py-2.5 text-[10.5px] text-[#9CA3AF]">{formatDate(row.created_date)}</td>
+                    <td className="px-4 py-2.5 text-[10.5px] text-ui-muted">{formatDate(row.created_date)}</td>
                     <td className="px-4 py-2.5 text-right">
                       <Link
                         to="/admin/clients/$clientId"
                         params={{ clientId: row.id }}
-                        className="text-[10px] font-semibold uppercase tracking-[0.1em] text-[#C8A96A] hover:text-[#F9FAFB]"
+                        className="text-[10px] font-semibold uppercase tracking-[0.1em] text-[#C8A96A] hover:text-ui-strong"
                       >
                         Ouvrir
                       </Link>

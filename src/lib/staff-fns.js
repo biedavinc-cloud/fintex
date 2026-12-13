@@ -153,10 +153,14 @@ export const inviteStaff = createServerFn({ method: "POST" })
       to: email,
       subject: "Invitation au back-office Fintex Capital",
       title: "Vous êtes invité au back-office",
+      eyebrow: "Back-office",
+      preheader: "Lien d'invitation valable 7 jours.",
       lines: [
         `${context.user.full_name || context.user.email} vous invite à rejoindre le back-office Fintex Capital.`,
-        `Choisissez votre mot de passe avec ce lien (valable 7 jours) : ${link}`,
+        "Choisissez votre mot de passe avec le bouton ci-dessous (lien valable 7 jours), puis activez la double authentification exigée pour tout membre de l'équipe.",
       ],
+      cta: { label: "Rejoindre le back-office", url: link },
+      accent: "#C8A96A",
     });
     await audit(context.user, "staff.invite", row.id, { email, staff_role: data.staff_role, emailed: sent });
     // Without an email provider the super admin transmits the link through a secure channel.

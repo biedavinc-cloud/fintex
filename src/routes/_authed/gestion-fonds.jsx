@@ -2,6 +2,7 @@ import { t } from "@/i18n/core";
 import { useCallback, useEffect, useState } from "react";
 import OrderProgress, { clientStatus } from "@/components/funds/OrderProgress";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import PaypalCardForm from "@/components/funds/PaypalCardForm";
 import { toast } from "@/lib/toast";
 import { Copy, ExternalLink } from "lucide-react";
 import {
@@ -58,6 +59,7 @@ function FundsPage() {
     min_withdrawal: MIN_WITHDRAWAL,
     welcome_bonus_enabled: false,
     welcome_bonus_percent: 0,
+    welcome_bonus_crypto_percent: 0,
   });
 
   const loadOrders = useCallback(async () => {
@@ -250,7 +252,7 @@ function FundsPage() {
         actions={
           <Link
             to="/historique-transactions"
-            className="border border-[#1F2937] px-3 py-1.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[#9CA3AF] transition-colors hover:text-[#F9FAFB]"
+            className="border border-ui-line px-3 py-1.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-ui-muted transition-colors hover:text-ui-strong"
           >
             Historique
           </Link>
@@ -268,7 +270,7 @@ function FundsPage() {
           <p className="text-[11.5px] font-semibold text-[#F59E0B]">
             {kycStarted ? "Vérification d'identité en cours" : "Vérification d'identité requise pour retirer"}
           </p>
-          <p className="mt-0.5 text-[10.5px] text-[#D1D5DB]">
+          <p className="mt-0.5 text-[10.5px] text-ui-body">
             {kycStarted
               ? "Vos dépôts et vos trades ne sont pas bloqués ; les retraits seront possibles dès la validation de votre dossier."
               : "Vous pouvez déposer et trader dès maintenant. Pour retirer, transmettez une pièce d'identité : cela protège votre compte contre la fraude."}{" "}
@@ -281,10 +283,9 @@ function FundsPage() {
 
       {limits.welcome_bonus_enabled && (
         <div className="mt-3 border border-[#10B981]/40 bg-[#10B981]/10 px-4 py-3">
-          <p className="text-[11.5px] font-semibold text-[#10B981]">Bonus : {bonusLabel(limits)}</p>
-          <p className="mt-0.5 text-[10.5px] leading-relaxed text-[#D1D5DB]">
-            Crédité automatiquement par le desk à la validation du dépôt éligible, puis retirable après{" "}
-            {wageringLabel(limits)}.
+          <p className="text-[11.5px] font-semibold text-[#10B981]">Bonus de bienvenue : {bonusLabel(limits)}</p>
+          <p className="mt-0.5 text-[10.5px] leading-relaxed text-ui-body">
+            Crédité automatiquement dès la confirmation du paiement éligible, puis retirable après {wageringLabel(limits)}.
           </p>
         </div>
       )}
@@ -295,14 +296,14 @@ function FundsPage() {
             <p className="text-[11.5px] font-semibold text-[#C8A96A]">
               Bonus {bonusInfo.locked ? "verrouillé" : "débloqué"} : ${formatMoney(bonusInfo.bonus)}
             </p>
-            <p className="tnum text-[10.5px] text-[#D1D5DB]">
+            <p className="tnum text-[10.5px] text-ui-body">
               {bonusInfo.traded} / {bonusInfo.required} lot(s)
             </p>
           </div>
-          <div className="mt-2 h-1 w-full bg-[#1F2937]">
+          <div className="mt-2 h-1 w-full bg-ui-line">
             <div className="h-1 bg-[#C8A96A]" style={{ width: `${Math.round(bonusInfo.progress * 100)}%` }} />
           </div>
-          <p className="mt-1.5 text-[10.5px] leading-relaxed text-[#D1D5DB]">
+          <p className="mt-1.5 text-[10.5px] leading-relaxed text-ui-body">
             {bonusInfo.locked
               ? `Encore ${bonusInfo.remaining} lot(s) à négocier pour rendre ce bonus retirable. Montant retirable aujourd'hui : $${formatMoney(bonusInfo.available)}.`
               : "Volume atteint : le bonus fait partie de votre solde retirable."}
@@ -314,7 +315,7 @@ function FundsPage() {
         <Panel title="Déposer des fonds" subtitle="Choisissez votre type de compte et votre moyen de paiement">
           <div className="space-y-3">
             {account?.account_type === "demo" && (
-              <p className="border border-[#C8A96A]/30 bg-[#C8A96A]/5 px-3 py-2 text-[11px] leading-relaxed text-[#E5D3A8]">
+              <p className="border border-[#C8A96A]/30 bg-[#C8A96A]/5 px-3 py-2 text-[11px] leading-relaxed text-[#8A6A1F] dark:text-[#E5D3A8]">
                 Vous êtes en compte démo : votre premier dépôt crédité bascule le compte en réel. Le solde et les
                 positions démo sont alors remis à zéro.
               </p>
@@ -328,7 +329,7 @@ function FundsPage() {
               }}
             />
             {!depositProviders.length && (
-              <p className="border border-[#F59E0B]/40 bg-[#F59E0B]/10 px-3 py-2 text-[11px] text-[#FCD34D]">
+              <p className="border border-[#F59E0B]/40 bg-[#F59E0B]/10 px-3 py-2 text-[11px] text-[#B45309] dark:text-[#FCD34D]">
                 Aucun moyen de dépôt n'est disponible pour le moment. Contactez le support.
               </p>
             )}
@@ -339,11 +340,11 @@ function FundsPage() {
                   type="button"
                   onClick={() => setProvider(item.id)}
                   className={`border px-2.5 py-2 text-left ${
-                    provider === item.id ? "border-[#10B981]/60 bg-[#10B981]/10" : "border-[#1F2937] hover:border-[#374151]"
+                    provider === item.id ? "border-[#10B981]/60 bg-[#10B981]/10" : "border-ui-line hover:border-ui-line2"
                   }`}
                 >
-                  <span className="block text-[11px] font-semibold text-[#F9FAFB]">{item.label}</span>
-                  <span className="block text-[9px] uppercase tracking-[0.1em] text-[#6B7280]">{item.tag}</span>
+                  <span className="block text-[11px] font-semibold text-ui-strong">{item.label}</span>
+                  <span className="block text-[9px] uppercase tracking-[0.1em] text-ui-subtle">{item.tag}</span>
                 </button>
               ))}
             </div>
@@ -364,7 +365,7 @@ function FundsPage() {
                   className={`border py-1.5 text-[10.5px] font-semibold ${
                     Number(amount) === value
                       ? "border-[#10B981]/60 bg-[#10B981]/10 text-[#10B981]"
-                      : "border-[#1F2937] text-[#9CA3AF] hover:text-[#F9FAFB]"
+                      : "border-ui-line text-ui-muted hover:text-ui-strong"
                   }`}
                 >
                   ${formatMoney(value, 0)}
@@ -381,8 +382,10 @@ function FundsPage() {
             <PrimaryButton className="w-full" disabled={busy === "deposit" || !depositProviders.length} onClick={createDeposit}>
               {busy === "deposit" ? "Génération…" : provider === "payunit" || (provider === "paypal_checkout" && limits.paypal_api) ? "Payer maintenant" : "Générer les instructions"}
             </PrimaryButton>
-            <p className="text-[10px] leading-relaxed text-[#6B7280]">
-              {provider === "payunit" || (provider === "paypal_checkout" && limits.paypal_api)
+            <p className="text-[10px] leading-relaxed text-ui-subtle">
+              {provider === "paypal_checkout" && limits.paypal_api
+                ? "Le formulaire de carte sécurisé s'affiche sur cette page, sans redirection : votre compte est crédité automatiquement dès la confirmation."
+                : provider === "payunit"
                 ? "Paiement sur la page sécurisée du prestataire : votre compte est crédité automatiquement dès la confirmation."
                 : provider === "usdt_trc20"
                   ? "Après l'envoi, collez le hash de la transaction : il est vérifié sur la blockchain et votre compte est crédité automatiquement."
@@ -417,7 +420,7 @@ function FundsPage() {
             <GhostButton className="w-full" disabled={busy === "withdraw" || !kycApproved} onClick={createWithdrawal}>
               {busy === "withdraw" ? "Envoi…" : "Demander le retrait"}
             </GhostButton>
-            <p className="text-[10px] leading-relaxed text-[#6B7280]">
+            <p className="text-[10px] leading-relaxed text-ui-subtle">
               {kycApproved
                 ? `Retirable : $${formatMoney(bonusInfo.available)}${
                     bonusInfo.locked ? ` · bonus verrouillé : $${formatMoney(bonusInfo.bonus)}` : ""
@@ -431,9 +434,9 @@ function FundsPage() {
       {error && <p className="mt-2 text-[11px] text-[#EF4444]">{error}</p>}
 
       {created && (
-        <div className="mt-3 border border-[#1F2937] bg-[#111827]">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1F2937] px-4 py-2.5">
-            <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-[#6B7280]">
+        <div className="mt-3 border border-ui-line bg-ui-panel">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ui-line px-4 py-2.5">
+            <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-ui-subtle">
               Instructions · {providerLabel(created.provider)}
             </p>
             <button
@@ -447,11 +450,21 @@ function FundsPage() {
               {created.reference} <Copy className="h-3 w-3" />
             </button>
           </div>
-          <pre className="whitespace-pre-wrap px-4 py-3 font-body text-[10.5px] leading-relaxed text-[#9CA3AF]">
+          <pre className="whitespace-pre-wrap px-4 py-3 font-body text-[10.5px] leading-relaxed text-ui-muted">
             {created.instructions}
           </pre>
-          {created.provider === "paypal_checkout" && limits.paypal_checkout_link && (
-            <div className="border-t border-[#1F2937] px-4 py-3">
+          {created.paypal_card && created.status === "pending" && (
+            <PaypalCardForm
+              order={created}
+              onPaid={async () => {
+                setCreated(null);
+                toast.success("Paiement confirmé : votre compte est crédité.");
+                await refreshAll();
+              }}
+            />
+          )}
+          {created.provider === "paypal_checkout" && !created.paypal_card && limits.paypal_checkout_link && (
+            <div className="border-t border-ui-line px-4 py-3">
               <a
                 href={limits.paypal_checkout_link}
                 target="_blank"
@@ -460,12 +473,12 @@ function FundsPage() {
               >
                 Payer par carte <ExternalLink className="h-3 w-3" />
               </a>
-              <p className="mt-1.5 text-[10px] leading-relaxed text-[#6B7280]">
+              <p className="mt-1.5 text-[10px] leading-relaxed text-ui-subtle">
                 Paiement sécurisé par PayPal Checkout. Déclarez ensuite la référence PayPal pour validation du desk.
               </p>
             </div>
           )}
-          <div className="flex flex-wrap items-end gap-2 border-t border-[#1F2937] px-4 py-3">
+          <div className={`flex flex-wrap items-end gap-2 border-t border-ui-line px-4 py-3 ${created.paypal_card ? "hidden" : ""}`}>
             <div className="min-w-[220px] flex-1">
               <TextField
                 label={declarationCopy(created.provider).label}
@@ -474,7 +487,7 @@ function FundsPage() {
                 onPaste={replaceOnPaste(setExternalRef, { compact: declarationCopy(created.provider).compact, valid: isTronHash })}
                 placeholder={declarationCopy(created.provider).placeholder}
               />
-              <p className="mt-1 text-[10px] leading-relaxed text-[#6B7280]">{declarationCopy(created.provider).help}</p>
+              <p className="mt-1 text-[10px] leading-relaxed text-ui-subtle">{declarationCopy(created.provider).help}</p>
             </div>
             <PrimaryButton disabled={busy === "declare"} onClick={declarePaid}>
               {busy === "declare" ? "Envoi…" : "J'ai effectué le paiement"}
@@ -487,25 +500,25 @@ function FundsPage() {
       <div className="mt-3">
         <Panel title="Mes demandes" subtitle="Suivi des dépôts et retraits" bodyClassName="">
           {orders.length === 0 ? (
-            <p className="px-4 py-8 text-center text-[11.5px] text-[#6B7280]">Aucune demande pour le moment.</p>
+            <p className="px-4 py-8 text-center text-[11.5px] text-ui-subtle">Aucune demande pour le moment.</p>
           ) : (
             orders.map((order) => {
               const status = clientStatus(order);
               return (
-                <div key={order.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1F2937]/70 px-4 py-2.5 last:border-0">
+                <div key={order.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-ui-line/70 px-4 py-2.5 last:border-0">
                   <div className="min-w-0">
-                    <p className="text-[11.5px] font-semibold text-[#F9FAFB]">
+                    <p className="text-[11.5px] font-semibold text-ui-strong">
                       <span className={order.type === "deposit" ? "text-[#10B981]" : "text-[#EF4444]"}>
                         {order.type === "deposit" ? "Dépôt" : "Retrait"}
                       </span>{" "}
                       <span className="tnum">${formatMoney(order.credited_amount ?? order.amount)}</span>
-                      <span className="ml-2 font-normal text-[#6B7280]">{providerLabel(order.provider)}</span>
+                      <span className="ml-2 font-normal text-ui-subtle">{providerLabel(order.provider)}</span>
                     </p>
-                    <p className="truncate text-[9.5px] text-[#6B7280]">
+                    <p className="truncate text-[9.5px] text-ui-subtle">
                       {order.reference} · {formatDateTime(order.created_date)}
                     </p>
                     {order.admin_note && <p className="text-[9.5px] text-[#F59E0B]">Motif : {order.admin_note}</p>}
-                    {order.payout_ref && <p className="truncate text-[9.5px] text-[#6B7280]">Réf. d'envoi : {order.payout_ref}</p>}
+                    {order.payout_ref && <p className="truncate text-[9.5px] text-ui-subtle">Réf. d'envoi : {order.payout_ref}</p>}
                     <OrderProgress order={order} />
                   </div>
                   <div className="flex items-center gap-1.5">

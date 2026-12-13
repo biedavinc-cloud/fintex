@@ -14,6 +14,7 @@ const SECTIONS = [
     title: t("1. Objet et acceptation"),
     body: [
       "Les présentes conditions régissent l'utilisation de la plateforme de négociation de contrats sur la différence (CFD) exploitée par Fintex Capital Financial Markets LLC, société établie à Limassol (Chypre) et agréée par l'Autorité des marchés financiers des Émirats arabes unis (CMA) sous le numéro de licence 20200000258.",
+      "Metaloft Technologies Ltd est une société à responsabilité limitée constituée en Union des Comores sous le numéro d'immatriculation 15955, dont le siège social est situé à Hamchako, Mutsamudu, île autonome d'Anjouan, Union des Comores, et titulaire d'une licence internationale de courtage et de chambre de compensation délivrée par l'Anjouan Offshore Finance Authority sous le numéro L15955/MT.",
       "L'ouverture d'un compte et l'émission d'un ordre valent acceptation pleine et entière de ces conditions. Si vous n'acceptez pas l'un de ces termes, vous ne devez pas utiliser la plateforme.",
     ],
   },
@@ -122,13 +123,13 @@ function TermsPage() {
       />
 
       <div className="grid gap-3 lg:grid-cols-[230px_1fr]">
-        <nav className="hidden h-fit border border-[#1F2937] bg-[#111827] p-2 lg:sticky lg:top-[68px] lg:block">
-          <p className="px-2 py-1.5 text-[9px] font-semibold uppercase tracking-[0.16em] text-[#6B7280]">Sommaire</p>
+        <nav className="hidden h-fit border border-ui-line bg-ui-panel p-2 lg:sticky lg:top-[68px] lg:block">
+          <p className="px-2 py-1.5 text-[9px] font-semibold uppercase tracking-[0.16em] text-ui-subtle">Sommaire</p>
           {SECTIONS.map((section) => (
             <a
               key={section.id}
               href={`#${section.id}`}
-              className="block px-2 py-1.5 text-[10.5px] text-[#9CA3AF] transition-colors hover:bg-[#182234] hover:text-[#F9FAFB]"
+              className="block px-2 py-1.5 text-[10.5px] text-ui-muted transition-colors hover:bg-ui-raised hover:text-ui-strong"
             >
               {section.title}
             </a>
@@ -137,11 +138,11 @@ function TermsPage() {
 
         <div className="space-y-3">
           {SECTIONS.map((section) => (
-            <section key={section.id} id={section.id} className="border border-[#1F2937] bg-[#111827] px-4 py-3.5">
-              <h2 className="font-display text-[14px] font-bold text-[#F9FAFB]">{section.title}</h2>
+            <section key={section.id} id={section.id} className="border border-ui-line bg-ui-panel px-4 py-3.5">
+              <h2 className="font-display text-[14px] font-bold text-ui-strong">{section.title}</h2>
               <div className="mt-2 space-y-2">
                 {section.body.map((paragraph) => (
-                  <p key={paragraph.slice(0, 30)} className="text-[11.5px] leading-relaxed text-[#9CA3AF]">
+                  <p key={paragraph.slice(0, 30)} className="text-[11.5px] leading-relaxed text-ui-muted">
                     {paragraph}
                   </p>
                 ))}
@@ -150,7 +151,7 @@ function TermsPage() {
           ))}
 
           <div className="border border-[#F59E0B]/30 bg-[#F59E0B]/10 px-4 py-3">
-            <p className="text-[10.5px] leading-relaxed text-[#D1D5DB]">
+            <p className="text-[10.5px] leading-relaxed text-ui-body">
               <span className="font-semibold text-[#F59E0B]">Avertissement sur les risques :</span> les CFD sont des
               produits à effet de levier. La majorité des comptes de particuliers perd de l'argent. N'investissez que
               des sommes que vous pouvez vous permettre de perdre.
@@ -158,10 +159,10 @@ function TermsPage() {
           </div>
 
           <div className="flex flex-wrap gap-2">
-            <Link to="/faq-trading" className="border border-[#1F2937] px-3 py-1.5 text-[10.5px] font-semibold text-[#9CA3AF] hover:text-[#F9FAFB]">
+            <Link to="/faq-trading" className="border border-ui-line px-3 py-1.5 text-[10.5px] font-semibold text-ui-muted hover:text-ui-strong">
               FAQ trading
             </Link>
-            <Link to="/contact-support" className="border border-[#1F2937] px-3 py-1.5 text-[10.5px] font-semibold text-[#9CA3AF] hover:text-[#F9FAFB]">
+            <Link to="/contact-support" className="border border-ui-line px-3 py-1.5 text-[10.5px] font-semibold text-ui-muted hover:text-ui-strong">
               Contact support
             </Link>
           </div>

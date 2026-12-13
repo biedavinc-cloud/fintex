@@ -52,7 +52,7 @@ function BotsPage() {
   if (!data) {
     return (
       <AppShell>
-        <div className="grid min-h-[50vh] place-items-center text-[12px] text-[#9CA3AF]">
+        <div className="grid min-h-[50vh] place-items-center text-[12px] text-ui-muted">
           {error || <Loader2 className="h-5 w-5 animate-spin" />}
         </div>
       </AppShell>
@@ -73,7 +73,7 @@ function BotsPage() {
         subtitle="Laissez un bot trader pour vous, copiez un trader du desk ou créez votre propre stratégie. Vous gardez la main : pause ou arrêt à tout moment."
       />
 
-      <p className="mb-3 border border-[#F59E0B]/30 bg-[#F59E0B]/5 px-4 py-2.5 text-[11px] leading-relaxed text-[#FCD34D]">
+      <p className="mb-3 border border-[#F59E0B]/30 bg-[#F59E0B]/5 px-4 py-2.5 text-[11px] leading-relaxed text-[#B45309] dark:text-[#FCD34D]">
         Un bot n'élimine pas le risque : il peut perdre de l'argent, et les performances passées ne préjugent pas des
         performances futures. Chaque bot s'arrête seul s'il perd {rules.max_drawdown_pct} % de son allocation. Frais de
         performance : {rules.performance_fee_pct} % des nouveaux gains, rien en cas de perte.
@@ -82,9 +82,9 @@ function BotsPage() {
       <div className="grid gap-3 lg:grid-cols-[1.3fr_1fr]">
         <Panel title="Mes bots" subtitle={`${data.bots.filter((bot) => bot.status === "active").length} actif(s) · 3 au maximum`}>
           {data.bots.length === 0 ? (
-            <p className="py-4 text-center text-[11.5px] text-[#6B7280]">Aucun bot pour l'instant : choisissez-en un ci-dessous.</p>
+            <p className="py-4 text-center text-[11.5px] text-ui-subtle">Aucun bot pour l'instant : choisissez-en un ci-dessous.</p>
           ) : (
-            <div className="divide-y divide-[#1F2937]">
+            <div className="divide-y divide-ui-line">
               {data.bots.map((bot) => (
                 <BotRow key={bot.id} bot={bot} onChanged={load} />
               ))}
@@ -96,7 +96,7 @@ function BotsPage() {
           {activeProtection ? (
             <ProtectionCard protection={activeProtection} onChanged={load} />
           ) : lastProtection ? (
-            <div className="space-y-1.5 text-[11.5px] text-[#D1D5DB]">
+            <div className="space-y-1.5 text-[11.5px] text-ui-body">
               <p>
                 <Badge tone="neutral">{PROTECTION_STATUS[lastProtection.status] ?? lastProtection.status}</Badge>
               </p>
@@ -112,13 +112,13 @@ function BotsPage() {
       </div>
 
       {!rules.enabled ? (
-        <p className="mt-3 border border-[#1F2937] bg-[#111827] px-4 py-4 text-center text-[12px] text-[#9CA3AF]">
+        <p className="mt-3 border border-ui-line bg-ui-panel px-4 py-4 text-center text-[12px] text-ui-muted">
           Les bots de trading sont momentanément indisponibles.
         </p>
       ) : !eligible ? (
-        <div className="mt-3 border border-[#1F2937] bg-[#111827] px-4 py-5 text-center">
-          <p className="text-[12.5px] text-[#F9FAFB]">Les bots sont disponibles à partir de ${formatMoney(rules.min_deposit, 0)} de dépôts.</p>
-          <p className="mt-1 text-[11px] text-[#9CA3AF]">Dépôts crédités à ce jour : ${formatMoney(data.deposits)}.</p>
+        <div className="mt-3 border border-ui-line bg-ui-panel px-4 py-5 text-center">
+          <p className="text-[12.5px] text-ui-strong">Les bots sont disponibles à partir de ${formatMoney(rules.min_deposit, 0)} de dépôts.</p>
+          <p className="mt-1 text-[11px] text-ui-muted">Dépôts crédités à ce jour : ${formatMoney(data.deposits)}.</p>
           <Link to="/gestion-fonds" className="mt-3 inline-flex bg-[#10B981] px-4 py-2 text-[11px] font-bold uppercase tracking-[0.12em] text-[#06241A]">
             Déposer des fonds
           </Link>
@@ -139,7 +139,7 @@ function BotsPage() {
                   setChoice(key === "custom" ? { kind: "custom" } : null);
                 }}
                 className={`inline-flex items-center gap-1.5 border px-3 py-1.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] ${
-                  tab === key ? "border-[#10B981]/50 bg-[#10B981]/10 text-[#10B981]" : "border-[#1F2937] text-[#9CA3AF] hover:text-[#F9FAFB]"
+                  tab === key ? "border-[#10B981]/50 bg-[#10B981]/10 text-[#10B981]" : "border-ui-line text-ui-muted hover:text-ui-strong"
                 }`}
               >
                 <Icon className="h-3.5 w-3.5" /> {label}
@@ -152,15 +152,15 @@ function BotsPage() {
               {rules.strategies.map((strategy) => {
                 const record = records.strategies[strategy.id] ?? {};
                 return (
-                  <div key={strategy.id} className={`border bg-[#111827] p-4 ${choice?.strategy_id === strategy.id ? "border-[#10B981]/60" : "border-[#1F2937]"}`}>
+                  <div key={strategy.id} className={`border bg-ui-panel p-4 ${choice?.strategy_id === strategy.id ? "border-[#10B981]/60" : "border-ui-line"}`}>
                     <div className="flex items-center justify-between">
-                      <p className="font-display text-[15px] font-bold text-[#F9FAFB]">{strategy.name}</p>
+                      <p className="font-display text-[15px] font-bold text-ui-strong">{strategy.name}</p>
                       <Badge tone={strategy.risk_level === "Faible" ? "up" : strategy.risk_level === "Élevé" ? "down" : "warn"}>
                         Risque {strategy.risk_level}
                       </Badge>
                     </div>
-                    <p className="mt-1.5 text-[11px] leading-relaxed text-[#9CA3AF]">{strategy.description}</p>
-                    <p className="mt-2 text-[10px] text-[#6B7280]">
+                    <p className="mt-1.5 text-[11px] leading-relaxed text-ui-muted">{strategy.description}</p>
+                    <p className="mt-2 text-[10px] text-ui-subtle">
                       {BOT_TYPES[strategy.type]} · {strategy.timeframe} · {strategy.symbols.join(", ")} · {strategy.risk_pct} % risqué par trade
                     </p>
                     <div className="mt-3 grid grid-cols-3 gap-1 text-center">
@@ -180,22 +180,22 @@ function BotsPage() {
           {tab === "copy" && (
             <div className="mt-2 grid gap-3 md:grid-cols-3">
               {rules.masters.length === 0 && (
-                <p className="border border-[#1F2937] bg-[#111827] px-4 py-5 text-[11.5px] text-[#9CA3AF] md:col-span-3">
+                <p className="border border-ui-line bg-ui-panel px-4 py-5 text-[11.5px] text-ui-muted md:col-span-3">
                   Aucun trader à copier pour le moment.
                 </p>
               )}
               {rules.masters.map((master) => {
                 const record = records.masters[master.id] ?? {};
                 return (
-                  <div key={master.id} className={`border bg-[#111827] p-4 ${choice?.master_id === master.id ? "border-[#10B981]/60" : "border-[#1F2937]"}`}>
-                    <p className="font-display text-[15px] font-bold text-[#F9FAFB]">{master.name}</p>
-                    <p className="mt-1.5 text-[11px] leading-relaxed text-[#9CA3AF]">{master.description}</p>
+                  <div key={master.id} className={`border bg-ui-panel p-4 ${choice?.master_id === master.id ? "border-[#10B981]/60" : "border-ui-line"}`}>
+                    <p className="font-display text-[15px] font-bold text-ui-strong">{master.name}</p>
+                    <p className="mt-1.5 text-[11px] leading-relaxed text-ui-muted">{master.description}</p>
                     <div className="mt-3 grid grid-cols-3 gap-1 text-center">
                       <Stat label="Trades 30 j" value={record.trades_30d ?? 0} />
                       <Stat label="Gagnants" value={record.win_rate === null || record.win_rate === undefined ? "—" : `${record.win_rate} %`} />
                       <Stat label="Résultat 30 j" value={pct(record.return_30d)} />
                     </div>
-                    <p className="mt-2 text-[10px] text-[#6B7280]">{record.followers ?? 0} copieur(s)</p>
+                    <p className="mt-2 text-[10px] text-ui-subtle">{record.followers ?? 0} copieur(s)</p>
                     <GhostButton className="mt-3 w-full" onClick={() => setChoice({ kind: "copy", master_id: master.id, name: master.name })}>
                       Copier ce trader
                     </GhostButton>
@@ -225,9 +225,9 @@ function BotsPage() {
 
 function Stat({ label, value }) {
   return (
-    <div className="border border-[#1F2937] bg-[#0B111C] px-1 py-1.5">
-      <p className="tnum text-[12px] font-semibold text-[#F9FAFB]">{value}</p>
-      <p className="text-[8.5px] uppercase tracking-[0.1em] text-[#6B7280]">{label}</p>
+    <div className="border border-ui-line bg-ui-inset px-1 py-1.5">
+      <p className="tnum text-[12px] font-semibold text-ui-strong">{value}</p>
+      <p className="text-[8.5px] uppercase tracking-[0.1em] text-ui-subtle">{label}</p>
     </div>
   );
 }
@@ -250,8 +250,8 @@ function BotRow({ bot, onChanged }) {
   return (
     <div className="flex flex-wrap items-center gap-3 py-2.5">
       <div className="min-w-[160px] flex-1">
-        <p className="text-[12px] font-semibold text-[#F9FAFB]">{bot.name}</p>
-        <p className="text-[10px] text-[#6B7280]">
+        <p className="text-[12px] font-semibold text-ui-strong">{bot.name}</p>
+        <p className="text-[10px] text-ui-subtle">
           Allocation ${formatMoney(bot.allocation, 0)} · depuis le {fmtDate(bot.started_at)} · {bot.trades} trade(s)
         </p>
       </div>
@@ -262,15 +262,15 @@ function BotRow({ bot, onChanged }) {
       {bot.status !== "stopped" && (
         <div className="flex gap-1">
           {bot.status === "active" ? (
-            <button type="button" disabled={busy} onClick={() => change("paused")} title="Pause" className="border border-[#1F2937] p-1.5 text-[#9CA3AF] hover:text-[#F9FAFB]">
+            <button type="button" disabled={busy} onClick={() => change("paused")} title="Pause" className="border border-ui-line p-1.5 text-ui-muted hover:text-ui-strong">
               <Pause className="h-3.5 w-3.5" />
             </button>
           ) : (
-            <button type="button" disabled={busy} onClick={() => change("active")} title="Relancer" className="border border-[#1F2937] p-1.5 text-[#9CA3AF] hover:text-[#F9FAFB]">
+            <button type="button" disabled={busy} onClick={() => change("active")} title="Relancer" className="border border-ui-line p-1.5 text-ui-muted hover:text-ui-strong">
               <Play className="h-3.5 w-3.5" />
             </button>
           )}
-          <button type="button" disabled={busy} onClick={() => change("stopped")} title="Arrêter" className="border border-[#1F2937] p-1.5 text-[#9CA3AF] hover:text-[#EF4444]">
+          <button type="button" disabled={busy} onClick={() => change("stopped")} title="Arrêter" className="border border-ui-line p-1.5 text-ui-muted hover:text-[#EF4444]">
             <Square className="h-3.5 w-3.5" />
           </button>
         </div>
@@ -354,7 +354,7 @@ function StartBotForm({ choice, rules, balance, onStarted }) {
           <TextField label="Période rapide" type="number" value={params.fast} onChange={set("fast")} />
           <TextField label="Période lente" type="number" value={params.slow} onChange={set("slow")} />
           <div className="md:col-span-4">
-            <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-[#6B7280]">Instruments (5 max)</p>
+            <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-ui-subtle">Instruments (5 max)</p>
             <div className="mt-1 flex flex-wrap gap-1">
               {rules.allowed_symbols.map((symbol) => (
                 <button
@@ -362,7 +362,7 @@ function StartBotForm({ choice, rules, balance, onStarted }) {
                   type="button"
                   onClick={() => toggleSymbol(symbol)}
                   className={`border px-2 py-1 text-[10.5px] ${
-                    params.symbols.includes(symbol) ? "border-[#10B981]/60 bg-[#10B981]/10 text-[#10B981]" : "border-[#1F2937] text-[#9CA3AF]"
+                    params.symbols.includes(symbol) ? "border-[#10B981]/60 bg-[#10B981]/10 text-[#10B981]" : "border-ui-line text-ui-muted"
                   }`}
                 >
                   {symbol}
@@ -374,7 +374,7 @@ function StartBotForm({ choice, rules, balance, onStarted }) {
       )}
       <div className="grid items-end gap-3 md:grid-cols-[220px_1fr_auto]">
         <TextField label="Allocation (USD)" type="number" min="10" value={allocation} onChange={(event) => setAllocation(event.target.value)} />
-        <label className="flex gap-2 text-[10.5px] leading-relaxed text-[#9CA3AF]">
+        <label className="flex gap-2 text-[10.5px] leading-relaxed text-ui-muted">
           <input type="checkbox" className="mt-0.5 accent-[#10B981]" checked={accept} onChange={(event) => setAccept(event.target.checked)} />
           J'ai compris que le bot trade automatiquement avec mon argent, qu'il peut perdre, qu'il s'arrête à {rules.max_drawdown_pct} % de perte de son
           allocation et que {rules.performance_fee_pct} % des nouveaux gains sont prélevés.
@@ -388,17 +388,17 @@ function StartBotForm({ choice, rules, balance, onStarted }) {
 }
 
 function ProtectionPitch({ protection, firstDepositDone }) {
-  if (!protection?.enabled) return <p className="text-[11.5px] text-[#6B7280]">Offre indisponible pour le moment.</p>;
+  if (!protection?.enabled) return <p className="text-[11.5px] text-ui-subtle">Offre indisponible pour le moment.</p>;
   if (firstDepositDone) {
-    return <p className="text-[11.5px] leading-relaxed text-[#9CA3AF]">La protection s'active uniquement lors du premier dépôt.</p>;
+    return <p className="text-[11.5px] leading-relaxed text-ui-muted">La protection s'active uniquement lors du premier dépôt.</p>;
   }
   const best = protectionOffer(protection, protection.max_protected);
   return (
-    <div className="space-y-2 text-[11.5px] leading-relaxed text-[#D1D5DB]">
-      <p className="flex items-center gap-1.5 font-semibold text-[#F9FAFB]">
+    <div className="space-y-2 text-[11.5px] leading-relaxed text-ui-body">
+      <p className="flex items-center gap-1.5 font-semibold text-ui-strong">
         <ShieldCheck className="h-4 w-4 text-[#C8A96A]" /> Jusqu'à {best?.refund_pct ?? 0} % de vos pertes remboursées
       </p>
-      <ul className="space-y-1 text-[11px] text-[#9CA3AF]">
+      <ul className="space-y-1 text-[11px] text-ui-muted">
         {protection.brackets.map((item) => (
           <li key={item.from}>
             Premier dépôt dès ${formatMoney(item.from, 0)} : {item.pct} % de la perte remboursée
@@ -431,11 +431,11 @@ function ProtectionCard({ protection, onChanged }) {
     }
   };
   return (
-    <div className="space-y-2 text-[11.5px] text-[#D1D5DB]">
-      <p className="flex items-center gap-1.5 font-semibold text-[#F9FAFB]">
+    <div className="space-y-2 text-[11.5px] text-ui-body">
+      <p className="flex items-center gap-1.5 font-semibold text-ui-strong">
         <ShieldCheck className="h-4 w-4 text-[#10B981]" /> ${formatMoney(protection.capital)} protégés · {protection.refund_pct} % remboursés
       </p>
-      <p className="text-[11px] text-[#9CA3AF]">
+      <p className="text-[11px] text-ui-muted">
         Du {fmtDate(protection.started_at)} au {fmtDate(protection.ends_at)}. À la fin de la période, {protection.refund_pct} % de votre perte de
         trading (positions clôturées, commissions et swaps) vous est remboursé, jusqu'à ${formatMoney((protection.capital * protection.refund_pct) / 100)}.
         {Number(protection.min_lots) > 0 && ` Volume minimum : ${protection.min_lots} lot(s).`}

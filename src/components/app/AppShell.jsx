@@ -1,6 +1,11 @@
 import { useEffect, useState } from "react";
 import { t } from "@/i18n/core";
 import { LanguageSwitch } from "@/components/i18n/LanguageSwitch";
+import ThemeToggle from "@/components/site/ThemeToggle";
+import { useAreaTheme } from "@/lib/ThemeContext";
+import { useQuery } from "@tanstack/react-query";
+import AccountSwitcher from "@/components/app/AccountSwitcher";
+import { getTradingAccounts } from "@/lib/account-fns";
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
   ArrowLeft,
@@ -29,7 +34,7 @@ import {
   Settings,
   ShieldCheck,
   UserRound,
-  Wallet, PanelLeftClose, PanelLeftOpen, Bot } from "lucide-react";
+  Wallet, PanelLeftClose, PanelLeftOpen, Bot, Sparkles } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
 import { FintexMark } from "@/components/brand/FintexLogo";
 import { useOnboarding } from "@/hooks/useOnboarding";
@@ -78,6 +83,7 @@ const NAV_GROUPS = [
   {
     label: "Analyse",
     items: [
+      { to: "/analyste-ia", label: "Analyste IA", icon: Sparkles },
       { to: "/analyse-performance", label: "Performance", icon: BarChart3 },
       { to: "/centre-notifications", label: "Notifications", icon: Bell },
     ],
@@ -107,8 +113,8 @@ function Brand() {
   return (
     <Link to="/tableau-bord" className="flex items-center gap-2">
       <FintexMark size={26} />
-      <span className="font-display text-[16px] font-extrabold tracking-tight text-[#F9FAFB]">Fintex</span>
-      <span className="text-[8.5px] font-semibold uppercase tracking-[0.24em] text-[#6B7280]">Capital</span>
+      <span className="font-display text-[16px] font-extrabold tracking-tight text-ui-strong">Fintex</span>
+      <span className="text-[8.5px] font-semibold uppercase tracking-[0.24em] text-ui-subtle">Capital</span>
     </Link>
   );
 }
@@ -119,9 +125,9 @@ function NavLinks({ pathname, onNavigate, compact = false }) {
       {NAV_GROUPS.map((group) => (
         <div key={group.label}>
           {compact ? (
-            <div className="mx-2 mb-2 h-px bg-[#1F2937]" />
+            <div className="mx-2 mb-2 h-px bg-ui-line" />
           ) : (
-            <p className="px-2 pb-1.5 text-[9px] font-semibold uppercase tracking-[0.2em] text-[#4B5563]">{group.label}</p>
+            <p className="px-2 pb-1.5 text-[9px] font-semibold uppercase tracking-[0.2em] text-ui-faint">{group.label}</p>
           )}
           <div className="space-y-0.5">
             {group.items.map((item) => {
@@ -135,8 +141,8 @@ function NavLinks({ pathname, onNavigate, compact = false }) {
                   aria-label={compact ? t(item.label) : undefined}
                   className={`flex items-center gap-2.5 py-2 text-[12px] transition-colors ${compact ? "justify-center px-0" : "px-2.5"} ${
                     active
-                      ? "bg-[#182234] text-[#F9FAFB] shadow-[inset_2px_0_0_#10B981]"
-                      : "text-[#9CA3AF] hover:bg-[#151E2D] hover:text-[#F9FAFB]"
+                      ? "bg-ui-raised text-ui-strong shadow-[inset_2px_0_0_#10B981]"
+                      : "text-ui-muted hover:bg-ui-panel hover:text-ui-strong"
                   }`}
                 >
                   <item.icon className={compact ? "h-4 w-4" : "h-3.5 w-3.5"} />
@@ -153,14 +159,14 @@ function NavLinks({ pathname, onNavigate, compact = false }) {
 
 function SidebarFooter({ user, tier, accountType, logout }) {
   return (
-    <div className="border-t border-[#1F2937] px-3 py-3">
+    <div className="border-t border-ui-line px-3 py-3">
       <div className="flex items-center justify-between">
-        <span className="text-[9px] font-semibold uppercase tracking-[0.16em] text-[#6B7280]">
+        <span className="text-[9px] font-semibold uppercase tracking-[0.16em] text-ui-subtle">
           {accountType === "demo" ? "Compte démo" : "Compte réel"}
         </span>
         <span className="text-[9px] font-bold uppercase tracking-[0.14em] text-[#10B981]">{tier ?? "Prime"}</span>
       </div>
-      <p className="mt-1.5 truncate text-[10.5px] text-[#9CA3AF]">{user?.email}</p>
+      <p className="mt-1.5 truncate text-[10.5px] text-ui-muted">{user?.email}</p>
       {user?.role === "admin" && (
         <Link
           to="/admin"
@@ -172,14 +178,14 @@ function SidebarFooter({ user, tier, accountType, logout }) {
       <div className="mt-2 flex items-center gap-1.5">
         <Link
           to="/"
-          className="flex flex-1 items-center justify-center gap-1.5 border border-[#1F2937] px-2 py-1.5 text-[10px] font-semibold text-[#9CA3AF] transition-colors hover:text-[#F9FAFB]"
+          className="flex flex-1 items-center justify-center gap-1.5 border border-ui-line px-2 py-1.5 text-[10px] font-semibold text-ui-muted transition-colors hover:text-ui-strong"
         >
           <ArrowLeft className="h-3 w-3" /> Site
         </Link>
         <button
           type="button"
           onClick={() => logout()}
-          className="grid h-7 w-7 place-items-center border border-[#1F2937] text-[#9CA3AF] transition-colors hover:text-[#EF4444]"
+          className="grid h-7 w-7 place-items-center border border-ui-line text-ui-muted transition-colors hover:text-[#EF4444]"
           aria-label="Déconnexion"
         >
           <LogOut className="h-3 w-3" />
@@ -190,10 +196,12 @@ function SidebarFooter({ user, tier, accountType, logout }) {
 }
 
 export default function AppShell({ children, tier }) {
+  useAreaTheme("dark");
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const { user, logout } = useAuth();
   const { state: onboarding } = useOnboarding();
-  const accountType = onboarding?.account?.account_type ?? "real";
+  const { data: accounts } = useQuery({ queryKey: ["trading-accounts"], queryFn: () => getTradingAccounts(), staleTime: 15_000 });
+  const accountType = accounts?.active ?? "real";
   const accountTier = tier ?? onboarding?.account?.tier;
   const [open, setOpen] = useState(false);
   // Desktop sidebar: full or icon rail. The terminal opens with the rail so the chart gets the width;
@@ -219,14 +227,14 @@ export default function AppShell({ children, tier }) {
   };
 
   return (
-    <div className="min-h-screen bg-[#090D16] text-[#F9FAFB]">
+    <div className="min-h-screen bg-ui-bg text-ui-strong">
       <div className="lg:flex">
         <aside
-          className={`sticky top-0 hidden h-screen shrink-0 flex-col border-r border-[#1F2937] bg-[#0B111C] transition-[width] duration-200 lg:flex ${
+          className={`sticky top-0 hidden h-screen shrink-0 flex-col border-r border-ui-line bg-ui-inset transition-[width] duration-200 lg:flex ${
             collapsed ? "w-[60px]" : "w-[228px]"
           }`}
         >
-          <div className={`flex h-14 items-center border-b border-[#1F2937] ${collapsed ? "justify-center" : "px-4"}`}>
+          <div className={`flex h-14 items-center border-b border-ui-line ${collapsed ? "justify-center" : "px-4"}`}>
             {collapsed ? (
               <Link to="/tableau-bord" aria-label="Fintex Capital">
                 <FintexMark size={26} />
@@ -237,15 +245,15 @@ export default function AppShell({ children, tier }) {
           </div>
           <NavLinks pathname={pathname} compact={collapsed} />
           {collapsed ? (
-            <div className="flex flex-col items-center gap-1.5 border-t border-[#1F2937] py-3">
-              <Link to="/" title={t("Site")} className="grid h-8 w-8 place-items-center border border-[#1F2937] text-[#9CA3AF] hover:text-[#F9FAFB]">
+            <div className="flex flex-col items-center gap-1.5 border-t border-ui-line py-3">
+              <Link to="/" title={t("Site")} className="grid h-8 w-8 place-items-center border border-ui-line text-ui-muted hover:text-ui-strong">
                 <ArrowLeft className="h-3.5 w-3.5" />
               </Link>
               <button
                 type="button"
                 onClick={() => logout()}
                 title={t("Déconnexion")}
-                className="grid h-8 w-8 place-items-center border border-[#1F2937] text-[#9CA3AF] hover:text-[#EF4444]"
+                className="grid h-8 w-8 place-items-center border border-ui-line text-ui-muted hover:text-[#EF4444]"
               >
                 <LogOut className="h-3.5 w-3.5" />
               </button>
@@ -256,22 +264,22 @@ export default function AppShell({ children, tier }) {
         </aside>
 
         <div className="min-w-0 flex-1">
-          <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-[#1F2937] bg-[#0B111C]/95 px-3 backdrop-blur lg:px-5">
+          <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-ui-line bg-ui-inset/95 px-3 backdrop-blur lg:px-5">
             <div className="flex items-center gap-2">
               <Sheet open={open} onOpenChange={setOpen}>
                 <SheetTrigger asChild>
                   <button
                     type="button"
-                    className="grid h-8 w-8 place-items-center border border-[#1F2937] text-[#9CA3AF] lg:hidden"
+                    className="grid h-8 w-8 place-items-center border border-ui-line text-ui-muted lg:hidden"
                     aria-label="Navigation"
                   >
                     <Menu className="h-4 w-4" />
                   </button>
                 </SheetTrigger>
-                <SheetContent side="left" className="w-[268px] border-[#1F2937] bg-[#0B111C] p-0">
+                <SheetContent side="left" className="w-[268px] border-ui-line bg-ui-inset p-0">
                   <SheetTitle className="sr-only">Navigation Fintex</SheetTitle>
                   <div className="flex h-full flex-col">
-                    <div className="flex h-14 shrink-0 items-center border-b border-[#1F2937] px-4">
+                    <div className="flex h-14 shrink-0 items-center border-b border-ui-line px-4">
                       <Brand />
                     </div>
                     <NavLinks pathname={pathname} onNavigate={() => setOpen(false)} />
@@ -282,38 +290,37 @@ export default function AppShell({ children, tier }) {
               <button
                 type="button"
                 onClick={toggleNav}
-                className="hidden h-8 w-8 place-items-center border border-[#1F2937] text-[#9CA3AF] hover:text-[#F9FAFB] lg:grid"
+                className="hidden h-8 w-8 place-items-center border border-ui-line text-ui-muted hover:text-ui-strong lg:grid"
                 aria-label={collapsed ? "Déplier le menu" : "Réduire le menu"}
                 title={t(collapsed ? "Déplier le menu" : "Réduire le menu")}
               >
                 {collapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
               </button>
-              <span className="font-display text-[13px] font-bold tracking-tight text-[#F9FAFB] lg:hidden">
+              <span className="font-display text-[13px] font-bold tracking-tight text-ui-strong lg:hidden">
                 Fintex Capital
               </span>
-              <span className="hidden items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#6B7280] lg:flex">
+              <span className="hidden items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-ui-subtle lg:flex">
                 <span className="h-1.5 w-1.5 animate-pulse bg-[#10B981]" />
                 {accountType === "demo" ? "Marchés ouverts · compte démo" : "Marchés ouverts"}
               </span>
             </div>
             <div className="flex items-center gap-2">
               <LanguageSwitch tone="app" />
-              <span className="border border-[#1F2937] bg-[#111827] px-2.5 py-1 text-[9.5px] font-bold uppercase tracking-[0.14em] text-[#9CA3AF]">
-                {accountTier ?? "Prime"}
-              </span>
-              <span className="hidden max-w-[180px] truncate text-[10.5px] text-[#6B7280] sm:block">{user?.email}</span>
+              <ThemeToggle tone="app" className="h-8 w-8" />
+              <AccountSwitcher />
+              <span className="hidden max-w-[180px] truncate text-[10.5px] text-ui-subtle xl:block">{user?.email}</span>
             </div>
           </header>
 
           {onboarding && onboarding.nextStep !== "complete" && (
             <div className="border-b border-[#C8A96A]/30 bg-[#C8A96A]/10 px-3 py-2 lg:px-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-[10.5px] text-[#E8D8B0]">
+                <p className="text-[10.5px] text-[#8A6A1F] dark:text-[#E8D8B0]">
                   Activation du compte · {STEP_HINT[onboarding.nextStep] ?? "finalisez votre dossier"}
                 </p>
                 <Link
                   to={onboarding.nextStep === "deposit" ? "/gestion-fonds" : "/onboarding"}
-                  className="text-[9.5px] font-bold uppercase tracking-[0.14em] text-[#C8A96A] hover:text-[#F9FAFB]"
+                  className="text-[9.5px] font-bold uppercase tracking-[0.14em] text-[#C8A96A] hover:text-ui-strong"
                 >
                   {onboarding.nextStep === "deposit" ? "Déposer des fonds →" : "Reprendre l'ouverture de compte →"}
                 </Link>

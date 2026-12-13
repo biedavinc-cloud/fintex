@@ -28,11 +28,11 @@ export default function OrderProgress({ order }) {
         const failed = stopped && index === reached + 1;
         return (
           <li key={step.key} className="flex items-center gap-1" title={step.at ? formatDateTime(step.at) : undefined}>
-            {index > 0 && <span className={`h-px w-4 ${done ? "bg-[#10B981]" : "bg-[#1F2937]"}`} />}
+            {index > 0 && <span className={`h-px w-4 ${done ? "bg-[#10B981]" : "bg-ui-line"}`} />}
             <span
-              className={`h-1.5 w-1.5 rounded-full ${done ? "bg-[#10B981]" : failed ? "bg-[#EF4444]" : "bg-[#374151]"}`}
+              className={`h-1.5 w-1.5 rounded-full ${done ? "bg-[#10B981]" : failed ? "bg-[#EF4444]" : "bg-ui-line2"}`}
             />
-            <span className={`text-[9px] ${done ? "text-[#9CA3AF]" : failed ? "text-[#EF4444]" : "text-[#4B5563]"}`}>
+            <span className={`text-[9px] ${done ? "text-ui-muted" : failed ? "text-[#EF4444]" : "text-ui-faint"}`}>
               {failed ? (order.status === "rejected" ? "Refusé" : "Annulé") : step.label}
             </span>
           </li>

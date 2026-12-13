@@ -28,6 +28,7 @@ const CHANNELS = [
   { icon: Phone, label: "Téléphone", value: "+971 4 000 0000" },
   { icon: Clock, label: "Horaires", value: "Dim – Jeu · 08:00 – 18:00 GST" },
   { icon: MapPin, label: "Bureau", value: "Limassol, Chypre · licence CMA Dubaï 20200000258" },
+  { icon: MapPin, label: "Société", value: "Metaloft Technologies Ltd · Mutsamudu, Anjouan (Comores) · licence AOFA L15955/MT" },
 ];
 
 function ContactPage() {
@@ -83,7 +84,7 @@ function ContactPage() {
         actions={
           <Link
             to="/support-client"
-            className="border border-[#1F2937] px-3 py-1.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[#9CA3AF] hover:text-[#F9FAFB]"
+            className="border border-ui-line px-3 py-1.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-ui-muted hover:text-ui-strong"
           >
             Mes tickets
           </Link>
@@ -122,7 +123,7 @@ function ContactPage() {
             <PrimaryButton type="submit" disabled={busy} className="w-full">
               {busy ? "Envoi…" : "Envoyer le ticket"}
             </PrimaryButton>
-            <p className="text-[10px] leading-relaxed text-[#6B7280]">
+            <p className="text-[10px] leading-relaxed text-ui-subtle">
               Ne transmettez jamais vos identifiants ou votre mot de passe, même à un agent du support.
             </p>
           </form>
@@ -132,11 +133,11 @@ function ContactPage() {
           <Panel title="Canaux directs" subtitle="Desk clientèle">
             <div className="space-y-2.5">
               {CHANNELS.map((channel) => (
-                <div key={channel.label} className="flex items-start gap-2.5 border-b border-[#1F2937]/60 pb-2 last:border-0 last:pb-0">
+                <div key={channel.label} className="flex items-start gap-2.5 border-b border-ui-line/60 pb-2 last:border-0 last:pb-0">
                   <channel.icon className="mt-0.5 h-3.5 w-3.5 text-[#10B981]" />
                   <div>
-                    <p className="text-[9px] uppercase tracking-[0.14em] text-[#6B7280]">{channel.label}</p>
-                    <p className="text-[11.5px] text-[#F9FAFB]">{channel.value}</p>
+                    <p className="text-[9px] uppercase tracking-[0.14em] text-ui-subtle">{channel.label}</p>
+                    <p className="text-[11.5px] text-ui-strong">{channel.value}</p>
                   </div>
                 </div>
               ))}
@@ -145,17 +146,17 @@ function ContactPage() {
 
           <Panel title="Derniers tickets" subtitle="Suivi de vos demandes" bodyClassName="">
             {tickets.length === 0 ? (
-              <p className="px-4 py-6 text-center text-[11px] text-[#6B7280]">Aucun ticket ouvert.</p>
+              <p className="px-4 py-6 text-center text-[11px] text-ui-subtle">Aucun ticket ouvert.</p>
             ) : (
               tickets.map((ticket) => (
-                <div key={ticket.id} className="border-b border-[#1F2937]/70 px-4 py-2.5 last:border-0">
+                <div key={ticket.id} className="border-b border-ui-line/70 px-4 py-2.5 last:border-0">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="truncate text-[11.5px] font-semibold text-[#F9FAFB]">{ticket.subject}</p>
+                    <p className="truncate text-[11.5px] font-semibold text-ui-strong">{ticket.subject}</p>
                     <Badge tone={ticket.status === "answered" ? "up" : ticket.status === "closed" ? "neutral" : "warn"}>
                       {ticket.status === "answered" ? "Répondu" : ticket.status === "closed" ? "Clos" : "Ouvert"}
                     </Badge>
                   </div>
-                  <p className="text-[9.5px] text-[#6B7280]">
+                  <p className="text-[9.5px] text-ui-subtle">
                     {ticket.category} · {formatDateTime(ticket.created_date)}
                   </p>
                 </div>

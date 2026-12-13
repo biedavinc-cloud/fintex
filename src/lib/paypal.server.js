@@ -60,6 +60,43 @@ export async function paypalCreateOrder({ reference, orderId, amount, returnUrl,
   return { id: body.id, url: link };
 }
 
+// Card-only checkout embedded in our page (no redirection): the order carries no payment source; the PayPal JS
+// SDK (Card Fields, or the card button as fallback) attaches the card the client types in our page, handles
+// 3-D Secure in place, then the server captures.
+export async function paypalCreateCardOrder({ reference, orderId, amount }) {
+  const { base, headers } = await session();
+  const response = await fetch(`${base}/v2/checkout/orders`, {
+    method: "POST",
+    headers: { ...headers, "PayPal-Request-Id": `fintex-card-${orderId}` },
+    body: JSON.stringify({
+      intent: "CAPTURE",
+      purchase_units: [
+        {
+          reference_id: reference,
+          custom_id: orderId,
+          description: `Dépôt Fintex Capital ${reference}`,
+          soft_descriptor: "FINTEX CAPITAL",
+          amount: { currency_code: "USD", value: Number(amount).toFixed(2) },
+        },
+      ],
+    }),
+    signal: AbortSignal.timeout(15000),
+  });
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok || !body.id) {
+    console.error("paypal_create_card", response.status, body?.name ?? "", body?.message ?? "");
+    throw new Error("PayPal a refusé la demande de paiement.");
+  }
+  return { id: body.id };
+}
+
+// Public part of the configuration (the client id is public by design: it loads the PayPal JS SDK).
+export async function paypalPublicConfig() {
+  const creds = await getPspCredentials("paypal");
+  if (!creds.client_id) throw new Error("PayPal n'est pas encore configuré par le desk.");
+  return { clientId: creds.client_id, environment: creds.environment === "live" ? "live" : "sandbox" };
+}
+
 // Captures an approved order (idempotent: an order already captured is read back instead).
 export async function paypalCapture(paypalOrderId) {
   const { base, headers } = await session();

@@ -32,7 +32,7 @@ export default function HeroSection() {
   const quote = bidAsk(heroSymbol, prices[heroSymbol], "prime");
 
   return (
-    <section className="relative overflow-hidden bg-[#060D18]">
+    <section className="relative overflow-hidden bg-ui-bg">
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(120%_110%_at_12%_0%,#12203A_0%,#0A1220_42%,#050A12_100%)]" />
       <motion.div
         aria-hidden="true"
@@ -98,6 +98,14 @@ export default function HeroSection() {
                 Ouvrir un compte
               </Link>
             </motion.div>
+            <motion.div whileHover={{ y: -2 }} whileTap={{ y: 0 }} transition={{ type: "spring", stiffness: 380, damping: 22 }}>
+              <a
+                href="/register?returnTo=%2Fcompte-demo"
+                className="inline-flex items-center rounded-[3px] px-3 py-3 text-[12.5px] font-semibold text-white/70 underline-offset-4 transition-colors hover:text-white hover:underline"
+              >
+                Compte démo gratuit · $10,000
+              </a>
+            </motion.div>
           </motion.div>
 
           <motion.dl variants={item} className="mt-9 flex flex-wrap gap-x-8 gap-y-3 border-t border-white/10 pt-5">
@@ -125,7 +133,7 @@ export default function HeroSection() {
         </motion.div>
       </div>
 
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-b from-transparent to-[#050A12]" />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-b from-transparent to-ui-bg" />
     </section>
   );
 }

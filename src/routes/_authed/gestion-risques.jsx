@@ -147,7 +147,7 @@ function RiskPage() {
         <StatCard label="Marge utilisée" value={`$${formatMoney(usedMargin)}`} hint={`${open.length} position(s) ouverte(s)`} />
       </div>
 
-      <p className="mt-3 border border-[#1F2937] bg-[#111827] px-4 py-2.5 text-[11px] leading-relaxed text-[#9CA3AF]">
+      <p className="mt-3 border border-ui-line bg-ui-panel px-4 py-2.5 text-[11px] leading-relaxed text-ui-muted">
         Protection du compte : appel de marge à 100 % de niveau de marge, stop-out à 50 % (vos positions les plus
         perdantes sont alors clôturées automatiquement). Votre solde ne peut jamais devenir négatif.
       </p>
@@ -196,7 +196,7 @@ function RiskPage() {
                 Appliquer aux positions
               </GhostButton>
             </div>
-            <p className="text-[10px] leading-relaxed text-[#6B7280]">
+            <p className="text-[10px] leading-relaxed text-ui-subtle">
               Les positions sont clôturées automatiquement au prix de marché dès qu'un niveau est franchi.
             </p>
           </div>
@@ -204,17 +204,17 @@ function RiskPage() {
 
         <Panel title="Protection par position" subtitle={`${open.length} position(s) ouverte(s)`} bodyClassName="">
           {open.length === 0 ? (
-            <p className="px-4 py-8 text-center text-[11.5px] text-[#6B7280]">Aucune position ouverte à protéger.</p>
+            <p className="px-4 py-8 text-center text-[11.5px] text-ui-subtle">Aucune position ouverte à protéger.</p>
           ) : (
             open.map((position) => {
               const inst = getInstrument(position.symbol);
               const draft = drafts[position.id] ?? { sl: "", tp: "" };
               return (
-                <div key={position.id} className="border-b border-[#1F2937]/70 px-4 py-3 last:border-0">
+                <div key={position.id} className="border-b border-ui-line/70 px-4 py-3 last:border-0">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-[11.5px] font-semibold text-[#F9FAFB]">{position.symbol}</p>
-                      <p className="text-[9.5px] text-[#6B7280]">
+                      <p className="text-[11.5px] font-semibold text-ui-strong">{position.symbol}</p>
+                      <p className="text-[9.5px] text-ui-subtle">
                         {position.side === "buy" ? "Achat" : "Vente"} · {position.lots} lot(s) · entrée{" "}
                         {formatPrice(position.entry_price, inst?.digits ?? 2)}
                       </p>

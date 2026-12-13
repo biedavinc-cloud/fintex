@@ -58,18 +58,18 @@ function AssetSelectionPage() {
 
       <div className="grid gap-3 lg:grid-cols-[1fr_220px]">
         <div className="relative">
-          <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6B7280]" />
+          <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ui-subtle" />
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Rechercher un symbole ou un nom (ex. XAU/USD, or, DAX…)"
-            className="w-full border border-[#1F2937] bg-[#0B111C] py-2.5 pl-9 pr-3 text-[12px] text-[#F9FAFB] placeholder:text-[#6B7280] focus:border-[#10B981]/60 focus:outline-none"
+            className="w-full border border-ui-line bg-ui-inset py-2.5 pl-9 pr-3 text-[12px] text-ui-strong placeholder:text-ui-subtle focus:border-[#10B981]/60 focus:outline-none"
           />
         </div>
         <select
           value={sort}
           onChange={(event) => setSort(event.target.value)}
-          className="border border-[#1F2937] bg-[#0B111C] px-3 py-2.5 text-[12px] text-[#F9FAFB] focus:border-[#10B981]/60 focus:outline-none"
+          className="border border-ui-line bg-ui-inset px-3 py-2.5 text-[12px] text-ui-strong focus:border-[#10B981]/60 focus:outline-none"
         >
           {SORTS.map((option) => (
             <option key={option.key} value={option.key}>
@@ -88,7 +88,7 @@ function AssetSelectionPage() {
             className={`border px-3 py-1.5 text-[10.5px] font-semibold uppercase tracking-[0.1em] ${
               assetClass === name
                 ? "border-[#10B981]/50 bg-[#10B981]/10 text-[#10B981]"
-                : "border-[#1F2937] text-[#9CA3AF] hover:text-[#F9FAFB]"
+                : "border-ui-line text-ui-muted hover:text-ui-strong"
             }`}
           >
             {name}
@@ -98,7 +98,7 @@ function AssetSelectionPage() {
 
       <div className="mt-3">
         <Panel title="Instruments" subtitle={`${rows.length} résultat(s)`} bodyClassName="">
-          <div className="hidden grid-cols-[1.4fr_0.8fr_0.7fr_0.7fr_0.7fr_auto] gap-3 border-b border-[#1F2937] px-4 py-1.5 text-[9px] font-semibold uppercase tracking-[0.12em] text-[#6B7280] md:grid">
+          <div className="hidden grid-cols-[1.4fr_0.8fr_0.7fr_0.7fr_0.7fr_auto] gap-3 border-b border-ui-line px-4 py-1.5 text-[9px] font-semibold uppercase tracking-[0.12em] text-ui-subtle md:grid">
             <span>Instrument</span>
             <span className="text-right">Prix</span>
             <span className="text-right">Variation</span>
@@ -108,7 +108,7 @@ function AssetSelectionPage() {
           </div>
 
           {rows.length === 0 ? (
-            <p className="px-4 py-8 text-center text-[11.5px] text-[#6B7280]">Aucun instrument ne correspond à la recherche.</p>
+            <p className="px-4 py-8 text-center text-[11.5px] text-ui-subtle">Aucun instrument ne correspond à la recherche.</p>
           ) : (
             rows.map((inst) => {
               const price = prices[inst.symbol];
@@ -116,29 +116,29 @@ function AssetSelectionPage() {
               return (
                 <div
                   key={inst.symbol}
-                  className="grid grid-cols-2 items-center gap-2 border-b border-[#1F2937]/70 px-4 py-2.5 last:border-0 md:grid-cols-[1.4fr_0.8fr_0.7fr_0.7fr_0.7fr_auto] md:gap-3"
+                  className="grid grid-cols-2 items-center gap-2 border-b border-ui-line/70 px-4 py-2.5 last:border-0 md:grid-cols-[1.4fr_0.8fr_0.7fr_0.7fr_0.7fr_auto] md:gap-3"
                 >
                   <div className="min-w-0">
-                    <p className="text-[11.5px] font-semibold text-[#F9FAFB]">{inst.symbol}</p>
-                    <p className="truncate text-[9.5px] text-[#6B7280]">
+                    <p className="text-[11.5px] font-semibold text-ui-strong">{inst.symbol}</p>
+                    <p className="truncate text-[9.5px] text-ui-subtle">
                       {inst.name} · {inst.assetClass}
                     </p>
                   </div>
-                  <p className="tnum text-right text-[11.5px] text-[#F9FAFB]">{formatPrice(price, inst.digits)}</p>
+                  <p className="tnum text-right text-[11.5px] text-ui-strong">{formatPrice(price, inst.digits)}</p>
                   <p className={`tnum text-right text-[11px] font-semibold ${positive ? "text-[#10B981]" : "text-[#EF4444]"}`}>
                     {formatChange(changes[inst.symbol])}
                   </p>
-                  <p className="tnum hidden text-right text-[11px] text-[#9CA3AF] md:block">
+                  <p className="tnum hidden text-right text-[11px] text-ui-muted md:block">
                     {formatSpread(inst.symbol, "prime", prices?.[inst.symbol])}
                   </p>
-                  <p className="tnum hidden text-right text-[11px] text-[#9CA3AF] md:block">
+                  <p className="tnum hidden text-right text-[11px] text-ui-muted md:block">
                     {Math.round(inst.marginRate * 100)}%
                   </p>
                   <div className="flex items-center justify-end gap-1.5">
                     <Link
                       to="/alertes-trading"
                       search={{ symbol: inst.symbol }}
-                      className="border border-[#1F2937] px-2 py-1 text-[9.5px] font-semibold uppercase tracking-wide text-[#9CA3AF] transition-colors hover:text-[#F9FAFB]"
+                      className="border border-ui-line px-2 py-1 text-[9.5px] font-semibold uppercase tracking-wide text-ui-muted transition-colors hover:text-ui-strong"
                     >
                       Alerte
                     </Link>

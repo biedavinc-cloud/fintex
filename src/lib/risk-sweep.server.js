@@ -8,7 +8,7 @@ import { executePendingOrder } from "@/lib/pending.server";
 import { chargeCost, settlePosition } from "@/lib/trading.server";
 import { swapNights, swapPerLotPerNight } from "@/lib/pricing";
 import { positionPnl, requiredMargin } from "@/lib/instruments";
-import { loadAccount } from "@/lib/clients.server";
+import { accountForRecord, isDemo } from "@/lib/clients.server";
 import { notifyUser } from "@/lib/notify.server";
 import { autoConfirmUsdt, confirmPayunitOrder, confirmPaypalOrder } from "@/lib/deposits.server";
 
@@ -21,12 +21,17 @@ export const STOP_OUT_LEVEL = 0.5;
 
 async function runStopOut(service, quotes, summary) {
   const open = asList(await service.entities.Position.filter({ status: "open" }, { limit: 1000 }));
-  const byUser = new Map();
-  for (const position of open) byUser.set(position.created_by_id, [...(byUser.get(position.created_by_id) ?? []), position]);
+  // Margin is computed per trading account (real and demo are independent).
+  const byAccount = new Map();
+  for (const position of open) {
+    const key = position.account_id ?? `real:${position.created_by_id}`;
+    byAccount.set(key, [...(byAccount.get(key) ?? []), position]);
+  }
 
-  for (const [userId, positions] of byUser) {
+  for (const positions of byAccount.values()) {
+    const userId = positions[0].created_by_id;
     try {
-      const account = await loadAccount(service, userId);
+      const account = await accountForRecord(service, positions[0]);
       let remaining = positions.slice();
       for (let guard = 0; guard < 20 && remaining.length; guard += 1) {
         const valued = remaining.map((position) => {
@@ -34,7 +39,7 @@ async function runStopOut(service, quotes, summary) {
           const exit = quote?.market_open && quote.source !== "delayed" && quote.age <= 60 ? exitFromQuote(position, quote, account.tier) : null;
           return { position, pnl: exit == null ? 0 : positionPnl(position, exit), tradable: exit != null };
         });
-        const balance = Number((guard === 0 ? account : await loadAccount(service, userId)).balance ?? 0);
+        const balance = Number((guard === 0 ? account : await service.entities.TradingAccount.get(account.id)).balance ?? 0);
         const used = remaining.reduce((sum, position) => sum + requiredMargin(position.symbol, position.lots, position.entry_price), 0);
         if (used <= 0) break;
         const level = (balance + valued.reduce((sum, item) => sum + item.pnl, 0)) / used;
@@ -64,7 +69,7 @@ async function runStopOut(service, quotes, summary) {
           if (Date.now() - last > 3_600_000) {
             await service.entities.TradingAccount.update(account.id, { margin_call_at: new Date().toISOString() });
             await notifyUser(service, userId, {
-              title: "Appel de marge",
+              title: isDemo(account) ? "Appel de marge (compte démo)" : "Appel de marge",
               message: `Votre niveau de marge est de ${Math.round(level * 100)} %. En dessous de ${
                 STOP_OUT_LEVEL * 100
               } %, vos positions les plus perdantes sont clôturées automatiquement. Déposez des fonds ou réduisez votre exposition.`,
@@ -98,9 +103,10 @@ async function runSwaps(service, quotes, summary) {
   const accounts = new Map();
   for (const position of open) {
     if (position.swap_date === day) continue;
-    if (!accounts.has(position.created_by_id)) accounts.set(position.created_by_id, await loadAccount(service, position.created_by_id));
+    const key = position.account_id ?? `real:${position.created_by_id}`;
+    if (!accounts.has(key)) accounts.set(key, await accountForRecord(service, position));
     // Swap-free (Islamic) accounts: no overnight financing.
-    if (accounts.get(position.created_by_id)?.swap_free) continue;
+    if (accounts.get(key)?.swap_free) continue;
     if (Date.parse(position.opened_at ?? position.created_date) >= rollover) continue;
     const nights = swapNights(position.symbol, now);
     const price = quotes[position.symbol]?.mid ?? position.entry_price;
@@ -113,7 +119,7 @@ async function runSwaps(service, quotes, summary) {
         { where: { status: "open", swap_date: position.swap_date ?? null } }
       );
       if (amount) {
-        const account = accounts.get(position.created_by_id);
+        const account = accounts.get(key);
         await chargeCost(service, account.id, position.created_by_id, amount, "swap", position, `Swap (${nights} nuit${nights > 1 ? "s" : ""})`);
         summary.swaps = (summary.swaps ?? 0) + 1;
       }

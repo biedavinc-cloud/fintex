@@ -6,7 +6,7 @@ import { PwaManager } from "@/components/pwa/PwaManager";
 import { getLang } from "@/i18n/core";
 import { Toaster } from "@/components/ui/sonner";
 import { AuthProvider } from "@/lib/AuthContext";
-import { ThemeProvider } from "@/lib/ThemeContext";
+import { THEME_BOOT_SCRIPT, ThemeProvider } from "@/lib/ThemeContext";
 import appCss from "@/index.css?url";
 import { getPricing } from "@/lib/pricing";
 
@@ -69,8 +69,10 @@ function RootComponent() {
 // The document. There is no index.html: the server renders <html> from here.
 function RootDocument({ children }) {
   return (
-    <html lang={getLang()}>
+    <html lang={getLang()} suppressHydrationWarning>
       <head>
+        {/* Day / night before the first paint. */}
+        <script suppressHydrationWarning dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
         <HeadContent />
         {/* Desk pricing for the first render in the browser (see lib/pricing.js). */}
         <script

@@ -42,7 +42,8 @@ const EMPTY = {
   min_withdrawal: 10,
   dual_approval_threshold: 0,
   welcome_bonus_enabled: false,
-  welcome_bonus_percent: 0,
+  welcome_bonus_percent: 20,
+  welcome_bonus_crypto_percent: 50,
   bonus_type: "percent",
   bonus_fixed: 0,
   bonus_rule: "first_deposit",
@@ -99,6 +100,7 @@ function SettingsPage() {
           min_withdrawal: Number(form.min_withdrawal) || 10,
           dual_approval_threshold: Math.max(0, Number(form.dual_approval_threshold) || 0),
           welcome_bonus_percent: Number(form.welcome_bonus_percent) || 0,
+          welcome_bonus_crypto_percent: Number(form.welcome_bonus_crypto_percent) || 0,
           bonus_fixed: Number(form.bonus_fixed) || 0,
           bonus_min_deposit: Number(form.bonus_min_deposit) || 0,
           bonus_max: Number(form.bonus_max) || 0,
@@ -139,8 +141,8 @@ function SettingsPage() {
   return (
     <div>
       <p className="text-[9.5px] font-semibold uppercase tracking-[0.2em] text-[#C8A96A]">Configuration</p>
-      <h1 className="mt-1 font-display text-[22px] font-bold text-[#F9FAFB]">PSP, bonus, limites & CRM</h1>
-      <p className="mt-1 max-w-[640px] text-[11px] leading-relaxed text-[#9CA3AF]">
+      <h1 className="mt-1 font-display text-[22px] font-bold text-ui-strong">PSP, bonus, limites & CRM</h1>
+      <p className="mt-1 max-w-[640px] text-[11px] leading-relaxed text-ui-muted">
         Coordonnées de règlement affichées aux clients, seuils de dépôt et de retrait, et synchronisation CRM sortante.
       </p>
 
@@ -154,8 +156,8 @@ function SettingsPage() {
 
       <div className="mt-4 grid gap-3 lg:grid-cols-2">
 
-        <section className="border border-[#1F2937] bg-[#111827] px-4 py-3">
-          <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-[#6B7280]">PayUnit & PayPal</p>
+        <section className="border border-ui-line bg-ui-panel px-4 py-3">
+          <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-ui-subtle">PayUnit & PayPal</p>
           <div className="mt-2 space-y-2">
             <TextField label="Identifiant marchand PayUnit" value={form.payunit_merchant} onChange={set("payunit_merchant")} placeholder="ex. PU-12345" />
             <TextField label="Compte PayPal de réception" value={form.paypal_email} onChange={set("paypal_email")} placeholder="ex. paiements@votredomaine.com" />
@@ -169,8 +171,8 @@ function SettingsPage() {
           </div>
         </section>
 
-        <section className="border border-[#1F2937] bg-[#111827] px-4 py-3">
-          <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-[#6B7280]">Virement bancaire</p>
+        <section className="border border-ui-line bg-ui-panel px-4 py-3">
+          <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-ui-subtle">Virement bancaire</p>
           <div className="mt-2 grid gap-2 sm:grid-cols-2">
             <TextField label="Bénéficiaire" value={form.bank_beneficiary} onChange={set("bank_beneficiary")} placeholder="ex. Fintex Capital Ltd" />
             <TextField label="Banque" value={form.bank_name} onChange={set("bank_name")} />
@@ -178,14 +180,14 @@ function SettingsPage() {
             <TextField label="Numéro de compte" value={form.bank_account_number} onChange={set("bank_account_number")} />
             <TextField label="BIC / SWIFT" value={form.bank_swift} onChange={set("bank_swift")} className="font-mono" />
           </div>
-          <p className="mt-2 text-[9.5px] text-[#4B5563]">Affichées au client dans les instructions de dépôt par virement.</p>
+          <p className="mt-2 text-[9.5px] text-ui-faint">Affichées au client dans les instructions de dépôt par virement.</p>
         </section>
 
-        <section className="border border-[#1F2937] bg-[#111827] px-4 py-3">
-          <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-[#6B7280]">Moyens de paiement actifs</p>
+        <section className="border border-ui-line bg-ui-panel px-4 py-3">
+          <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-ui-subtle">Moyens de paiement actifs</p>
           <div className="mt-2 grid gap-1.5 sm:grid-cols-2">
             {PROVIDERS.map((provider) => (
-              <label key={provider.id} className="flex items-start gap-2 text-[11px] text-[#D1D5DB]">
+              <label key={provider.id} className="flex items-start gap-2 text-[11px] text-ui-body">
                 <input
                   type="checkbox"
                   checked={!(form.disabled_providers ?? []).includes(provider.id)}
@@ -193,7 +195,7 @@ function SettingsPage() {
                   className="h-3.5 w-3.5 accent-[#10B981]"
                 />
                 <span className="min-w-0">
-                  {provider.label} <span className="text-[#6B7280]">· {provider.tag}</span>
+                  {provider.label} <span className="text-ui-subtle">· {provider.tag}</span>
                   {(() => {
                     const ready = isProviderConfigured(
                       { ...form, usdt_address: settings?.usdt_address ?? "" },
@@ -210,14 +212,14 @@ function SettingsPage() {
               </label>
             ))}
           </div>
-          <p className="mt-2 text-[9.5px] text-[#4B5563]">
+          <p className="mt-2 text-[9.5px] text-ui-faint">
             Un moyen n'est proposé aux clients que s'il est coché et configuré. PayUnit, PayPal (coffre) et USDT sont
             crédités automatiquement après confirmation ; le virement et PayPal sans coffre sont validés par le desk.
           </p>
         </section>
 
-        <section className="border border-[#1F2937] bg-[#111827] px-4 py-3">
-          <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-[#6B7280]">Limites & support</p>
+        <section className="border border-ui-line bg-ui-panel px-4 py-3">
+          <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-ui-subtle">Limites & support</p>
           <div className="mt-2 grid gap-2 sm:grid-cols-2">
             <TextField label="Dépôt minimum (USD · 200 au moins)" type="number" min="200" value={form.min_deposit} onChange={set("min_deposit")} />
             <TextField label="Retrait minimum (USD)" type="number" value={form.min_withdrawal} onChange={set("min_withdrawal")} />
@@ -234,10 +236,10 @@ function SettingsPage() {
           </div>
         </section>
 
-        <section className="border border-[#1F2937] bg-[#111827] px-4 py-3 lg:col-span-2">
+        <section className="border border-ui-line bg-ui-panel px-4 py-3 lg:col-span-2">
           <div className="flex items-center justify-between">
-            <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-[#6B7280]">Règles de bonus</p>
-            <label className="flex items-center gap-2 text-[11px] text-[#9CA3AF]">
+            <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-ui-subtle">Règles de bonus</p>
+            <label className="flex items-center gap-2 text-[11px] text-ui-muted">
               <input
                 type="checkbox"
                 checked={Boolean(form.welcome_bonus_enabled)}
@@ -253,10 +255,19 @@ function SettingsPage() {
               <option value="fixed">Montant fixe (USD)</option>
             </SelectField>
             <TextField
-              label="Pourcentage (%)"
+              label="Pourcentage · dépôt crypto USDT (%)"
               type="number"
               min="0"
-              max="100"
+              max="200"
+              step="0.5"
+              value={form.welcome_bonus_crypto_percent}
+              onChange={set("welcome_bonus_crypto_percent")}
+            />
+            <TextField
+              label="Pourcentage · autres moyens (%)"
+              type="number"
+              min="0"
+              max="200"
               step="0.5"
               value={form.welcome_bonus_percent}
               onChange={set("welcome_bonus_percent")}
@@ -307,7 +318,7 @@ function SettingsPage() {
               onChange={set("bonus_min_volume")}
             />
           </div>
-          <p className="mt-2 border-t border-[#1F2937] pt-2 text-[10px] leading-relaxed text-[#9CA3AF]">
+          <p className="mt-2 border-t border-ui-line pt-2 text-[10px] leading-relaxed text-ui-muted">
             Règle active : <span className="text-[#10B981]">{bonusLabel(form) || "bonus désactivé"}</span>. Sur un
             dépôt de 500 $ validé, le client reçoit ${computeBonus(form, 500, true).toFixed(2)} de bonus, avec une
             transaction « bonus » dans son historique. Retrait du bonus après{" "}
@@ -315,8 +326,8 @@ function SettingsPage() {
           </p>
         </section>
 
-        <section className="border border-[#1F2937] bg-[#111827] px-4 py-3">
-          <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-[#6B7280]">CRM / webhook sortant</p>
+        <section className="border border-ui-line bg-ui-panel px-4 py-3">
+          <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-ui-subtle">CRM / webhook sortant</p>
           <div className="mt-2 space-y-2">
             <SelectField label="Fournisseur" value={form.crm_provider} onChange={set("crm_provider")}>
               <option value="generic">Webhook générique</option>
@@ -336,11 +347,11 @@ function SettingsPage() {
               onChange={set("crm_events")}
               placeholder="kyc.approved, deposit.completed"
             />
-            <label className="flex items-center gap-2 text-[11px] text-[#9CA3AF]">
+            <label className="flex items-center gap-2 text-[11px] text-ui-muted">
               <input type="checkbox" checked={Boolean(form.crm_enabled)} onChange={set("crm_enabled")} className="h-3.5 w-3.5 accent-[#10B981]" />
               Activer la synchronisation CRM
             </label>
-            <p className="text-[9.5px] leading-relaxed text-[#4B5563]">
+            <p className="text-[9.5px] leading-relaxed text-ui-faint">
               Événements envoyés en JSON : inscription, KYC soumis/validé/refusé, dépôt demandé/validé, retrait
               demandé/validé, premier trade.
               {settings?.crm_last_at && ` Dernier envoi : ${settings.crm_last_status || "—"}.`}
@@ -349,7 +360,7 @@ function SettingsPage() {
               type="button"
               onClick={test}
               disabled={busy === "test"}
-              className="border border-[#1F2937] px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-[#9CA3AF] hover:text-[#F9FAFB]"
+              className="border border-ui-line px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-ui-muted hover:text-ui-strong"
             >
               {busy === "test" ? "Test…" : "Tester le webhook"}
             </button>
@@ -357,7 +368,7 @@ function SettingsPage() {
         </section>
       </div>
 
-      <div className="sticky bottom-0 z-10 -mx-3 mt-4 border-t border-[#1F2937] bg-[#090D16]/95 px-3 py-3 backdrop-blur lg:-mx-6 lg:px-6">
+      <div className="sticky bottom-0 z-10 -mx-3 mt-4 border-t border-ui-line bg-ui-bg/95 px-3 py-3 backdrop-blur lg:-mx-6 lg:px-6">
         <PrimaryButton onClick={save} disabled={busy === "save"} className="w-full sm:w-auto">
           {busy === "save" ? "Enregistrement…" : "Enregistrer les paramètres"}
         </PrimaryButton>
@@ -401,7 +412,7 @@ function UsdtAddressCard({ saved, onSaved }) {
   };
 
   return (
-    <section className="mt-4 border border-[#C8A96A]/40 bg-[#111827] px-4 py-3">
+    <section className="mt-4 border border-[#C8A96A]/40 bg-ui-panel px-4 py-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-[#C8A96A]">Adresse de dépôt USDT · réseau TRC20</p>
         <span className={`text-[10px] font-semibold ${saved ? "text-[#10B981]" : "text-[#F59E0B]"}`}>
@@ -420,15 +431,15 @@ function UsdtAddressCard({ saved, onSaved }) {
           autoCorrect="off"
           inputMode="text"
           aria-label={t("Adresse de dépôt USDT")}
-          className={`min-w-0 flex-1 border bg-[#0B111C] px-3 py-2.5 font-mono text-[12.5px] text-[#F9FAFB] outline-none ${
-            !address ? "border-[#1F2937]" : valid ? "border-[#10B981]/60" : "border-[#EF4444]/60"
+          className={`min-w-0 flex-1 border bg-ui-inset px-3 py-2.5 font-mono text-[12.5px] text-ui-strong outline-none ${
+            !address ? "border-ui-line" : valid ? "border-[#10B981]/60" : "border-[#EF4444]/60"
           }`}
         />
         <div className="flex gap-2">
           <button
             type="button"
             onClick={paste}
-            className="flex-1 border border-[#1F2937] px-3 py-2.5 text-[10.5px] font-semibold uppercase tracking-[0.1em] text-[#9CA3AF] hover:text-[#F9FAFB] sm:flex-none"
+            className="flex-1 border border-ui-line px-3 py-2.5 text-[10.5px] font-semibold uppercase tracking-[0.1em] text-ui-muted hover:text-ui-strong sm:flex-none"
           >
             Coller
           </button>
@@ -437,7 +448,7 @@ function UsdtAddressCard({ saved, onSaved }) {
           </PrimaryButton>
         </div>
       </div>
-      <p className={`mt-1.5 text-[10px] ${!address ? "text-[#6B7280]" : valid ? "text-[#10B981]" : "text-[#EF4444]"}`}>
+      <p className={`mt-1.5 text-[10px] ${!address ? "text-ui-subtle" : valid ? "text-[#10B981]" : "text-[#EF4444]"}`}>
         {!address
           ? "Collez l'adresse de dépôt USDT de votre compte Binance (réseau TRON / TRC20)."
           : valid
@@ -457,8 +468,8 @@ function UsdtAddressCard({ saved, onSaved }) {
           </>
         )}
       </p>
-      <p className="mt-2 border-t border-[#1F2937] pt-2 text-[10px] leading-relaxed text-[#9CA3AF]">
-        Sur Binance : <span className="text-[#F9FAFB]">Portefeuille → Dépôt → Crypto → USDT → réseau « Tron (TRC20) »</span>, puis copiez
+      <p className="mt-2 border-t border-ui-line pt-2 text-[10px] leading-relaxed text-ui-muted">
+        Sur Binance : <span className="text-ui-strong">Portefeuille → Dépôt → Crypto → USDT → réseau « Tron (TRC20) »</span>, puis copiez
         l'adresse affichée. Pas de mémo pour l'USDT TRC20. Chaque hash déclaré par un client est vérifié sur la blockchain
         TRON et le compte est crédité automatiquement si le montant correspond.
       </p>

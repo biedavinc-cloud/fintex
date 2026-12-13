@@ -40,7 +40,7 @@ export default function PaymentReviewList({ orders, onReviewed, showClient = tru
   const [openId, setOpenId] = useState(null);
 
   if (!orders.length) {
-    return <p className="px-4 py-6 text-center text-[11px] text-[#6B7280]">Aucune opération dans la file.</p>;
+    return <p className="px-4 py-6 text-center text-[11px] text-ui-subtle">Aucune opération dans la file.</p>;
   }
 
   return (
@@ -50,26 +50,26 @@ export default function PaymentReviewList({ orders, onReviewed, showClient = tru
           type="button"
           key={order.id}
           onClick={() => setOpenId(order.id)}
-          className="flex w-full flex-wrap items-center justify-between gap-2 border-b border-[#1F2937]/70 px-4 py-2.5 text-left last:border-0 hover:bg-[#0B111C]"
+          className="flex w-full flex-wrap items-center justify-between gap-2 border-b border-ui-line/70 px-4 py-2.5 text-left last:border-0 hover:bg-ui-inset"
         >
           <div className="min-w-0">
-            <p className="flex flex-wrap items-center gap-2 text-[11.5px] font-semibold text-[#F9FAFB]">
+            <p className="flex flex-wrap items-center gap-2 text-[11.5px] font-semibold text-ui-strong">
               <span className={order.type === "deposit" ? "text-[#10B981]" : "text-[#EF4444]"}>
                 {order.type === "deposit" ? "Dépôt" : "Retrait"}
               </span>
               <span className="tnum">${formatMoney(order.credited_amount ?? order.amount)}</span>
-              <span className="font-normal text-[#6B7280]">{providerLabel(order.provider)}</span>
+              <span className="font-normal text-ui-subtle">{providerLabel(order.provider)}</span>
               {order.first_approved_by && order.status !== "completed" && order.status !== "rejected" && (
                 <span className="text-[9.5px] font-normal text-[#C8A96A]">1ʳᵉ validation : {order.first_approved_by}</span>
               )}
             </p>
-            <p className="truncate text-[9.5px] text-[#6B7280]">
+            <p className="truncate text-[9.5px] text-ui-subtle">
               {order.reference} · {formatDateTime(order.created_date)}
               {showClient && ` · ${order.client_name} (${order.client_email})`}
               {order.external_ref && ` · réf. client ${order.external_ref}`}
             </p>
             {(order.admin_note || order.internal_note) && (
-              <p className="text-[9.5px] text-[#9CA3AF]">Note : {order.admin_note || order.internal_note}</p>
+              <p className="text-[9.5px] text-ui-muted">Note : {order.admin_note || order.internal_note}</p>
             )}
           </div>
           <div className="flex items-center gap-2">
@@ -81,7 +81,7 @@ export default function PaymentReviewList({ orders, onReviewed, showClient = tru
       ))}
 
       <Dialog open={!!openId} onOpenChange={(open) => !open && setOpenId(null)}>
-        <DialogContent className="max-h-[92vh] overflow-y-auto border-[#1F2937] bg-[#0B111C] text-[#F9FAFB] sm:max-w-2xl">
+        <DialogContent className="max-h-[92vh] overflow-y-auto border-ui-line bg-ui-inset text-ui-strong sm:max-w-2xl">
           {openId && (
             <ReviewPanel
               key={openId}
@@ -162,7 +162,7 @@ function ReviewPanel({ orderId, onDone }) {
   return (
     <div className="space-y-3">
       <DialogHeader>
-        <DialogTitle className="flex flex-wrap items-center gap-2 font-display text-[17px] text-[#F9FAFB]">
+        <DialogTitle className="flex flex-wrap items-center gap-2 font-display text-[17px] text-ui-strong">
           <span className={isDeposit ? "text-[#10B981]" : "text-[#EF4444]"}>{isDeposit ? "Dépôt" : "Retrait"}</span>
           <span className="tnum">${formatMoney(order.amount)}</span>
           <Badge tone={PAYMENT_TONE[order.status] ?? "neutral"}>{PAYMENT_LABEL[order.status] ?? order.status}</Badge>
@@ -200,7 +200,7 @@ function ReviewPanel({ orderId, onDone }) {
       <Panel title="Contrôles automatiques">
         <div className="grid gap-1 sm:grid-cols-2">
           {checks.map((check) => (
-            <p key={check.key} className={`flex items-center gap-1.5 text-[10.5px] ${check.ok ? "text-[#9CA3AF]" : "text-[#F59E0B]"}`}>
+            <p key={check.key} className={`flex items-center gap-1.5 text-[10.5px] ${check.ok ? "text-ui-muted" : "text-[#F59E0B]"}`}>
               {check.ok ? <Check className="h-3 w-3 text-[#10B981]" /> : <X className="h-3 w-3 text-[#F59E0B]" />}
               {check.label}
             </p>
@@ -248,7 +248,7 @@ function ReviewPanel({ orderId, onDone }) {
             .filter((row) => row.id !== order.id)
             .slice(0, 8)
             .map((row) => (
-              <p key={row.id} className="flex items-center justify-between gap-2 text-[10px] text-[#9CA3AF]">
+              <p key={row.id} className="flex items-center justify-between gap-2 text-[10px] text-ui-muted">
                 <span>
                   <span className={row.type === "deposit" ? "text-[#10B981]" : "text-[#EF4444]"}>
                     {row.type === "deposit" ? "Dépôt" : "Retrait"}
@@ -262,7 +262,7 @@ function ReviewPanel({ orderId, onDone }) {
       )}
 
       {actionable && !rejecting && (
-        <div className="space-y-2 border-t border-[#1F2937] pt-3">
+        <div className="space-y-2 border-t border-ui-line pt-3">
           {isDeposit && (
             <TextField
               label="Montant reçu à créditer (USD)"
@@ -315,8 +315,8 @@ function ReviewPanel({ orderId, onDone }) {
       )}
 
       {actionable && rejecting && (
-        <div className="space-y-2 border-t border-[#1F2937] pt-3">
-          <p className="text-[11px] text-[#9CA3AF]">
+        <div className="space-y-2 border-t border-ui-line pt-3">
+          <p className="text-[11px] text-ui-muted">
             {isDeposit ? "Le dépôt restera non crédité." : "Le montant sera recrédité sur le compte du client."} Le motif est
             communiqué au client.
           </p>
@@ -349,14 +349,14 @@ function CopyRow({ label, value }) {
   };
   return (
     <div className="flex items-center justify-between gap-3 py-0.5 text-[10.5px]">
-      <span className="shrink-0 text-[#6B7280]">{label}</span>
+      <span className="shrink-0 text-ui-subtle">{label}</span>
       <span className="flex min-w-0 items-center gap-1.5">
-        <span className="min-w-0 break-all text-right font-mono text-[10.5px] text-[#F9FAFB]">{value}</span>
+        <span className="min-w-0 break-all text-right font-mono text-[10.5px] text-ui-strong">{value}</span>
         <button
           type="button"
           onClick={copy}
           aria-label={`${t("Copier")} ${label}`}
-          className="shrink-0 border border-[#1F2937] p-1 text-[#9CA3AF] hover:text-[#F9FAFB]"
+          className="shrink-0 border border-ui-line p-1 text-ui-muted hover:text-ui-strong"
         >
           <Copy className="h-3 w-3" />
         </button>
@@ -367,8 +367,8 @@ function CopyRow({ label, value }) {
 
 function Panel({ title, children }) {
   return (
-    <section className="border border-[#1F2937] bg-[#111827] px-3 py-2.5">
-      <p className="mb-1.5 text-[9px] font-semibold uppercase tracking-[0.16em] text-[#6B7280]">{title}</p>
+    <section className="border border-ui-line bg-ui-panel px-3 py-2.5">
+      <p className="mb-1.5 text-[9px] font-semibold uppercase tracking-[0.16em] text-ui-subtle">{title}</p>
       {children}
     </section>
   );
@@ -377,8 +377,8 @@ function Panel({ title, children }) {
 function Row({ label, value, mono = false }) {
   return (
     <p className="flex items-start justify-between gap-3 py-0.5 text-[10.5px]">
-      <span className="shrink-0 text-[#6B7280]">{label}</span>
-      <span className={`min-w-0 break-all text-right text-[#E5E7EB] ${mono ? "font-mono text-[10px]" : ""}`}>{value}</span>
+      <span className="shrink-0 text-ui-subtle">{label}</span>
+      <span className={`min-w-0 break-all text-right text-ui-body ${mono ? "font-mono text-[10px]" : ""}`}>{value}</span>
     </p>
   );
 }

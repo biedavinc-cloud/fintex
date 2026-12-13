@@ -120,7 +120,7 @@ export default function AuthBackdrop() {
       ))}
 
       {/* ticker */}
-      <div className="absolute inset-x-0 bottom-0 overflow-hidden border-t border-white/[0.06] bg-[#050A12]/80 py-2">
+      <div className="absolute inset-x-0 bottom-0 overflow-hidden border-t border-white/[0.06] bg-ui-bg/80 py-2">
         <div className="ticker-track gap-8">
           {[...ticker, ...ticker].map(({ symbol, price, up }, index) => (
             <span key={`${symbol}-${index}`} className="flex items-center gap-2 pr-8">

@@ -79,9 +79,9 @@ function AccountManagementPage() {
               ["Levier maximum", `1:${account?.leverage ?? 400}`],
               ["Ouvert le", account?.created_date ? formatDate(account.created_date) : "—"],
             ].map(([label, value]) => (
-              <div key={label} className="flex items-center justify-between border-b border-[#1F2937]/60 pb-1.5 last:border-0 last:pb-0">
-                <span className="text-[10.5px] text-[#6B7280]">{label}</span>
-                <span className="text-[11.5px] font-medium text-[#F9FAFB]">{loading ? "…" : value}</span>
+              <div key={label} className="flex items-center justify-between border-b border-ui-line/60 pb-1.5 last:border-0 last:pb-0">
+                <span className="text-[10.5px] text-ui-subtle">{label}</span>
+                <span className="text-[11.5px] font-medium text-ui-strong">{loading ? "…" : value}</span>
               </div>
             ))}
           </div>
@@ -90,36 +90,36 @@ function AccountManagementPage() {
         <Panel title="Statut réglementaire" subtitle="Conformité et activation">
           <div className="space-y-2.5">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] text-[#9CA3AF]">Vérification d'identité</span>
+              <span className="text-[11px] text-ui-muted">Vérification d'identité</span>
               <Badge tone={kyc.tone}>{kyc.label}</Badge>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-[11px] text-[#9CA3AF]">Questionnaire d'adéquation</span>
+              <span className="text-[11px] text-ui-muted">Questionnaire d'adéquation</span>
               <Badge tone={profile?.questionnaire_completed ? "up" : "neutral"}>
                 {profile?.questionnaire_completed ? "Complété" : "À compléter"}
               </Badge>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-[11px] text-[#9CA3AF]">Statut du compte</span>
+              <span className="text-[11px] text-ui-muted">Statut du compte</span>
               <Badge tone={profile?.account_status === "active" ? "up" : "warn"}>
                 {profile?.account_status === "active" ? "Actif" : profile?.account_status ?? "Actif"}
               </Badge>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-[11px] text-[#9CA3AF]">Retraits autorisés</span>
+              <span className="text-[11px] text-ui-muted">Retraits autorisés</span>
               <Badge tone={profile?.kyc_status === "approved" ? "up" : "warn"}>
                 {profile?.kyc_status === "approved" ? "Oui" : "Après KYC"}
               </Badge>
             </div>
 
             <div className="mt-2 flex flex-wrap gap-2">
-              <Link to="/verification-kyc" className="border border-[#1F2937] px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-[#9CA3AF] hover:text-[#F9FAFB]">
+              <Link to="/verification-kyc" className="border border-ui-line px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-ui-muted hover:text-ui-strong">
                 Vérification KYC
               </Link>
-              <Link to="/parametres-trading" className="border border-[#1F2937] px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-[#9CA3AF] hover:text-[#F9FAFB]">
+              <Link to="/parametres-trading" className="border border-ui-line px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-ui-muted hover:text-ui-strong">
                 Paramètres
               </Link>
-              <Link to="/centre-securite" className="border border-[#1F2937] px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-[#9CA3AF] hover:text-[#F9FAFB]">
+              <Link to="/centre-securite" className="border border-ui-line px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-ui-muted hover:text-ui-strong">
                 Sécurité
               </Link>
             </div>
@@ -131,13 +131,13 @@ function AccountManagementPage() {
         <Panel title={`Palier ${tier}`} subtitle="Votre structure de coûts actuelle" bodyClassName="">
           <div className="grid gap-2 px-4 py-3 sm:grid-cols-3">
             {(TIER_BENEFITS[tier] ?? TIER_BENEFITS.Prime).map((benefit) => (
-              <div key={benefit} className="border border-[#1F2937] bg-[#0B111C] px-3 py-2">
-                <p className="text-[11px] text-[#D1D5DB]">{benefit}</p>
+              <div key={benefit} className="border border-ui-line bg-ui-inset px-3 py-2">
+                <p className="text-[11px] text-ui-body">{benefit}</p>
               </div>
             ))}
           </div>
-          <div className="border-t border-[#1F2937] px-4 py-2.5">
-            <p className="text-[10px] text-[#6B7280]">
+          <div className="border-t border-ui-line px-4 py-2.5">
+            <p className="text-[10px] text-ui-subtle">
               Pour passer au niveau supérieur, choisissez-le lors d'un{" "}
               <Link to="/gestion-fonds" className="text-[#10B981] hover:underline">
                 dépôt

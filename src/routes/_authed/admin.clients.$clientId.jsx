@@ -25,9 +25,9 @@ const KYC = {
 
 function Field({ label, value }) {
   return (
-    <div className="border-b border-[#1F2937]/60 py-1.5">
-      <p className="text-[9px] uppercase tracking-[0.14em] text-[#6B7280]">{label}</p>
-      <p className="text-[11.5px] text-[#F9FAFB]">{value || "—"}</p>
+    <div className="border-b border-ui-line/60 py-1.5">
+      <p className="text-[9px] uppercase tracking-[0.14em] text-ui-subtle">{label}</p>
+      <p className="text-[11.5px] text-ui-strong">{value || "—"}</p>
     </div>
   );
 }
@@ -88,14 +88,14 @@ function ClientDetail() {
 
   return (
     <div>
-      <Link to="/admin/clients" className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#6B7280] hover:text-[#F9FAFB]">
+      <Link to="/admin/clients" className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-ui-subtle hover:text-ui-strong">
         <ArrowLeft className="h-3 w-3" /> Clients
       </Link>
 
-      <div className="mt-3 flex flex-wrap items-start justify-between gap-3 border border-[#1F2937] bg-[#111827] px-4 py-3">
+      <div className="mt-3 flex flex-wrap items-start justify-between gap-3 border border-ui-line bg-ui-panel px-4 py-3">
         <div>
-          <h1 className="font-display text-[19px] font-bold text-[#F9FAFB]">{profile?.full_name || user?.full_name || "Client"}</h1>
-          <p className="text-[10.5px] text-[#6B7280]">
+          <h1 className="font-display text-[19px] font-bold text-ui-strong">{profile?.full_name || user?.full_name || "Client"}</h1>
+          <p className="text-[10.5px] text-ui-subtle">
             {user?.email} · inscrit le {formatDate(user?.created_date)}
             {user?.last_login_at ? ` · dernière connexion ${formatDate(user.last_login_at)}` : ""}
           </p>
@@ -125,7 +125,7 @@ function ClientDetail() {
                 }
               }}
               className={`border px-2 py-0.5 text-[9.5px] font-semibold uppercase tracking-[0.12em] ${
-                account?.swap_free ? "border-[#10B981]/50 text-[#10B981]" : "border-[#1F2937] text-[#9CA3AF] hover:text-[#F9FAFB]"
+                account?.swap_free ? "border-[#10B981]/50 text-[#10B981]" : "border-ui-line text-ui-muted hover:text-ui-strong"
               }`}
               title="Compte islamique : aucun swap prélevé"
             >
@@ -134,15 +134,15 @@ function ClientDetail() {
           </div>
         </div>
         <div className="text-right">
-          <p className="text-[9px] uppercase tracking-[0.14em] text-[#6B7280]">Solde</p>
-          <p className="tnum text-[20px] font-semibold text-[#F9FAFB]">${formatMoney(account?.balance ?? 0)}</p>
-          <p className="text-[9.5px] text-[#6B7280]">Dépôts validés : ${formatMoney(profile?.deposit_total ?? 0)}</p>
+          <p className="text-[9px] uppercase tracking-[0.14em] text-ui-subtle">Solde</p>
+          <p className="tnum text-[20px] font-semibold text-ui-strong">${formatMoney(account?.balance ?? 0)}</p>
+          <p className="text-[9.5px] text-ui-subtle">Dépôts validés : ${formatMoney(profile?.deposit_total ?? 0)}</p>
         </div>
       </div>
 
       <div className="mt-3 grid gap-3 lg:grid-cols-2">
-        <section className="border border-[#1F2937] bg-[#111827] px-4 py-3">
-          <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-[#6B7280]">Dossier KYC</p>
+        <section className="border border-ui-line bg-ui-panel px-4 py-3">
+          <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-ui-subtle">Dossier KYC</p>
           <div className="mt-2 grid grid-cols-2 gap-x-4">
             <Field label="Pays" value={profile?.country} />
             <Field label="Nationalité" value={profile?.nationality} />
@@ -161,26 +161,26 @@ function ClientDetail() {
           </div>
         </section>
 
-        <section className="border border-[#1F2937] bg-[#111827]">
-          <div className="flex items-center justify-between border-b border-[#1F2937] px-4 py-2.5">
-            <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-[#6B7280]">Documents d'identité</p>
-            <span className="text-[9.5px] text-[#4B5563]">{docs.length} document(s)</span>
+        <section className="border border-ui-line bg-ui-panel">
+          <div className="flex items-center justify-between border-b border-ui-line px-4 py-2.5">
+            <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-ui-subtle">Documents d'identité</p>
+            <span className="text-[9.5px] text-ui-faint">{docs.length} document(s)</span>
           </div>
           <KycReviewList docs={docs} onReviewed={load} compact />
         </section>
       </div>
 
       <div className="mt-3 grid gap-3 lg:grid-cols-[1.4fr_1fr]">
-        <section className="border border-[#1F2937] bg-[#111827]">
-          <div className="border-b border-[#1F2937] px-4 py-2.5">
-            <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-[#6B7280]">Dépôts & retraits</p>
+        <section className="border border-ui-line bg-ui-panel">
+          <div className="border-b border-ui-line px-4 py-2.5">
+            <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-ui-subtle">Dépôts & retraits</p>
           </div>
           <PaymentReviewList orders={orders} onReviewed={load} showClient={false} />
         </section>
 
-        <section className="border border-[#1F2937] bg-[#111827] px-4 py-3">
-          <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-[#6B7280]">Créditer le compte</p>
-          <p className="mt-1 text-[10px] leading-relaxed text-[#6B7280]">
+        <section className="border border-ui-line bg-ui-panel px-4 py-3">
+          <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-ui-subtle">Créditer le compte</p>
+          <p className="mt-1 text-[10px] leading-relaxed text-ui-subtle">
             Crédit immédiat en USD, journalisé et notifié au client. Un compte démo peut recevoir 25 000 $ en un
             clic ; un dépôt réel validé bascule automatiquement le compte en réel.
           </p>
@@ -211,18 +211,18 @@ function ClientDetail() {
       </div>
 
       <div className="mt-3 grid gap-3 lg:grid-cols-2">
-        <section className="border border-[#1F2937] bg-[#111827]">
-          <p className="border-b border-[#1F2937] px-4 py-2.5 text-[9.5px] font-semibold uppercase tracking-[0.14em] text-[#6B7280]">
+        <section className="border border-ui-line bg-ui-panel">
+          <p className="border-b border-ui-line px-4 py-2.5 text-[9.5px] font-semibold uppercase tracking-[0.14em] text-ui-subtle">
             Positions récentes
           </p>
           {positions.length === 0 ? (
-            <p className="px-4 py-5 text-center text-[11px] text-[#6B7280]">Aucune position.</p>
+            <p className="px-4 py-5 text-center text-[11px] text-ui-subtle">Aucune position.</p>
           ) : (
             positions.slice(0, 8).map((position) => (
-              <div key={position.id} className="flex items-center justify-between gap-2 border-b border-[#1F2937]/60 px-4 py-2 last:border-0">
+              <div key={position.id} className="flex items-center justify-between gap-2 border-b border-ui-line/60 px-4 py-2 last:border-0">
                 <div>
-                  <p className="text-[11px] font-semibold text-[#F9FAFB]">{position.symbol}</p>
-                  <p className="text-[9.5px] text-[#6B7280]">
+                  <p className="text-[11px] font-semibold text-ui-strong">{position.symbol}</p>
+                  <p className="text-[9.5px] text-ui-subtle">
                     {position.side === "buy" ? "Achat" : "Vente"} {position.lots} lot(s) · {position.status}
                   </p>
                 </div>
@@ -234,22 +234,22 @@ function ClientDetail() {
           )}
         </section>
 
-        <section className="border border-[#1F2937] bg-[#111827]">
-          <p className="border-b border-[#1F2937] px-4 py-2.5 text-[9.5px] font-semibold uppercase tracking-[0.14em] text-[#6B7280]">
+        <section className="border border-ui-line bg-ui-panel">
+          <p className="border-b border-ui-line px-4 py-2.5 text-[9.5px] font-semibold uppercase tracking-[0.14em] text-ui-subtle">
             Transactions récentes
           </p>
           {transactions.length === 0 ? (
-            <p className="px-4 py-5 text-center text-[11px] text-[#6B7280]">Aucune transaction.</p>
+            <p className="px-4 py-5 text-center text-[11px] text-ui-subtle">Aucune transaction.</p>
           ) : (
             transactions.slice(0, 8).map((tx) => (
-              <div key={tx.id} className="flex items-center justify-between gap-2 border-b border-[#1F2937]/60 px-4 py-2 last:border-0">
+              <div key={tx.id} className="flex items-center justify-between gap-2 border-b border-ui-line/60 px-4 py-2 last:border-0">
                 <div>
-                  <p className="text-[11px] font-semibold capitalize text-[#F9FAFB]">{tx.type}</p>
-                  <p className="text-[9.5px] text-[#6B7280]">{formatDateTime(tx.created_date)} · {tx.reference}</p>
+                  <p className="text-[11px] font-semibold capitalize text-ui-strong">{tx.type}</p>
+                  <p className="text-[9.5px] text-ui-subtle">{formatDateTime(tx.created_date)} · {tx.reference}</p>
                 </div>
                 <div className="text-right">
-                  <p className="tnum text-[11px] text-[#F9FAFB]">${formatMoney(Math.abs(tx.amount))}</p>
-                  <p className="text-[9px] uppercase tracking-[0.1em] text-[#6B7280]">{tx.status}</p>
+                  <p className="tnum text-[11px] text-ui-strong">${formatMoney(Math.abs(tx.amount))}</p>
+                  <p className="text-[9px] uppercase tracking-[0.1em] text-ui-subtle">{tx.status}</p>
                 </div>
               </div>
             ))
@@ -277,17 +277,17 @@ function TierSelect({ userId, tier, onChanged }) {
     }
   };
   return (
-    <label className="inline-flex items-center gap-1.5 border border-[#3B82F6]/40 bg-[#3B82F6]/10 px-1.5 py-0.5 text-[9.5px] font-bold uppercase tracking-[0.12em] text-[#93C5FD]">
+    <label className="inline-flex items-center gap-1.5 border border-[#3B82F6]/40 bg-[#3B82F6]/10 px-1.5 py-0.5 text-[9.5px] font-bold uppercase tracking-[0.12em] text-[#1D4ED8] dark:text-[#93C5FD]">
       {t("Type de compte")}
       <select
         value={tierOf(tier).key}
         disabled={busy}
         onChange={change}
-        className="bg-transparent text-[10px] font-bold uppercase text-[#F9FAFB] outline-none"
+        className="bg-transparent text-[10px] font-bold uppercase text-ui-strong outline-none"
         aria-label={t("Type de compte")}
       >
         {TIERS.map((item) => (
-          <option key={item.key} value={item.key} className="bg-[#0B111C]">
+          <option key={item.key} value={item.key} className="bg-ui-inset">
             {item.name}
           </option>
         ))}
@@ -343,9 +343,9 @@ function ClientControls({ clientId, user, onChanged }) {
 
   return (
     <div className="mt-3 grid gap-3 lg:grid-cols-[1fr_2fr]">
-      <section className="border border-[#1F2937] bg-[#111827] px-4 py-3">
-        <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-[#6B7280]">Statut du compte</p>
-        <p className="mt-2 text-[11px] leading-relaxed text-[#9CA3AF]">
+      <section className="border border-ui-line bg-ui-panel px-4 py-3">
+        <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-ui-subtle">Statut du compte</p>
+        <p className="mt-2 text-[11px] leading-relaxed text-ui-muted">
           Un compte suspendu ne peut plus se connecter ; ses sessions sont fermées immédiatement. Les positions et les fonds restent
           en l'état.
         </p>
@@ -360,25 +360,25 @@ function ClientControls({ clientId, user, onChanged }) {
           {user?.disabled ? "Réactiver le compte" : "Suspendre le compte"}
         </button>
       </section>
-      <section className="border border-[#1F2937] bg-[#111827] px-4 py-3">
-        <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-[#6B7280]">Notes internes (invisibles pour le client)</p>
+      <section className="border border-ui-line bg-ui-panel px-4 py-3">
+        <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-ui-subtle">Notes internes (invisibles pour le client)</p>
         <div className="mt-2 flex gap-2">
           <input
             value={text}
             onChange={(event) => setText(event.target.value)}
             placeholder="Appel, document manquant, suspicion de fraude…"
-            className="w-full border border-[#1F2937] bg-[#0B111C] px-2 py-1.5 text-[11.5px] text-[#F9FAFB] focus:outline-none"
+            className="w-full border border-ui-line bg-ui-inset px-2 py-1.5 text-[11.5px] text-ui-strong focus:outline-none"
           />
           <button type="button" disabled={busy || !text.trim()} onClick={addNote} className="shrink-0 border border-[#C8A96A]/50 px-3 text-[10.5px] font-semibold uppercase text-[#C8A96A] disabled:opacity-40">
             Ajouter
           </button>
         </div>
         <div className="mt-2 max-h-[220px] space-y-1.5 overflow-y-auto">
-          {notes.length === 0 && <p className="text-[10.5px] text-[#4B5563]">Aucune note.</p>}
+          {notes.length === 0 && <p className="text-[10.5px] text-ui-faint">Aucune note.</p>}
           {notes.map((note) => (
             <div key={note.id} className="border-l-2 border-[#C8A96A]/40 pl-2">
-              <p className="whitespace-pre-wrap text-[11px] text-[#D1D5DB]">{note.text}</p>
-              <p className="text-[9.5px] text-[#4B5563]">
+              <p className="whitespace-pre-wrap text-[11px] text-ui-body">{note.text}</p>
+              <p className="text-[9.5px] text-ui-faint">
                 {note.author_email} · {formatDate(note.created_date)}
               </p>
             </div>

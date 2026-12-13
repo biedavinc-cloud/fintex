@@ -144,7 +144,7 @@ function SupportPage() {
             <PrimaryButton className="w-full" disabled={busy} onClick={submit}>
               {busy ? "Envoi…" : "Envoyer le ticket"}
             </PrimaryButton>
-            <p className="text-[10px] text-[#6B7280]">
+            <p className="text-[10px] text-ui-subtle">
               Desk Chypre · lun–ven 09:00–18:00 EET · support@fintexcapital.ae
             </p>
           </div>
@@ -152,14 +152,14 @@ function SupportPage() {
 
         <Panel title="Mes tickets" subtitle={`${tickets.length} ticket(s)`} bodyClassName="">
           {tickets.length === 0 ? (
-            <p className="px-4 py-8 text-center text-[11.5px] text-[#6B7280]">Aucun ticket pour l'instant.</p>
+            <p className="px-4 py-8 text-center text-[11.5px] text-ui-subtle">Aucun ticket pour l'instant.</p>
           ) : (
             tickets.map((ticket) => (
-              <div key={ticket.id} className="border-b border-[#1F2937]/70 px-4 py-3 last:border-0">
+              <div key={ticket.id} className="border-b border-ui-line/70 px-4 py-3 last:border-0">
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <p className="text-[11.5px] font-semibold text-[#F9FAFB]">{ticket.subject}</p>
-                    <p className="text-[9.5px] text-[#6B7280]">
+                    <p className="text-[11.5px] font-semibold text-ui-strong">{ticket.subject}</p>
+                    <p className="text-[9.5px] text-ui-subtle">
                       {ticket.category} · {formatDateTime(ticket.created_date)}
                     </p>
                   </div>
@@ -167,9 +167,9 @@ function SupportPage() {
                     {ticket.status === "answered" ? "Répondu" : ticket.status === "closed" ? "Clôturé" : "Ouvert"}
                   </Badge>
                 </div>
-                <p className="mt-1.5 line-clamp-2 text-[10.5px] leading-relaxed text-[#9CA3AF]">{ticket.message}</p>
+                <p className="mt-1.5 line-clamp-2 text-[10.5px] leading-relaxed text-ui-muted">{ticket.message}</p>
                 {ticket.reply && (
-                  <p className="mt-2 border-l-2 border-[#10B981]/50 pl-2 text-[10.5px] leading-relaxed text-[#D1D5DB]">
+                  <p className="mt-2 border-l-2 border-[#10B981]/50 pl-2 text-[10.5px] leading-relaxed text-ui-body">
                     {ticket.reply}
                   </p>
                 )}
@@ -183,11 +183,11 @@ function SupportPage() {
         <Panel title="Foire aux questions" subtitle="Trading CFD et fonctionnement de la plateforme">
           <Accordion type="single" collapsible className="w-full">
             {FAQS.map((faq, index) => (
-              <AccordionItem key={faq.q} value={`faq-${index}`} className="border-[#1F2937]">
-                <AccordionTrigger className="py-3 text-left text-[12px] font-semibold text-[#F9FAFB] hover:no-underline">
+              <AccordionItem key={faq.q} value={`faq-${index}`} className="border-ui-line">
+                <AccordionTrigger className="py-3 text-left text-[12px] font-semibold text-ui-strong hover:no-underline">
                   {faq.q}
                 </AccordionTrigger>
-                <AccordionContent className="pb-3 text-[11.5px] leading-relaxed text-[#9CA3AF]">{faq.a}</AccordionContent>
+                <AccordionContent className="pb-3 text-[11.5px] leading-relaxed text-ui-muted">{faq.a}</AccordionContent>
               </AccordionItem>
             ))}
           </Accordion>

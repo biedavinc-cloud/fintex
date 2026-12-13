@@ -42,13 +42,13 @@ export default function FintexLogo({ dark = false, size = 34, compact = false, t
       {!compact && (
         <span className="flex flex-col leading-none">
           <span
-            className={`font-display text-[18px] font-extrabold tracking-[-0.02em] ${dark ? "text-white" : "text-ink"}`}
+            className={`font-display text-[18px] font-extrabold tracking-[-0.02em] ${dark === "app" ? "text-ui-strong" : dark ? "text-white" : "text-ink"}`}
           >
             Fintex
           </span>
           <span
             className={`mt-[3px] text-[8.5px] font-semibold uppercase tracking-[0.34em] ${
-              dark ? "text-white/45" : "text-ink/45"
+              dark === "app" ? "text-ui-subtle" : dark ? "text-white/45" : "text-ink/45"
             }`}
           >
             Capital

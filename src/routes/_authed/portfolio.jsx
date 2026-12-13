@@ -80,7 +80,7 @@ function PortfolioPage() {
       <div className="mt-3">
         <Panel title="Positions ouvertes" subtitle={`${open.length} position(s) en cours`} bodyClassName="">
           {open.length === 0 ? (
-            <p className="px-4 py-8 text-center text-[11.5px] text-[#6B7280]">Aucune position ouverte.</p>
+            <p className="px-4 py-8 text-center text-[11.5px] text-ui-subtle">Aucune position ouverte.</p>
           ) : (
             open.map((position) => {
               const inst = getInstrument(position.symbol);
@@ -91,16 +91,16 @@ function PortfolioPage() {
                   key={position.id}
                   to="/details-position"
                   search={{ id: position.id }}
-                  className="flex items-center justify-between gap-3 border-b border-[#1F2937]/70 px-4 py-2.5 transition-colors last:border-0 hover:bg-[#151E2D]"
+                  className="flex items-center justify-between gap-3 border-b border-ui-line/70 px-4 py-2.5 transition-colors last:border-0 hover:bg-ui-panel"
                 >
                   <div className="min-w-0">
-                    <p className="text-[11.5px] font-semibold text-[#F9FAFB]">{position.symbol}</p>
-                    <p className="truncate text-[9.5px] text-[#6B7280]">
+                    <p className="text-[11.5px] font-semibold text-ui-strong">{position.symbol}</p>
+                    <p className="truncate text-[9.5px] text-ui-subtle">
                       {position.side === "buy" ? "Achat" : "Vente"} · {position.lots} lot(s)
                     </p>
                   </div>
                   <div className="text-right">
-                    <p className="tnum text-[11px] text-[#D1D5DB]">{formatPrice(current, inst?.digits ?? 2)}</p>
+                    <p className="tnum text-[11px] text-ui-body">{formatPrice(current, inst?.digits ?? 2)}</p>
                     <p className={`tnum text-[11px] font-semibold ${pnl >= 0 ? "text-[#10B981]" : "text-[#EF4444]"}`}>
                       {pnl >= 0 ? "+" : "−"}${formatMoney(Math.abs(pnl))}
                     </p>
@@ -115,9 +115,9 @@ function PortfolioPage() {
       <div className="mt-3">
         <Panel title="Historique des trades" subtitle="50 derniers trades clôturés" bodyClassName="">
           {loading ? (
-            <p className="px-4 py-8 text-center text-[11px] text-[#6B7280]">Chargement…</p>
+            <p className="px-4 py-8 text-center text-[11px] text-ui-subtle">Chargement…</p>
           ) : closed.length === 0 ? (
-            <p className="px-4 py-8 text-center text-[11.5px] text-[#6B7280]">
+            <p className="px-4 py-8 text-center text-[11.5px] text-ui-subtle">
               Aucun trade clôturé pour l'instant.
             </p>
           ) : (
@@ -127,11 +127,11 @@ function PortfolioPage() {
               return (
                 <div
                   key={position.id}
-                  className="grid grid-cols-2 gap-2 border-b border-[#1F2937]/70 px-4 py-2.5 last:border-0 md:grid-cols-[1.2fr_0.6fr_0.6fr_0.9fr_0.9fr_0.9fr]"
+                  className="grid grid-cols-2 gap-2 border-b border-ui-line/70 px-4 py-2.5 last:border-0 md:grid-cols-[1.2fr_0.6fr_0.6fr_0.9fr_0.9fr_0.9fr]"
                 >
                   <div>
-                    <p className="text-[11.5px] font-semibold text-[#F9FAFB]">{position.symbol}</p>
-                    <p className="text-[9.5px] text-[#6B7280]">{inst?.name}</p>
+                    <p className="text-[11.5px] font-semibold text-ui-strong">{position.symbol}</p>
+                    <p className="text-[9.5px] text-ui-subtle">{inst?.name}</p>
                   </div>
                   <span
                     className={`w-fit px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide ${
@@ -140,11 +140,11 @@ function PortfolioPage() {
                   >
                     {position.side === "buy" ? "Achat" : "Vente"}
                   </span>
-                  <p className="tnum text-right text-[11px] text-[#D1D5DB] md:text-left">{position.lots.toFixed(2)}</p>
-                  <p className="tnum hidden text-right text-[11px] text-[#D1D5DB] md:block">
+                  <p className="tnum text-right text-[11px] text-ui-body md:text-left">{position.lots.toFixed(2)}</p>
+                  <p className="tnum hidden text-right text-[11px] text-ui-body md:block">
                     {formatPrice(position.entry_price, inst?.digits ?? 2)}
                   </p>
-                  <p className="tnum hidden text-right text-[11px] text-[#D1D5DB] md:block">
+                  <p className="tnum hidden text-right text-[11px] text-ui-body md:block">
                     {position.close_price ? formatPrice(position.close_price, inst?.digits ?? 2) : "—"}
                   </p>
                   <p className={`tnum text-right text-[11.5px] font-semibold ${positive ? "text-[#10B981]" : "text-[#EF4444]"}`}>

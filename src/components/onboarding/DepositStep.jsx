@@ -3,11 +3,13 @@ import { toast } from "@/lib/toast";
 import { ArrowRight, Copy, Wallet } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { createDepositOrder, getFundsSettings, markOrderPaid } from "@/lib/payments-fns";
+import { switchTradingAccount } from "@/lib/account-fns";
 import { MIN_DEPOSIT, PROVIDERS, declarationCopy, isTronHash, providerLabel } from "@/lib/psp";
 import { replaceOnPaste, stripInvisible } from "@/lib/payouts";
 import { TIERS, tierOf, tierRank } from "@/lib/tiers";
 import TierPicker from "@/components/funds/TierPicker";
 import ProtectionOptIn from "@/components/funds/ProtectionOptIn";
+import PaypalCardForm from "@/components/funds/PaypalCardForm";
 import { formatMoney } from "@/lib/instruments";
 import { Badge, GhostButton, PrimaryButton, TextField } from "@/components/app/ui";
 
@@ -116,17 +118,27 @@ export default function DepositStep({ state, onSaved, onNext }) {
   return (
     <div>
       <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#10B981]">Étape 4 · Dépôt</p>
-      <h1 className="mt-2 font-display text-[26px] font-bold leading-tight text-[#F9FAFB]">Alimentez votre compte</h1>
-      <p className="mt-2 max-w-[600px] text-[12px] leading-relaxed text-[#9CA3AF]">
+      <h1 className="mt-2 font-display text-[26px] font-bold leading-tight text-ui-strong">Alimentez votre compte</h1>
+      <p className="mt-2 max-w-[600px] text-[12px] leading-relaxed text-ui-muted">
         Dépôt minimum {minDeposit} USD. Choisissez votre type de compte et votre moyen de paiement : PayUnit, PayPal et
         USDT sont crédités automatiquement dès la confirmation du paiement, le virement après vérification du desk.
       </p>
-      {state.account?.account_type === "demo" && (
-        <p className="mt-3 border border-[#C8A96A]/30 bg-[#C8A96A]/5 px-3 py-2 text-[11px] leading-relaxed text-[#E5D3A8]">
-          Vous êtes en compte démo : votre premier dépôt crédité bascule le compte en réel. Le solde et les positions démo
-          sont alors remis à zéro.
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border border-[#F59E0B]/35 bg-[#F59E0B]/5 px-3.5 py-2.5">
+        <p className="text-[11px] leading-relaxed text-ui-body">
+          Pas encore prêt ? Entraînez-vous sans risque sur un compte démo crédité de $10,000 virtuels, puis revenez au réel
+          à tout moment depuis le sélecteur de compte.
         </p>
-      )}
+        <button
+          type="button"
+          onClick={async () => {
+            await switchTradingAccount({ data: { kind: "demo" } });
+            window.location.assign("/terminal");
+          }}
+          className="shrink-0 border border-[#F59E0B]/60 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-[#F59E0B] hover:bg-[#F59E0B]/10"
+        >
+          Essayer le compte démo
+        </button>
+      </div>
 
       {!order ? (
         <>
@@ -134,7 +146,7 @@ export default function DepositStep({ state, onSaved, onNext }) {
             <TierPicker value={tier} current={currentTier} onChange={(item) => setTier(item.key)} light />
           </div>
           {available && !providers.length && (
-            <p className="mt-4 border border-[#F59E0B]/40 bg-[#F59E0B]/10 px-3 py-2 text-[11px] text-[#FCD34D]">
+            <p className="mt-4 border border-[#F59E0B]/40 bg-[#F59E0B]/10 px-3 py-2 text-[11px] text-[#B45309] dark:text-[#FCD34D]">
               Aucun moyen de dépôt n'est disponible pour le moment. Contactez le support.
             </p>
           )}
@@ -147,12 +159,12 @@ export default function DepositStep({ state, onSaved, onNext }) {
                 className={`border px-3.5 py-3 text-left transition-colors ${
                   provider === item.id
                     ? "border-[#10B981]/60 bg-[#10B981]/10"
-                    : "border-[#1F2937] bg-[#111827] hover:border-[#374151]"
+                    : "border-ui-line bg-ui-panel hover:border-ui-line2"
                 }`}
               >
-                <p className="text-[12px] font-semibold text-[#F9FAFB]">{item.label}</p>
-                <p className="mt-0.5 text-[9.5px] uppercase tracking-[0.1em] text-[#6B7280]">{item.tag}</p>
-                <p className="mt-1.5 text-[10px] leading-snug text-[#9CA3AF]">{item.note}</p>
+                <p className="text-[12px] font-semibold text-ui-strong">{item.label}</p>
+                <p className="mt-0.5 text-[9.5px] uppercase tracking-[0.1em] text-ui-subtle">{item.tag}</p>
+                <p className="mt-1.5 text-[10px] leading-snug text-ui-muted">{item.note}</p>
               </button>
             ))}
           </div>
@@ -175,7 +187,7 @@ export default function DepositStep({ state, onSaved, onNext }) {
                   className={`border py-1.5 text-[10px] font-semibold ${
                     Number(amount) === value
                       ? "border-[#10B981]/60 bg-[#10B981]/10 text-[#10B981]"
-                      : "border-[#1F2937] text-[#9CA3AF] hover:text-[#F9FAFB]"
+                      : "border-ui-line text-ui-muted hover:text-ui-strong"
                   }`}
                 >
                   ${formatMoney(value, 0)}
@@ -194,44 +206,56 @@ export default function DepositStep({ state, onSaved, onNext }) {
               {busy ? "Création…" : provider === "payunit" || (provider === "paypal_checkout" && paypalApi) ? "Payer maintenant" : "Générer les instructions"}
               {!busy && <ArrowRight className="h-3.5 w-3.5" />}
             </PrimaryButton>
-            <p className="text-[10px] text-[#6B7280]">Aucun frais de dépôt · crédit en USD.</p>
+            <p className="text-[10px] text-ui-subtle">Aucun frais de dépôt · crédit en USD.</p>
           </div>
         </>
       ) : (
         <div className="mt-5 grid gap-3 lg:grid-cols-[1.2fr_1fr]">
-          <div className="border border-[#1F2937] bg-[#111827]">
-            <div className="flex items-center justify-between border-b border-[#1F2937] px-4 py-2.5">
-              <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-[#6B7280]">Instructions de paiement</p>
+          <div className="border border-ui-line bg-ui-panel">
+            <div className="flex items-center justify-between border-b border-ui-line px-4 py-2.5">
+              <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-ui-subtle">Instructions de paiement</p>
               <Badge tone={order.status === "completed" ? "up" : order.status === "awaiting_review" ? "info" : "warn"}>
                 {order.status === "completed" ? "Crédité" : order.status === "awaiting_review" ? "En validation" : "En attente"}
               </Badge>
             </div>
             <div className="space-y-3 px-4 py-3">
               <div className="flex items-baseline justify-between">
-                <span className="text-[10.5px] text-[#6B7280]">Montant</span>
-                <span className="tnum text-[16px] font-semibold text-[#F9FAFB]">${formatMoney(order.amount)}</span>
+                <span className="text-[10.5px] text-ui-subtle">Montant</span>
+                <span className="tnum text-[16px] font-semibold text-ui-strong">${formatMoney(order.amount)}</span>
               </div>
               <div className="flex items-baseline justify-between">
-                <span className="text-[10.5px] text-[#6B7280]">Moyen</span>
-                <span className="text-[11px] text-[#F9FAFB]">{providerLabel(order.provider)}</span>
+                <span className="text-[10.5px] text-ui-subtle">Moyen</span>
+                <span className="text-[11px] text-ui-strong">{providerLabel(order.provider)}</span>
               </div>
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[10.5px] text-[#6B7280]">Référence</span>
+                <span className="text-[10.5px] text-ui-subtle">Référence</span>
                 <button type="button" onClick={() => copy(order.reference)} className="flex items-center gap-1 text-[11px] font-semibold text-[#10B981]">
                   {order.reference} <Copy className="h-3 w-3" />
                 </button>
               </div>
-              <pre className="whitespace-pre-wrap border border-[#1F2937] bg-[#0B111C] px-3 py-2.5 font-body text-[10.5px] leading-relaxed text-[#9CA3AF]">
+              <pre className="whitespace-pre-wrap border border-ui-line bg-ui-inset px-3 py-2.5 font-body text-[10.5px] leading-relaxed text-ui-muted">
                 {order.instructions}
               </pre>
             </div>
           </div>
 
-          <div className="border border-[#1F2937] bg-[#111827] px-4 py-3">
-            <p className="flex items-center gap-1.5 text-[9.5px] font-semibold uppercase tracking-[0.14em] text-[#6B7280]">
+          {order.paypal_card && order.status === "pending" ? (
+            <div className="border border-ui-line bg-ui-panel">
+              <PaypalCardForm
+                order={order}
+                onPaid={async () => {
+                  setOrder({ ...order, status: "completed" });
+                  toast.success("Paiement confirmé : votre compte est crédité.");
+                  await onSaved();
+                }}
+              />
+            </div>
+          ) : (
+          <div className="border border-ui-line bg-ui-panel px-4 py-3">
+            <p className="flex items-center gap-1.5 text-[9.5px] font-semibold uppercase tracking-[0.14em] text-ui-subtle">
               <Wallet className="h-3 w-3" /> Déclarer mon paiement
             </p>
-            <p className="mt-1.5 text-[10.5px] leading-relaxed text-[#9CA3AF]">
+            <p className="mt-1.5 text-[10.5px] leading-relaxed text-ui-muted">
               {declarationCopy(order.provider).help}
             </p>
             <div className="mt-2.5">
@@ -253,10 +277,11 @@ export default function DepositStep({ state, onSaved, onNext }) {
               </GhostButton>
             </div>
           </div>
+          )}
         </div>
       )}
 
-      <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-[#1F2937] pt-4">
+      <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-ui-line pt-4">
         {state.funded || order ? (
           <GhostButton type="button" onClick={onNext} className="inline-flex items-center gap-2">
             Terminer <ArrowRight className="h-3.5 w-3.5" />
@@ -264,12 +289,12 @@ export default function DepositStep({ state, onSaved, onNext }) {
         ) : (
           <Link
             to="/tableau-bord"
-            className="inline-flex items-center gap-2 border border-[#1F2937] px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#9CA3AF] hover:text-[#F9FAFB]"
+            className="inline-flex items-center gap-2 border border-ui-line px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-ui-muted hover:text-ui-strong"
           >
             Passer cette étape <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         )}
-        <p className="text-[10px] text-[#6B7280]">
+        <p className="text-[10px] text-ui-subtle">
           Le dépôt est optionnel pour finaliser votre dossier, mais nécessaire pour passer des ordres. Vous pourrez
           déposer à tout moment depuis « Dépôts &amp; retraits ».
         </p>

@@ -3,7 +3,7 @@ import { PAYOUT_METHODS, TRON_ADDRESS, holderMatches, replaceOnPaste, stripInvis
 import { t } from "@/i18n/core";
 
 const input =
-  "w-full border bg-[#0B111C] px-3 py-2.5 text-[12.5px] text-[#F9FAFB] outline-none transition-colors placeholder:text-[#4B5563] focus:border-[#C8A96A]/60";
+  "w-full border bg-ui-inset px-3 py-2.5 text-[12.5px] text-ui-strong outline-none transition-colors placeholder:text-ui-faint focus:border-[#C8A96A]/60";
 
 // Fields of the chosen payout method: where the client receives the withdrawal.
 export default function PayoutDetailsForm({ method, values, onChange, kycName = "" }) {
@@ -12,9 +12,9 @@ export default function PayoutDetailsForm({ method, values, onChange, kycName = 
   const set = (key, value) => onChange({ ...values, [key]: value });
 
   return (
-    <div className="space-y-2.5 border border-[#1F2937] bg-[#0B111C]/60 p-3">
+    <div className="space-y-2.5 border border-ui-line bg-ui-inset/60 p-3">
       <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-[#C8A96A]">{t("Où recevoir vos fonds")}</p>
-      <p className="text-[10px] leading-relaxed text-[#9CA3AF]">{t(spec.help)}</p>
+      <p className="text-[10px] leading-relaxed text-ui-muted">{t(spec.help)}</p>
       {spec.fields.map((field) => {
         const value = values[field.key] ?? "";
         const compact = ["tron", "account", "swift"].includes(field.kind);
@@ -25,10 +25,10 @@ export default function PayoutDetailsForm({ method, values, onChange, kycName = 
             ? tronOk && !confirmBad
               ? "border-[#10B981]/60"
               : "border-[#EF4444]/60"
-            : "border-[#1F2937]";
+            : "border-ui-line";
         return (
           <label key={field.key} className="block">
-            <span className="mb-1 block text-[9.5px] font-semibold uppercase tracking-[0.14em] text-[#6B7280]">
+            <span className="mb-1 block text-[9.5px] font-semibold uppercase tracking-[0.14em] text-ui-subtle">
               {t(field.label)}
             </span>
             {field.kind === "select" ? (

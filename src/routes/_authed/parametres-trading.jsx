@@ -133,7 +133,7 @@ function TradingSettingsPage() {
               onChange={set("default_tp_pips")}
             />
           </div>
-          <p className="mt-2 text-[10px] leading-relaxed text-[#6B7280]">
+          <p className="mt-2 text-[10px] leading-relaxed text-ui-subtle">
             Exemple : avec un solde de 5 000 $ et 1 % de risque, la perte maximale par position est de 50 $.
           </p>
         </Panel>
@@ -160,11 +160,11 @@ function TradingSettingsPage() {
             {TOGGLES.map((toggle) => (
               <label
                 key={toggle.key}
-                className="flex cursor-pointer items-start justify-between gap-3 border-b border-[#1F2937]/60 pb-2 last:border-0 last:pb-0"
+                className="flex cursor-pointer items-start justify-between gap-3 border-b border-ui-line/60 pb-2 last:border-0 last:pb-0"
               >
                 <span>
-                  <span className="block text-[11.5px] font-semibold text-[#F9FAFB]">{toggle.label}</span>
-                  <span className="block text-[10px] text-[#6B7280]">{toggle.detail}</span>
+                  <span className="block text-[11.5px] font-semibold text-ui-strong">{toggle.label}</span>
+                  <span className="block text-[10px] text-ui-subtle">{toggle.detail}</span>
                 </span>
                 <input
                   type="checkbox"

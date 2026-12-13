@@ -128,7 +128,7 @@ function SecurityPage() {
 
         <Panel title="Bonnes pratiques" subtitle="Protégez l'accès à vos fonds">
           <div className="space-y-3">
-            <p className="text-[11.5px] leading-relaxed text-[#9CA3AF]">
+            <p className="text-[11.5px] leading-relaxed text-ui-muted">
               Changer de mot de passe ferme automatiquement toutes vos autres sessions. Si vous remarquez une session que
               vous ne reconnaissez pas, fermez-la et contactez le desk.
             </p>
@@ -147,14 +147,14 @@ function SecurityPage() {
       <div className="mt-3">
         <Panel title="Sessions actives" subtitle="Appareils connectés à votre compte" bodyClassName="">
           {sessions.map((session, index) => (
-            <div key={`${session.created_at}-${index}`} className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1F2937] px-4 py-3">
+            <div key={`${session.created_at}-${index}`} className="flex flex-wrap items-center justify-between gap-2 border-b border-ui-line px-4 py-3">
               <div className="flex items-center gap-2.5">
-                <span className="grid h-8 w-8 place-items-center border border-[#1F2937] bg-[#0B111C]">
+                <span className="grid h-8 w-8 place-items-center border border-ui-line bg-ui-inset">
                   <Laptop className="h-3.5 w-3.5 text-[#10B981]" />
                 </span>
                 <div>
-                  <p className="text-[11.5px] font-semibold text-[#F9FAFB]">{describeDevice(session.user_agent)}</p>
-                  <p className="text-[9.5px] text-[#6B7280]">
+                  <p className="text-[11.5px] font-semibold text-ui-strong">{describeDevice(session.user_agent)}</p>
+                  <p className="text-[9.5px] text-ui-subtle">
                     Ouverte le {formatDate(session.created_at)}
                     {session.ip ? ` · IP ${session.ip}` : ""}
                   </p>
@@ -164,7 +164,7 @@ function SecurityPage() {
             </div>
           ))}
           <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
-            <p className="text-[10.5px] text-[#9CA3AF]">
+            <p className="text-[10.5px] text-ui-muted">
               {others ? `${others} autre(s) session(s) ouverte(s).` : "Aucune autre session ouverte."}
             </p>
             <div className="flex gap-2">
@@ -187,9 +187,9 @@ function SecurityPage() {
           ["Jamais vos identifiants", "Le support ne demande jamais votre mot de passe."],
           ["Déconnexion systématique", "Sur un appareil partagé, fermez toujours votre session."],
         ].map(([title, detail]) => (
-          <div key={title} className="border border-[#1F2937] bg-[#111827] px-4 py-3">
-            <p className="text-[11px] font-semibold text-[#F9FAFB]">{title}</p>
-            <p className="mt-1 text-[10.5px] leading-relaxed text-[#9CA3AF]">{detail}</p>
+          <div key={title} className="border border-ui-line bg-ui-panel px-4 py-3">
+            <p className="text-[11px] font-semibold text-ui-strong">{title}</p>
+            <p className="mt-1 text-[10.5px] leading-relaxed text-ui-muted">{detail}</p>
           </div>
         ))}
       </div>

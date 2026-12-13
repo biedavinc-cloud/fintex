@@ -1,6 +1,7 @@
 import { pendingReached } from "@/lib/market";
 import { getStoredQuotes } from "@/lib/market-data.server";
 import { placeMarketOrder } from "@/lib/trading.server";
+import { accountForRecord } from "@/lib/clients.server";
 
 export async function executePendingOrder(db, user, orderId) {
   const order = await db.entities.PendingOrder.get(orderId);
@@ -27,7 +28,7 @@ export async function executePendingOrder(db, user, orderId) {
       lots: order.lots,
       stop_loss: order.stop_loss ?? undefined,
       take_profit: order.take_profit ?? undefined,
-    });
+    }, await accountForRecord(db.asServiceRole, order));
     await db.asServiceRole.entities.PendingOrder.update(order.id, { position_id: position.id });
     return { position };
   } catch (error) {

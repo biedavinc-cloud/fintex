@@ -36,10 +36,10 @@ function VaultsPage() {
 
   if (user?.staff_role !== "super_admin" || error) {
     return (
-      <div className="mx-auto mt-10 max-w-[460px] border border-[#1F2937] bg-[#111827] p-6 text-center">
+      <div className="mx-auto mt-10 max-w-[460px] border border-ui-line bg-ui-panel p-6 text-center">
         <ShieldAlert className="mx-auto h-6 w-6 text-[#C8A96A]" />
-        <h1 className="mt-3 font-display text-[18px] font-bold text-[#F9FAFB]">Accès réservé</h1>
-        <p className="mt-1.5 text-[11.5px] text-[#9CA3AF]">
+        <h1 className="mt-3 font-display text-[18px] font-bold text-ui-strong">Accès réservé</h1>
+        <p className="mt-1.5 text-[11.5px] text-ui-muted">
           {error || "Les coffres-forts PSP sont réservés aux super administrateurs."}
         </p>
       </div>
@@ -57,14 +57,14 @@ function VaultsPage() {
   return (
     <div>
       <p className="text-[9.5px] font-semibold uppercase tracking-[0.2em] text-[#C8A96A]">Super admin</p>
-      <h1 className="mt-1 font-display text-[22px] font-bold text-[#F9FAFB]">Coffres-forts PSP & flux de marché</h1>
-      <p className="mt-1 max-w-[700px] text-[11px] leading-relaxed text-[#9CA3AF]">
+      <h1 className="mt-1 font-display text-[22px] font-bold text-ui-strong">Coffres-forts PSP & flux de marché</h1>
+      <p className="mt-1 max-w-[700px] text-[11px] leading-relaxed text-ui-muted">
         Identifiants d'API des prestataires de paiement, chiffrés AES-256-GCM avant d'être stockés. Une fois enregistré,
         un secret n'est plus jamais affiché : seuls ses 4 derniers caractères restent visibles. Laissez un champ vide
         pour conserver la valeur actuelle. Chaque modification est journalisée.
       </p>
       {!state.ready && (
-        <p className="mt-3 border border-[#EF4444]/40 bg-[#EF4444]/10 px-3 py-2 text-[11px] text-[#FCA5A5]">
+        <p className="mt-3 border border-[#EF4444]/40 bg-[#EF4444]/10 px-3 py-2 text-[11px] text-[#B91C1C] dark:text-[#FCA5A5]">
           Le secret <code>VAULT_KEY</code> n'est pas défini sur le Worker : l'enregistrement est désactivé.
         </p>
       )}
@@ -109,26 +109,26 @@ function MarketFeedPanel() {
   };
 
   return (
-    <section className="mt-4 border border-[#1F2937] bg-[#111827] px-4 py-3">
+    <section className="mt-4 border border-ui-line bg-ui-panel px-4 py-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="flex items-center gap-1.5 text-[12.5px] font-semibold text-[#F9FAFB]">
+        <p className="flex items-center gap-1.5 text-[12.5px] font-semibold text-ui-strong">
           <Activity className="h-3.5 w-3.5 text-[#10B981]" /> Flux de marché CFD
         </p>
         <button
           type="button"
           onClick={refresh}
           disabled={busy}
-          className="inline-flex items-center gap-1.5 border border-[#1F2937] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.1em] text-[#9CA3AF] hover:text-[#F9FAFB] disabled:opacity-40"
+          className="inline-flex items-center gap-1.5 border border-ui-line px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.1em] text-ui-muted hover:text-ui-strong disabled:opacity-40"
         >
           <RefreshCw className={`h-3 w-3 ${busy ? "animate-spin" : ""}`} /> Rafraîchir
         </button>
       </div>
       {!feed ? (
-        <p className="mt-2 text-[11px] text-[#6B7280]">Chargement…</p>
+        <p className="mt-2 text-[11px] text-ui-subtle">Chargement…</p>
       ) : (
         <div className="mt-2 space-y-1.5">
           {!feed.multiAssetConfigured && (
-            <p className="border border-[#F59E0B]/40 bg-[#F59E0B]/10 px-3 py-2 text-[11px] text-[#FCD34D]">
+            <p className="border border-[#F59E0B]/40 bg-[#F59E0B]/10 px-3 py-2 text-[11px] text-[#B45309] dark:text-[#FCD34D]">
               Crypto, Forex majeur, USD/JPY et métaux sont en direct gratuitement. Les indices et l'énergie sont
               affichés en différé (~10 min) et ne sont pas négociables : renseignez le coffre « OANDA » (compte démo
               gratuit) ou un plan Twelve Data payant pour les passer en temps réel.
@@ -136,11 +136,11 @@ function MarketFeedPanel() {
           )}
           {feed.sources.map((source) => (
             <div key={source.source} className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-              <span className="flex items-center gap-1.5 text-[#D1D5DB]">
+              <span className="flex items-center gap-1.5 text-ui-body">
                 <span className={`h-1.5 w-1.5 rounded-full ${source.last_error ? "bg-[#EF4444]" : "bg-[#10B981]"}`} />
                 {SOURCE_LABEL[source.source] ?? source.source}
               </span>
-              <span className="text-[#6B7280]">
+              <span className="text-ui-subtle">
                 {source.instruments} instrument(s) · dernière cotation{" "}
                 {source.last_quote ? formatDate(source.last_quote) : "—"}
                 {source.last_error ? ` · erreur : ${source.last_error}` : ""}
@@ -148,20 +148,20 @@ function MarketFeedPanel() {
             </div>
           ))}
           {feed.multiAssetConfigured && !feed.oanda && (
-            <div className="space-y-1 text-[10px] text-[#6B7280]">
+            <div className="space-y-1 text-[10px] text-ui-subtle">
               <p>
                 Twelve Data : {feed.batch} symbole(s) toutes les {feed.refreshSeconds} s · chaque cotation est actualisée
                 au moins toutes les {Math.round(feed.cycleSeconds / 60) || 1} min.
                 {feed.plan?.category && ` Plan ${feed.plan.category} : ${feed.plan.minute ?? "∞"} crédits/min, ${feed.plan.daily ?? "∞"} crédits/jour.`}
               </p>
               {feed.refreshSeconds > feed.requestedSeconds && (
-                <p className="text-[#FCD34D]">
+                <p className="text-[#B45309] dark:text-[#FCD34D]">
                   Fréquence réduite automatiquement pour rester dans les limites du plan. Pour des cotations en continu
                   (et un usage commercial), passez au plan Grow ou supérieur.
                 </p>
               )}
               {feed.unavailable?.length > 0 && (
-                <p className="text-[#FCD34D]">Non inclus dans le plan actuel : {feed.unavailable.join(", ")}.</p>
+                <p className="text-[#B45309] dark:text-[#FCD34D]">Non inclus dans le plan actuel : {feed.unavailable.join(", ")}.</p>
               )}
             </div>
           )}
@@ -225,19 +225,19 @@ function VaultCard({ vault, entries, disabled, onChange }) {
   };
 
   return (
-    <section className="border border-[#1F2937] bg-[#111827] px-4 py-3">
+    <section className="border border-ui-line bg-ui-panel px-4 py-3">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="flex items-center gap-1.5 text-[12.5px] font-semibold text-[#F9FAFB]">
+          <p className="flex items-center gap-1.5 text-[12.5px] font-semibold text-ui-strong">
             <KeyRound className="h-3.5 w-3.5 text-[#C8A96A]" /> {vault.label}
           </p>
-          <a href={vault.docs} target="_blank" rel="noreferrer" className="mt-0.5 inline-flex items-center gap-1 text-[10px] text-[#6B7280] hover:text-[#9CA3AF]">
+          <a href={vault.docs} target="_blank" rel="noreferrer" className="mt-0.5 inline-flex items-center gap-1 text-[10px] text-ui-subtle hover:text-ui-muted">
             Documentation officielle <ExternalLink className="h-2.5 w-2.5" />
           </a>
         </div>
         <span
           className={`shrink-0 border px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-[0.12em] ${
-            configured ? "border-[#10B981]/40 text-[#10B981]" : "border-[#6B7280]/40 text-[#9CA3AF]"
+            configured ? "border-[#10B981]/40 text-[#10B981]" : "border-ui-subtle/40 text-ui-muted"
           }`}
         >
           {configured ? "Configuré" : "Incomplet"}
@@ -287,7 +287,7 @@ function VaultCard({ vault, entries, disabled, onChange }) {
                   title="Effacer"
                   onClick={() => clear(field)}
                   disabled={busy !== null}
-                  className="mb-5 border border-[#1F2937] p-1.5 text-[#6B7280] hover:text-[#EF4444]"
+                  className="mb-5 border border-ui-line p-1.5 text-ui-subtle hover:text-[#EF4444]"
                 >
                   {busy === `clear:${field.key}` ? <Loader2 className="h-3 w-3 animate-spin" /> : <Trash2 className="h-3 w-3" />}
                 </button>
@@ -297,7 +297,7 @@ function VaultCard({ vault, entries, disabled, onChange }) {
         })}
       </div>
 
-      <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-[#1F2937] pt-3">
+      <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-ui-line pt-3">
         <PrimaryButton onClick={save} disabled={disabled || busy !== null}>
           {busy === "save" ? "Chiffrement…" : (
             <span className="inline-flex items-center gap-1.5">
@@ -309,12 +309,12 @@ function VaultCard({ vault, entries, disabled, onChange }) {
           type="button"
           onClick={test}
           disabled={disabled || busy !== null || !configured}
-          className="border border-[#1F2937] px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-[#9CA3AF] hover:text-[#F9FAFB] disabled:opacity-40"
+          className="border border-ui-line px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-ui-muted hover:text-ui-strong disabled:opacity-40"
         >
           {busy === "test" ? "Test…" : "Tester la connexion"}
         </button>
         {last && (
-          <span className="text-[10px] text-[#6B7280]">
+          <span className="text-[10px] text-ui-subtle">
             Modifié le {formatDate(last.updated_at)} par {last.updated_by}
           </span>
         )}

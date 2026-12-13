@@ -170,16 +170,16 @@ function EducationPage() {
                 const key = `${module.level}-${index}`;
                 const complete = done.includes(key);
                 return (
-                  <AccordionItem key={key} value={key} className="border-[#1F2937] px-4 last:border-0">
+                  <AccordionItem key={key} value={key} className="border-ui-line px-4 last:border-0">
                     <AccordionTrigger className="py-3 text-left hover:no-underline">
                       <span className="flex flex-1 items-center gap-2">
                         {complete ? (
                           <CheckCircle2 className="h-4 w-4 shrink-0 text-[#10B981]" />
                         ) : (
-                          <Circle className="h-4 w-4 shrink-0 text-[#4B5563]" />
+                          <Circle className="h-4 w-4 shrink-0 text-ui-faint" />
                         )}
-                        <span className="text-[12px] font-semibold text-[#F9FAFB]">{lesson.title}</span>
-                        <span className="ml-auto flex items-center gap-1 pr-2 text-[9.5px] text-[#6B7280]">
+                        <span className="text-[12px] font-semibold text-ui-strong">{lesson.title}</span>
+                        <span className="ml-auto flex items-center gap-1 pr-2 text-[9.5px] text-ui-subtle">
                           <Clock className="h-3 w-3" /> {lesson.duration}
                         </span>
                       </span>
@@ -187,7 +187,7 @@ function EducationPage() {
                     <AccordionContent className="pb-3">
                       <ul className="space-y-1.5 pl-6">
                         {lesson.points.map((point) => (
-                          <li key={point.slice(0, 20)} className="list-disc text-[11.5px] leading-relaxed text-[#9CA3AF]">
+                          <li key={point.slice(0, 20)} className="list-disc text-[11.5px] leading-relaxed text-ui-muted">
                             {point}
                           </li>
                         ))}
@@ -198,7 +198,7 @@ function EducationPage() {
                         className={`mt-3 ml-6 border px-2.5 py-1 text-[9.5px] font-semibold uppercase tracking-[0.1em] ${
                           complete
                             ? "border-[#10B981]/50 text-[#10B981]"
-                            : "border-[#1F2937] text-[#9CA3AF] hover:text-[#F9FAFB]"
+                            : "border-ui-line text-ui-muted hover:text-ui-strong"
                         }`}
                       >
                         {complete ? "Terminé" : "Marquer comme terminé"}
@@ -216,9 +216,9 @@ function EducationPage() {
         <Panel title="Glossaire" subtitle="Le vocabulaire essentiel">
           <div className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
             {GLOSSARY.map((item) => (
-              <div key={item.term} className="border-b border-[#1F2937]/60 pb-1.5">
-                <p className="text-[11px] font-semibold text-[#F9FAFB]">{item.term}</p>
-                <p className="text-[10.5px] leading-relaxed text-[#9CA3AF]">{item.definition}</p>
+              <div key={item.term} className="border-b border-ui-line/60 pb-1.5">
+                <p className="text-[11px] font-semibold text-ui-strong">{item.term}</p>
+                <p className="text-[10.5px] leading-relaxed text-ui-muted">{item.definition}</p>
               </div>
             ))}
           </div>
@@ -228,7 +228,7 @@ function EducationPage() {
           <div className="space-y-3">
             <div className="flex items-start gap-2">
               <GraduationCap className="mt-0.5 h-4 w-4 text-[#10B981]" />
-              <p className="text-[11.5px] leading-relaxed text-[#9CA3AF]">
+              <p className="text-[11.5px] leading-relaxed text-ui-muted">
                 Ouvrez une position de 0,01 lot pour observer l'effet du spread et de la marge sans risque
                 significatif sur votre compte démo.
               </p>
@@ -242,12 +242,12 @@ function EducationPage() {
               </Link>
               <Link
                 to="/gestion-risques"
-                className="border border-[#1F2937] px-3 py-1.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[#9CA3AF] hover:text-[#F9FAFB]"
+                className="border border-ui-line px-3 py-1.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-ui-muted hover:text-ui-strong"
               >
                 Gérer mes risques
               </Link>
             </div>
-            <p className="text-[10px] leading-relaxed text-[#6B7280]">
+            <p className="text-[10px] leading-relaxed text-ui-subtle">
               Les CFD sont des produits à effet de levier : la majorité des comptes de particuliers perd de l'argent.
               N'investissez que des sommes que vous pouvez vous permettre de perdre.
             </p>

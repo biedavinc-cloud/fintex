@@ -84,7 +84,7 @@ function NotificationsPage() {
             className={`border px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.1em] ${
               filter === key
                 ? "border-[#10B981]/50 bg-[#10B981]/10 text-[#10B981]"
-                : "border-[#1F2937] text-[#9CA3AF] hover:text-[#F9FAFB]"
+                : "border-ui-line text-ui-muted hover:text-ui-strong"
             }`}
           >
             {label}
@@ -92,15 +92,15 @@ function NotificationsPage() {
         ))}
       </div>
 
-      <div className="mt-3 border border-[#1F2937] bg-[#111827]">
+      <div className="mt-3 border border-ui-line bg-ui-panel">
         {!items ? (
           <div className="grid place-items-center py-12">
             <Loader2 className="h-4 w-4 animate-spin text-[#10B981]" />
           </div>
         ) : rows.length === 0 ? (
           <div className="px-4 py-14 text-center">
-            <BellOff className="mx-auto h-5 w-5 text-[#4B5563]" />
-            <p className="mt-2 text-[11.5px] text-[#6B7280]">
+            <BellOff className="mx-auto h-5 w-5 text-ui-faint" />
+            <p className="mt-2 text-[11.5px] text-ui-subtle">
               {filter === "unread" ? "Aucune notification non lue." : "Aucune notification pour le moment."}
             </p>
           </div>
@@ -108,19 +108,19 @@ function NotificationsPage() {
           rows.map((item) => (
             <div
               key={item.id}
-              className={`border-b border-[#1F2937]/70 px-4 py-3 last:border-0 ${item.read ? "" : "bg-[#141E2E]"}`}
+              className={`border-b border-ui-line/70 px-4 py-3 last:border-0 ${item.read ? "" : "bg-[#141E2E]"}`}
             >
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <Badge tone={SEVERITY[item.severity] ?? "neutral"}>{CATEGORY_LABEL[item.category] ?? item.category}</Badge>
                     {!item.read && <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />}
-                    <p className={`text-[11.5px] font-semibold ${item.read ? "text-[#D1D5DB]" : "text-[#F9FAFB]"}`}>
+                    <p className={`text-[11.5px] font-semibold ${item.read ? "text-ui-body" : "text-ui-strong"}`}>
                       {item.title}
                     </p>
                   </div>
-                  <p className="mt-1 text-[11px] leading-relaxed text-[#9CA3AF]">{item.message}</p>
-                  <p className="mt-1 text-[9px] text-[#4B5563]">{formatDateTime(item.created_date)}</p>
+                  <p className="mt-1 text-[11px] leading-relaxed text-ui-muted">{item.message}</p>
+                  <p className="mt-1 text-[9px] text-ui-faint">{formatDateTime(item.created_date)}</p>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
                   {item.link && (
@@ -136,7 +136,7 @@ function NotificationsPage() {
                     <button
                       type="button"
                       onClick={() => markRead(item)}
-                      className="border border-[#1F2937] px-2 py-1 text-[9px] font-semibold uppercase tracking-[0.1em] text-[#9CA3AF] hover:text-[#F9FAFB]"
+                      className="border border-ui-line px-2 py-1 text-[9px] font-semibold uppercase tracking-[0.1em] text-ui-muted hover:text-ui-strong"
                     >
                       Lu
                     </button>

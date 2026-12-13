@@ -30,7 +30,7 @@ function OnboardingPage() {
 
   if (loading || !state || !step) {
     return (
-      <div className="grid min-h-screen place-items-center bg-[#090D16]">
+      <div className="grid min-h-screen place-items-center bg-ui-bg">
         <Loader2 className="h-5 w-5 animate-spin text-[#10B981]" />
       </div>
     );
@@ -62,10 +62,10 @@ function OnboardingPage() {
           <span className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-[#10B981]/15">
             <CheckCircle2 className="h-5 w-5 text-[#10B981]" />
           </span>
-          <h1 className="mt-4 font-display text-[28px] font-bold leading-tight text-[#F9FAFB]">
+          <h1 className="mt-4 font-display text-[28px] font-bold leading-tight text-ui-strong">
             {isDemo ? "Votre compte démo est actif" : "Votre compte est activé"}
           </h1>
-          <p className="mt-2 text-[12.5px] leading-relaxed text-[#9CA3AF]">
+          <p className="mt-2 text-[12.5px] leading-relaxed text-ui-muted">
             {isDemo
               ? "Entraînez-vous avec le solde démo sur les marchés réels. Votre premier dépôt bascule le compte en réel : le solde et les positions démo sont alors remis à zéro."
               : "Profil, vérification, financement et questionnaire d'adéquation sont complétés. Vous pouvez désormais négocier sur les marchés depuis le terminal Fintex."}
@@ -78,9 +78,9 @@ function OnboardingPage() {
               ["KYC", state.profile?.kyc_status === "approved" ? "Validé" : "En vérification"],
               [isDemo ? "Solde démo" : "Solde", `$${Number(state.account?.balance ?? 0).toLocaleString("en-US", { minimumFractionDigits: 2 })}`],
             ].map(([label, value]) => (
-              <div key={label} className="border border-[#1F2937] bg-[#111827] px-3.5 py-2.5">
-                <p className="text-[9px] uppercase tracking-[0.14em] text-[#6B7280]">{label}</p>
-                <p className="mt-0.5 text-[12px] font-semibold text-[#F9FAFB]">{value}</p>
+              <div key={label} className="border border-ui-line bg-ui-panel px-3.5 py-2.5">
+                <p className="text-[9px] uppercase tracking-[0.14em] text-ui-subtle">{label}</p>
+                <p className="mt-0.5 text-[12px] font-semibold text-ui-strong">{value}</p>
               </div>
             ))}
           </div>
@@ -96,14 +96,14 @@ function OnboardingPage() {
               <button
                 type="button"
                 onClick={() => setStep("deposit")}
-                className="border border-[#C8A96A]/50 px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#C8A96A] hover:text-[#F9FAFB]"
+                className="border border-[#C8A96A]/50 px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#C8A96A] hover:text-ui-strong"
               >
                 Passer en compte réel
               </button>
             ) : (
               <Link
                 to="/gestion-fonds"
-                className="border border-[#1F2937] px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#9CA3AF] hover:text-[#F9FAFB]"
+                className="border border-ui-line px-4 py-2.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-ui-muted hover:text-ui-strong"
               >
                 Gérer mes fonds
               </Link>

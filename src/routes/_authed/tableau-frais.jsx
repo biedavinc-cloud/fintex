@@ -50,7 +50,7 @@ function FeesPage() {
         title="Tableau des frais"
         subtitle="Spreads, commissions et coûts annexes par palier de compte et par classe d'actifs. Aucun frais caché."
         actions={
-          <Link to="/accounts" className="border border-[#1F2937] px-3 py-1.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[#9CA3AF] hover:text-[#F9FAFB]">
+          <Link to="/accounts" className="border border-ui-line px-3 py-1.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-ui-muted hover:text-ui-strong">
             Comparer les comptes
           </Link>
         }
@@ -58,27 +58,27 @@ function FeesPage() {
 
       <div className="grid gap-3 md:grid-cols-3">
         {TIERS.map((tier) => (
-          <div key={tier.key} className="border border-[#1F2937] bg-[#111827] px-4 py-3">
+          <div key={tier.key} className="border border-ui-line bg-ui-panel px-4 py-3">
             <div className="flex items-center justify-between">
-              <p className="font-display text-[14px] font-bold text-[#F9FAFB]">{tier.label}</p>
-              <span className="text-[9.5px] uppercase tracking-[0.12em] text-[#6B7280]">sans abonnement</span>
+              <p className="font-display text-[14px] font-bold text-ui-strong">{tier.label}</p>
+              <span className="text-[9.5px] uppercase tracking-[0.12em] text-ui-subtle">sans abonnement</span>
             </div>
             <div className="mt-2 grid grid-cols-2 gap-2">
               <div>
-                <p className="text-[9px] uppercase tracking-[0.12em] text-[#6B7280]">Commission</p>
-                <p className="tnum text-[12px] font-semibold text-[#F9FAFB]">{tier.commission}</p>
+                <p className="text-[9px] uppercase tracking-[0.12em] text-ui-subtle">Commission</p>
+                <p className="tnum text-[12px] font-semibold text-ui-strong">{tier.commission}</p>
               </div>
               <div>
-                <p className="text-[9px] uppercase tracking-[0.12em] text-[#6B7280]">Dépôt min.</p>
-                <p className="tnum text-[12px] font-semibold text-[#F9FAFB]">{tier.min}</p>
+                <p className="text-[9px] uppercase tracking-[0.12em] text-ui-subtle">Dépôt min.</p>
+                <p className="tnum text-[12px] font-semibold text-ui-strong">{tier.min}</p>
               </div>
               <div>
-                <p className="text-[9px] uppercase tracking-[0.12em] text-[#6B7280]">Levier max.</p>
-                <p className="tnum text-[12px] font-semibold text-[#F9FAFB]">{tier.leverage}</p>
+                <p className="text-[9px] uppercase tracking-[0.12em] text-ui-subtle">Levier max.</p>
+                <p className="tnum text-[12px] font-semibold text-ui-strong">{tier.leverage}</p>
               </div>
               <div>
-                <p className="text-[9px] uppercase tracking-[0.12em] text-[#6B7280]">Spread EUR/USD</p>
-                <p className="tnum text-[12px] font-semibold text-[#F9FAFB]">{spreadPips("EUR/USD", tier.key, prices["EUR/USD"])} pips</p>
+                <p className="text-[9px] uppercase tracking-[0.12em] text-ui-subtle">Spread EUR/USD</p>
+                <p className="tnum text-[12px] font-semibold text-ui-strong">{spreadPips("EUR/USD", tier.key, prices["EUR/USD"])} pips</p>
               </div>
             </div>
           </div>
@@ -95,7 +95,7 @@ function FeesPage() {
           }
           bodyClassName="p-0"
         >
-          <div className="flex flex-wrap gap-1 border-b border-[#1F2937] px-4 py-2.5">
+          <div className="flex flex-wrap gap-1 border-b border-ui-line px-4 py-2.5">
             {ASSET_CLASSES.map((name) => (
               <button
                 key={name}
@@ -104,7 +104,7 @@ function FeesPage() {
                 className={`border px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.1em] ${
                   assetClass === name
                     ? "border-[#10B981]/50 bg-[#10B981]/10 text-[#10B981]"
-                    : "border-[#1F2937] text-[#9CA3AF] hover:text-[#F9FAFB]"
+                    : "border-ui-line text-ui-muted hover:text-ui-strong"
                 }`}
               >
                 {name}
@@ -115,7 +115,7 @@ function FeesPage() {
           <div className="overflow-x-auto">
             <table className="w-full min-w-[680px] border-collapse text-left">
               <thead>
-                <tr className="text-[9px] uppercase tracking-[0.14em] text-[#6B7280]">
+                <tr className="text-[9px] uppercase tracking-[0.14em] text-ui-subtle">
                   <th className="px-4 py-2 font-semibold">Instrument</th>
                   <th className="px-4 py-2 font-semibold">Prime</th>
                   <th className="px-4 py-2 font-semibold">Pro</th>
@@ -127,17 +127,17 @@ function FeesPage() {
               </thead>
               <tbody>
                 {rows.map((instrument) => (
-                  <tr key={instrument.symbol} className="border-t border-[#1F2937]/70 text-[11.5px]">
+                  <tr key={instrument.symbol} className="border-t border-ui-line/70 text-[11.5px]">
                     <td className="px-4 py-2">
-                      <span className="font-semibold text-[#F9FAFB]">{instrument.symbol}</span>
-                      <span className="ml-2 text-[10px] text-[#6B7280]">{instrument.name}</span>
+                      <span className="font-semibold text-ui-strong">{instrument.symbol}</span>
+                      <span className="ml-2 text-[10px] text-ui-subtle">{instrument.name}</span>
                     </td>
-                    <td className="tnum px-4 py-2 text-[#D1D5DB]">{spreadPips(instrument.symbol, "prime", prices[instrument.symbol])}</td>
-                    <td className="tnum px-4 py-2 text-[#D1D5DB]">{spreadPips(instrument.symbol, "pro", prices[instrument.symbol])}</td>
+                    <td className="tnum px-4 py-2 text-ui-body">{spreadPips(instrument.symbol, "prime", prices[instrument.symbol])}</td>
+                    <td className="tnum px-4 py-2 text-ui-body">{spreadPips(instrument.symbol, "pro", prices[instrument.symbol])}</td>
                     <td className="tnum px-4 py-2 text-[#10B981]">{spreadPips(instrument.symbol, "elite", prices[instrument.symbol])}</td>
-                    <td className="tnum px-4 py-2 text-[#9CA3AF]">{(instrument.marginRate * 100).toLocaleString("en-US")} %</td>
-                    <td className="tnum px-4 py-2 text-[#9CA3AF]">{swapRate(instrument.symbol, "buy")} %/an</td>
-                    <td className="tnum px-4 py-2 text-[#9CA3AF]">{swapRate(instrument.symbol, "sell")} %/an</td>
+                    <td className="tnum px-4 py-2 text-ui-muted">{(instrument.marginRate * 100).toLocaleString("en-US")} %</td>
+                    <td className="tnum px-4 py-2 text-ui-muted">{swapRate(instrument.symbol, "buy")} %/an</td>
+                    <td className="tnum px-4 py-2 text-ui-muted">{swapRate(instrument.symbol, "sell")} %/an</td>
                   </tr>
                 ))}
               </tbody>
@@ -149,10 +149,10 @@ function FeesPage() {
       <div className="mt-3">
         <Panel title="Frais annexes" subtitle="Hors coût de marché" bodyClassName="">
           {OTHER_FEES.map(([label, value, detail]) => (
-            <div key={label} className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1F2937]/70 px-4 py-2.5 last:border-0">
+            <div key={label} className="flex flex-wrap items-center justify-between gap-2 border-b border-ui-line/70 px-4 py-2.5 last:border-0">
               <div>
-                <p className="text-[11.5px] font-semibold text-[#F9FAFB]">{label}</p>
-                <p className="text-[10px] text-[#6B7280]">{detail}</p>
+                <p className="text-[11.5px] font-semibold text-ui-strong">{label}</p>
+                <p className="text-[10px] text-ui-subtle">{detail}</p>
               </div>
               <span className="text-[11.5px] font-semibold text-[#10B981]">{value}</span>
             </div>
@@ -160,7 +160,7 @@ function FeesPage() {
         </Panel>
       </div>
 
-      <p className="mt-3 text-[10px] leading-relaxed text-[#4B5563]">
+      <p className="mt-3 text-[10px] leading-relaxed text-ui-faint">
         Les spreads affichés sont des moyennes observées sur des conditions de liquidité normales. Ils s'élargissent
         autour des annonces économiques majeures et à l'ouverture des sessions. Le coût de financement overnight dépend
         du différentiel de taux et de la taille de la position.

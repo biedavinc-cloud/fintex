@@ -93,7 +93,7 @@ function PositionDetailPage() {
         <PageHeader eyebrow="Trading" title="Détails de position" subtitle="Sélectionnez une position pour voir son détail complet." />
         <Panel title="Positions ouvertes" subtitle={`${open.length} position(s)`} bodyClassName="">
           {open.length === 0 ? (
-            <p className="px-4 py-8 text-center text-[11.5px] text-[#6B7280]">
+            <p className="px-4 py-8 text-center text-[11.5px] text-ui-subtle">
               Aucune position ouverte.{" "}
               <Link to="/terminal" className="text-[#10B981] underline">
                 Ouvrir le terminal
@@ -105,11 +105,11 @@ function PositionDetailPage() {
                 key={item.id}
                 to="/details-position"
                 search={{ id: item.id }}
-                className="flex items-center justify-between gap-3 border-b border-[#1F2937]/70 px-4 py-2.5 transition-colors last:border-0 hover:bg-[#151E2D]"
+                className="flex items-center justify-between gap-3 border-b border-ui-line/70 px-4 py-2.5 transition-colors last:border-0 hover:bg-ui-panel"
               >
                 <div>
-                  <p className="text-[11.5px] font-semibold text-[#F9FAFB]">{item.symbol}</p>
-                  <p className="text-[9.5px] text-[#6B7280]">
+                  <p className="text-[11.5px] font-semibold text-ui-strong">{item.symbol}</p>
+                  <p className="text-[9.5px] text-ui-subtle">
                     {item.side === "buy" ? "Achat" : "Vente"} · {item.lots} lot(s)
                   </p>
                 </div>
@@ -158,7 +158,7 @@ function PositionDetailPage() {
             <Link
               to="/terminal"
               search={{ symbol: position.symbol }}
-              className="border border-[#1F2937] px-3 py-1.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[#9CA3AF] transition-colors hover:text-[#F9FAFB]"
+              className="border border-ui-line px-3 py-1.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-ui-muted transition-colors hover:text-ui-strong"
             >
               Trader
             </Link>
@@ -171,9 +171,9 @@ function PositionDetailPage() {
           <ChartPanel instrument={instrument} price={price} height="clamp(320px, 52vh, 600px)" />
           <Panel title="Caractéristiques" bodyClassName="grid grid-cols-2 gap-x-4 gap-y-3 p-4 lg:grid-cols-2">
             {info.map((row) => (
-              <div key={row.label} className="flex items-center justify-between gap-2 border-b border-[#1F2937]/60 pb-1.5">
-                <span className="text-[10px] text-[#6B7280]">{row.label}</span>
-                <span className="tnum text-right text-[11px] font-medium text-[#F9FAFB]">{row.value}</span>
+              <div key={row.label} className="flex items-center justify-between gap-2 border-b border-ui-line/60 pb-1.5">
+                <span className="text-[10px] text-ui-subtle">{row.label}</span>
+                <span className="tnum text-right text-[11px] font-medium text-ui-strong">{row.value}</span>
               </div>
             ))}
           </Panel>
@@ -190,7 +190,7 @@ function PositionDetailPage() {
             >
               {pnl >= 0 ? "+" : "−"}${formatMoney(Math.abs(pnl))}
             </p>
-            <p className="mt-2 text-[10.5px] text-[#6B7280]">
+            <p className="mt-2 text-[10.5px] text-ui-subtle">
               {position.status === "closed" && position.close_reason
                 ? position.close_reason === "stop_loss"
                   ? "Clôturée par stop-loss"
@@ -246,8 +246,8 @@ function PositionDetailPage() {
                 },
               ].map((row) => (
                 <div key={row.label} className="flex items-center justify-between">
-                  <span className="text-[10.5px] text-[#6B7280]">{row.label}</span>
-                  <span className="tnum text-[11px] text-[#D1D5DB]">{row.value}</span>
+                  <span className="text-[10.5px] text-ui-subtle">{row.label}</span>
+                  <span className="tnum text-[11px] text-ui-body">{row.value}</span>
                 </div>
               ))}
               <GhostButton className="mt-1 w-full" onClick={saveRisk} disabled={busy}>

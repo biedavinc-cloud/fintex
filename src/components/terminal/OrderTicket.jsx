@@ -47,20 +47,20 @@ export default function OrderTicket({ instrument, price, side, onSideChange, onS
     });
 
   const inputClass =
-    "tnum w-full border border-[#1F2937] bg-[#0B111C] px-2 py-1.5 text-[12px] text-[#F9FAFB] placeholder:text-[#4B5563] focus:border-[#10B981]/60 focus:outline-none";
+    "tnum w-full border border-ui-line bg-ui-inset px-2 py-1.5 text-[12px] text-ui-strong placeholder:text-ui-faint focus:border-[#10B981]/60 focus:outline-none";
 
   return (
-    <div className="border border-[#1F2937] bg-[#111827]">
-      <div className="border-b border-[#1F2937] px-3 py-2.5">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#9CA3AF]">Ticket d'ordre</p>
+    <div className="border border-ui-line bg-ui-panel">
+      <div className="border-b border-ui-line px-3 py-2.5">
+        <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-ui-muted">Ticket d'ordre</p>
       </div>
 
-      <div className="grid grid-cols-2 gap-px bg-[#1F2937]">
+      <div className="grid grid-cols-2 gap-px bg-ui-line">
         <button
           type="button"
           onClick={() => onSideChange("buy")}
           className={`px-3 py-3 text-left transition-colors ${
-            side === "buy" ? "bg-[#10B981] text-[#06241A]" : "bg-[#0B111C] text-[#9CA3AF] hover:text-[#F9FAFB]"
+            side === "buy" ? "bg-[#10B981] text-[#06241A]" : "bg-ui-inset text-ui-muted hover:text-ui-strong"
           }`}
         >
           <span className="block text-[10px] font-bold uppercase tracking-[0.16em]">Achat</span>
@@ -70,7 +70,7 @@ export default function OrderTicket({ instrument, price, side, onSideChange, onS
           type="button"
           onClick={() => onSideChange("sell")}
           className={`px-3 py-3 text-right transition-colors ${
-            side === "sell" ? "bg-[#EF4444] text-[#2A0808]" : "bg-[#0B111C] text-[#9CA3AF] hover:text-[#F9FAFB]"
+            side === "sell" ? "bg-[#EF4444] text-[#2A0808]" : "bg-ui-inset text-ui-muted hover:text-ui-strong"
           }`}
         >
           <span className="block text-[10px] font-bold uppercase tracking-[0.16em]">Vente</span>
@@ -78,7 +78,7 @@ export default function OrderTicket({ instrument, price, side, onSideChange, onS
         </button>
       </div>
 
-      <div className="grid grid-cols-3 gap-px bg-[#1F2937]">
+      <div className="grid grid-cols-3 gap-px bg-ui-line">
         {TYPES.map((type) => (
           <button
             key={type.id}
@@ -86,8 +86,8 @@ export default function OrderTicket({ instrument, price, side, onSideChange, onS
             onClick={() => setOrderType(type.id)}
             className={`py-1.5 text-[10px] font-bold uppercase tracking-[0.12em] transition-colors ${
               orderType === type.id
-                ? "bg-[#182234] text-[#F9FAFB] shadow-[inset_0_-2px_0_#10B981]"
-                : "bg-[#0B111C] text-[#6B7280] hover:text-[#F9FAFB]"
+                ? "bg-ui-raised text-ui-strong shadow-[inset_0_-2px_0_#10B981]"
+                : "bg-ui-inset text-ui-subtle hover:text-ui-strong"
             }`}
           >
             {type.label}
@@ -98,14 +98,14 @@ export default function OrderTicket({ instrument, price, side, onSideChange, onS
       <div className="space-y-4 p-3">
         <div>
           <div className="flex items-center justify-between">
-            <p className="text-[9.5px] font-semibold uppercase tracking-[0.16em] text-[#6B7280]">Volume · lots</p>
-            <p className="text-[9.5px] text-[#6B7280]">Max 50</p>
+            <p className="text-[9.5px] font-semibold uppercase tracking-[0.16em] text-ui-subtle">Volume · lots</p>
+            <p className="text-[9.5px] text-ui-subtle">Max 50</p>
           </div>
-          <div className="mt-2 flex items-stretch border border-[#1F2937]">
+          <div className="mt-2 flex items-stretch border border-ui-line">
             <button
               type="button"
               onClick={() => setVolume(lots - 0.01)}
-              className="grid w-9 place-items-center text-[#9CA3AF] transition-colors hover:bg-[#182234] hover:text-[#F9FAFB]"
+              className="grid w-9 place-items-center text-ui-muted transition-colors hover:bg-ui-raised hover:text-ui-strong"
               aria-label="Diminuer le volume"
             >
               <Minus className="h-3.5 w-3.5" />
@@ -117,12 +117,12 @@ export default function OrderTicket({ instrument, price, side, onSideChange, onS
               max="50"
               value={lots}
               onChange={(event) => setVolume(Number(event.target.value) || 0.01)}
-              className="tnum w-full bg-transparent py-2 text-center text-[15px] font-semibold text-[#F9FAFB] focus:outline-none"
+              className="tnum w-full bg-transparent py-2 text-center text-[15px] font-semibold text-ui-strong focus:outline-none"
             />
             <button
               type="button"
               onClick={() => setVolume(lots + 0.01)}
-              className="grid w-9 place-items-center text-[#9CA3AF] transition-colors hover:bg-[#182234] hover:text-[#F9FAFB]"
+              className="grid w-9 place-items-center text-ui-muted transition-colors hover:bg-ui-raised hover:text-ui-strong"
               aria-label="Augmenter le volume"
             >
               <Plus className="h-3.5 w-3.5" />
@@ -137,7 +137,7 @@ export default function OrderTicket({ instrument, price, side, onSideChange, onS
                 className={`border py-1 text-[10.5px] font-semibold transition-colors ${
                   lots === value
                     ? "border-[#10B981]/60 bg-[#10B981]/10 text-[#10B981]"
-                    : "border-[#1F2937] text-[#9CA3AF] hover:text-[#F9FAFB]"
+                    : "border-ui-line text-ui-muted hover:text-ui-strong"
                 }`}
               >
                 {value}
@@ -147,8 +147,8 @@ export default function OrderTicket({ instrument, price, side, onSideChange, onS
         </div>
 
         {orderType !== "market" && (
-          <div className="space-y-1.5 border-t border-[#1F2937] pt-3">
-            <p className="text-[9.5px] font-semibold uppercase tracking-[0.16em] text-[#6B7280]">
+          <div className="space-y-1.5 border-t border-ui-line pt-3">
+            <p className="text-[9.5px] font-semibold uppercase tracking-[0.16em] text-ui-subtle">
               Prix de déclenchement
             </p>
             <input
@@ -159,7 +159,7 @@ export default function OrderTicket({ instrument, price, side, onSideChange, onS
               placeholder={formatPrice(price, instrument.digits)}
               className={inputClass}
             />
-            <p className="text-[9px] leading-relaxed text-[#6B7280]">
+            <p className="text-[9px] leading-relaxed text-ui-subtle">
               {orderType === "limit"
                 ? `Exécution si le prix ${side === "buy" ? "descend jusqu'à" : "monte jusqu'à"} ce niveau.`
                 : `Exécution si le prix ${side === "buy" ? "casse au-dessus de" : "casse sous"} ce niveau.`}
@@ -167,9 +167,9 @@ export default function OrderTicket({ instrument, price, side, onSideChange, onS
           </div>
         )}
 
-        <div className="grid grid-cols-2 gap-2 border-t border-[#1F2937] pt-3">
+        <div className="grid grid-cols-2 gap-2 border-t border-ui-line pt-3">
           <label className="block">
-            <span className="mb-1 block text-[9px] font-semibold uppercase tracking-[0.12em] text-[#6B7280]">Stop-loss</span>
+            <span className="mb-1 block text-[9px] font-semibold uppercase tracking-[0.12em] text-ui-subtle">Stop-loss</span>
             <input
               type="number"
               step="0.00001"
@@ -180,7 +180,7 @@ export default function OrderTicket({ instrument, price, side, onSideChange, onS
             />
           </label>
           <label className="block">
-            <span className="mb-1 block text-[9px] font-semibold uppercase tracking-[0.12em] text-[#6B7280]">Take-profit</span>
+            <span className="mb-1 block text-[9px] font-semibold uppercase tracking-[0.12em] text-ui-subtle">Take-profit</span>
             <input
               type="number"
               step="0.00001"
@@ -192,7 +192,7 @@ export default function OrderTicket({ instrument, price, side, onSideChange, onS
           </label>
         </div>
 
-        <div className="space-y-1.5 border-t border-[#1F2937] pt-3">
+        <div className="space-y-1.5 border-t border-ui-line pt-3">
           {[
             { label: "Spread", value: `${formatSpread(instrument.symbol, tier, execPrice)} · $${formatMoney(spreadCost)}` },
             ...(commission > 0 ? [{ label: "Commission (par côté)", value: `$${formatMoney(commission)}` }] : []),
@@ -205,8 +205,8 @@ export default function OrderTicket({ instrument, price, side, onSideChange, onS
             { label: "Levier", value: `1:${Math.round(1 / instrument.marginRate)}` },
           ].map((row) => (
             <div key={row.label} className="flex items-center justify-between">
-              <span className="text-[10.5px] text-[#6B7280]">{row.label}</span>
-              <span className="tnum text-[10.5px] font-medium text-[#D1D5DB]">{row.value}</span>
+              <span className="text-[10.5px] text-ui-subtle">{row.label}</span>
+              <span className="tnum text-[10.5px] font-medium text-ui-body">{row.value}</span>
             </div>
           ))}
         </div>
@@ -246,7 +246,7 @@ export default function OrderTicket({ instrument, price, side, onSideChange, onS
             Ce marché est fermé : passez un ordre limite ou stop, il sera exécuté à la réouverture.
           </p>
         )}
-        <p className="text-center text-[9.5px] leading-relaxed text-[#6B7280]">
+        <p className="text-center text-[9.5px] leading-relaxed text-ui-subtle">
           Les ordres en attente sont exécutés automatiquement dès que le prix atteint le niveau indiqué.
         </p>
       </div>

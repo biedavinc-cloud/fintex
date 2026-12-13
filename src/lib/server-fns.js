@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
-import { loadAccount } from "@/lib/clients.server";
+import { loadActiveAccount } from "@/lib/clients.server";
 import { placeMarketOrder, settlePosition } from "@/lib/trading.server";
 
 const asList = (result) => (Array.isArray(result) ? result : result?.items ?? []);
@@ -11,7 +11,7 @@ export const getTradingState = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     const db = context.getDb();
     const userId = context.user.id;
-    const account = await loadAccount(db, userId);
+    const account = await loadActiveAccount(db, userId);
     const [openRows, closedRows, pendingRows, transactionRows] = await Promise.all([
       db.entities.Position.filter({ created_by_id: userId, status: "open" }, { sort: "-created_date", limit: 100 }),
       db.entities.Position.filter({ created_by_id: userId, status: "closed" }, { sort: "-updated_date", limit: 200 }),

@@ -78,7 +78,7 @@ function AdminBlogPage() {
   if (user && user.role !== "admin") {
     return (
       <AdminShell>
-        <p className="py-16 text-center text-[12px] text-[#9CA3AF]">Accès réservé aux administrateurs.</p>
+        <p className="py-16 text-center text-[12px] text-ui-muted">Accès réservé aux administrateurs.</p>
       </AdminShell>
     );
   }
@@ -88,8 +88,8 @@ function AdminBlogPage() {
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
           <p className="text-[9.5px] font-semibold uppercase tracking-[0.2em] text-[#C8A96A]">Éditorial</p>
-          <h1 className="mt-1 font-display text-[22px] font-bold text-[#F9FAFB]">Blog & contenus</h1>
-          <p className="mt-1 max-w-[620px] text-[11px] leading-relaxed text-[#9CA3AF]">
+          <h1 className="mt-1 font-display text-[22px] font-bold text-ui-strong">Blog & contenus</h1>
+          <p className="mt-1 max-w-[620px] text-[11px] leading-relaxed text-ui-muted">
             Rédigez vos analyses et communiqués, publiez-les sur /blog en un clic, ou gardez-les en brouillon.
           </p>
         </div>
@@ -108,32 +108,32 @@ function AdminBlogPage() {
         </div>
       )}
 
-      <div className="mt-4 border border-[#1F2937] bg-[#111827]">
+      <div className="mt-4 border border-ui-line bg-ui-panel">
         {!posts ? (
           <div className="grid place-items-center py-12">
             <Loader2 className="h-4 w-4 animate-spin text-[#10B981]" />
           </div>
         ) : posts.length === 0 ? (
-          <p className="px-4 py-12 text-center text-[11.5px] text-[#6B7280]">
+          <p className="px-4 py-12 text-center text-[11.5px] text-ui-subtle">
             Aucun article. Créez le premier avec « Nouvel article ».
           </p>
         ) : (
           posts.map((post) => (
             <div
               key={post.id}
-              className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1F2937]/70 px-4 py-3 last:border-0"
+              className="flex flex-wrap items-center justify-between gap-2 border-b border-ui-line/70 px-4 py-3 last:border-0"
             >
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-1.5">
                   <Badge tone={post.status === "published" ? "up" : "neutral"}>
                     {post.status === "published" ? "Publié" : "Brouillon"}
                   </Badge>
-                  <span className="text-[9px] font-semibold uppercase tracking-[0.1em] text-[#6B7280]">
+                  <span className="text-[9px] font-semibold uppercase tracking-[0.1em] text-ui-subtle">
                     {post.category}
                   </span>
-                  <p className="text-[11.5px] font-semibold text-[#F9FAFB]">{post.title}</p>
+                  <p className="text-[11.5px] font-semibold text-ui-strong">{post.title}</p>
                 </div>
-                <p className="mt-0.5 truncate text-[9.5px] text-[#6B7280]">
+                <p className="mt-0.5 truncate text-[9.5px] text-ui-subtle">
                   /blog/{post.slug} · {post.author} ·{" "}
                   {post.published_at ? formatDateTime(post.published_at) : formatDateTime(post.created_date)}
                 </p>
@@ -149,7 +149,7 @@ function AdminBlogPage() {
                 <button
                   type="button"
                   onClick={() => remove(post)}
-                  className="border border-[#1F2937] px-2 py-1 text-[9px] font-semibold uppercase text-[#9CA3AF] hover:text-[#EF4444]"
+                  className="border border-ui-line px-2 py-1 text-[9px] font-semibold uppercase text-ui-muted hover:text-[#EF4444]"
                 >
                   <Trash2 className="h-3 w-3" />
                 </button>

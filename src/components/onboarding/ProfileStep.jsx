@@ -54,10 +54,10 @@ export default function ProfileStep({ state, onSaved }) {
   return (
     <form onSubmit={submit}>
       <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#10B981]">Étape 1 · Profil</p>
-      <h1 className="mt-2 font-display text-[26px] font-bold leading-tight text-[#F9FAFB]">
+      <h1 className="mt-2 font-display text-[26px] font-bold leading-tight text-ui-strong">
         Vos informations personnelles
       </h1>
-      <p className="mt-2 max-w-[560px] text-[12px] leading-relaxed text-[#9CA3AF]">
+      <p className="mt-2 max-w-[560px] text-[12px] leading-relaxed text-ui-muted">
         Ces informations constituent votre dossier d'ouverture de compte. Elles doivent correspondre à votre pièce
         d'identité et à votre justificatif de résidence.
       </p>
@@ -103,7 +103,7 @@ export default function ProfileStep({ state, onSaved }) {
           {busy ? "Enregistrement…" : "Continuer vers la vérification"}
           {!busy && <ArrowRight className="h-3.5 w-3.5" />}
         </PrimaryButton>
-        <p className="text-[10px] text-[#6B7280]">Vos données ne sont jamais partagées avec des tiers non réglementés.</p>
+        <p className="text-[10px] text-ui-subtle">Vos données ne sont jamais partagées avec des tiers non réglementés.</p>
       </div>
     </form>
   );

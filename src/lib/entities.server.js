@@ -18,6 +18,14 @@ export const ENTITY_RULES = {
   // Bots and protections are written by the server only (lib/bots-fns.js, lib/automation.server.js).
   // Desk-only notes on a client file.
   ClientNote: { read: "admin", create: "admin", update: "admin", delete: "admin" },
+  // CRM connectors and the work they share with the platform (tasks, approvals): back-office only.
+  CrmConnection: { read: "admin", create: "admin", update: "admin", delete: "admin" },
+  CrmTask: { read: "admin", create: "admin", update: "admin", delete: "admin" },
+  CrmApproval: { read: "admin", create: "admin", update: "admin", delete: "admin" },
+  EmailCampaign: { read: "admin", create: "admin", update: "admin", delete: "admin" },
+  AiAnalysis: { read: "admin", create: "admin", update: "admin", delete: "admin" },
+  // Messages between agents and a trader (created_by_id = the trader, who can read them).
+  ClientMessage: { owner: "created_by_id", read: "owner", create: "admin", update: "admin", delete: "admin" },
   Bot: { owner: "created_by_id", read: "owner", create: "admin", update: "admin", delete: "admin" },
   Protection: { owner: "created_by_id", read: "owner", create: "admin", update: "admin", delete: "admin" },
   BlogPost: { owner: "created_by_id", read: "all", create: "admin", update: "admin", delete: "admin" },
@@ -33,6 +41,17 @@ export const ENTITY_RULES = {
   TradingAccount: { ...OWNED, update: "admin", delete: "admin" },
   Transaction: OWNED,
 };
+
+// Records that belong to one trading account (real or demo). A client only reads those of the account they
+// are trading on; records without account_id predate demo accounts and belong to the real account.
+const ACCOUNT_SCOPED = new Set(["Position", "PendingOrder", "Transaction", "Bot", "Protection"]);
+
+function accountClause(user, kind, params) {
+  const owner = params.push(user.id);
+  const type = params.push(kind);
+  const accountId = `(select a.id from records a where a.entity = 'TradingAccount' and a.created_by_id = $${owner} and a.data->>'account_type' = $${type} order by a.created_date limit 1)`;
+  return kind === "demo" ? `data->>'account_id' = ${accountId}` : `(data->>'account_id' is null or data->>'account_id' = ${accountId})`;
+}
 
 const META_COLUMNS = new Set(["id", "created_by_id", "created_by", "created_date", "updated_date"]);
 const FIELD_NAME = /^[a-z][a-z0-9_]{0,63}$/;
@@ -100,8 +119,10 @@ function ownerClause(rule, user, params) {
   return `data->>'${rule.owner}' = $${params.push(user.id)}`;
 }
 
-export function createStore({ user = null, service = false } = {}) {
+export function createStore({ user = null, service = false, accountKind = null } = {}) {
   const isAdmin = service || user?.role === "admin";
+  const scopeAccount = (entity, params) =>
+    !service && !isAdmin && user && accountKind && ACCOUNT_SCOPED.has(entity) ? accountClause(user, accountKind, params) : null;
 
   // Access check for an operation: returns an extra SQL clause, or throws.
   function access(entity, op, params) {
@@ -122,6 +143,8 @@ export function createStore({ user = null, service = false } = {}) {
       const clauses = whereFor(entity, conditions, params);
       const extra = access(entity, "read", params);
       if (extra) clauses.push(extra);
+      const scoped = scopeAccount(entity, params);
+      if (scoped) clauses.push(scoped);
       const sqlText = `select * from records where ${clauses.join(" and ")} order by ${orderBy(options.sort)} limit ${clampLimit(options.limit)} offset ${Math.max(0, Number(options.skip) || 0)}`;
       return (await query(sqlText, params)).map(toRecord);
     }
@@ -144,6 +167,17 @@ export function createStore({ user = null, service = false } = {}) {
         "insert into records (entity, created_by_id, created_by, data) values ($1, $2, $3, $4::jsonb) returning *",
         [entity, ownerId, ownerEmail, JSON.stringify(cleanData(data))]
       );
+      // A trader writing to support reaches their CRM agent too.
+      if (entity === "SupportTicket" && !service && user?.role === "user") {
+        await import("@/lib/crm.server")
+          .then(({ dispatchCrmEvent }) =>
+            dispatchCrmEvent(null, "message.received", {
+              client_id: user.id,
+              message: { id: row.id, channel: "support", subject: data.subject ?? "", body: String(data.message ?? data.description ?? "").slice(0, 2000), category: data.category ?? null },
+            })
+          )
+          .catch(() => null);
+      }
       return toRecord(row);
     }
 

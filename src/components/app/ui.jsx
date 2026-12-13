@@ -1,11 +1,11 @@
-const BASE = "w-full border border-[#1F2937] bg-[#0B111C] px-3 py-2 text-[12px] text-[#F9FAFB] placeholder:text-[#6B7280] focus:border-[#10B981]/60 focus:outline-none";
+const BASE = "w-full border border-ui-line bg-ui-inset px-3 py-2 text-[12px] text-ui-strong placeholder:text-ui-subtle focus:border-[#10B981]/60 focus:outline-none";
 
 export function TextField({ label, hint, className = "", ...props }) {
   return (
     <label className="block">
-      {label && <span className="mb-1 block text-[10px] font-semibold uppercase tracking-[0.14em] text-[#6B7280]">{label}</span>}
+      {label && <span className="mb-1 block text-[10px] font-semibold uppercase tracking-[0.14em] text-ui-subtle">{label}</span>}
       <input {...props} className={`${BASE} ${className}`} />
-      {hint && <span className="mt-1 block text-[10px] text-[#6B7280]">{hint}</span>}
+      {hint && <span className="mt-1 block text-[10px] text-ui-subtle">{hint}</span>}
     </label>
   );
 }
@@ -13,11 +13,11 @@ export function TextField({ label, hint, className = "", ...props }) {
 export function SelectField({ label, hint, className = "", children, ...props }) {
   return (
     <label className="block">
-      {label && <span className="mb-1 block text-[10px] font-semibold uppercase tracking-[0.14em] text-[#6B7280]">{label}</span>}
+      {label && <span className="mb-1 block text-[10px] font-semibold uppercase tracking-[0.14em] text-ui-subtle">{label}</span>}
       <select {...props} className={`${BASE} ${className}`}>
         {children}
       </select>
-      {hint && <span className="mt-1 block text-[10px] text-[#6B7280]">{hint}</span>}
+      {hint && <span className="mt-1 block text-[10px] text-ui-subtle">{hint}</span>}
     </label>
   );
 }
@@ -25,9 +25,9 @@ export function SelectField({ label, hint, className = "", children, ...props })
 export function TextAreaField({ label, hint, className = "", ...props }) {
   return (
     <label className="block">
-      {label && <span className="mb-1 block text-[10px] font-semibold uppercase tracking-[0.14em] text-[#6B7280]">{label}</span>}
+      {label && <span className="mb-1 block text-[10px] font-semibold uppercase tracking-[0.14em] text-ui-subtle">{label}</span>}
       <textarea {...props} className={`${BASE} min-h-[96px] resize-y ${className}`} />
-      {hint && <span className="mt-1 block text-[10px] text-[#6B7280]">{hint}</span>}
+      {hint && <span className="mt-1 block text-[10px] text-ui-subtle">{hint}</span>}
     </label>
   );
 }
@@ -47,7 +47,7 @@ export function GhostButton({ className = "", children, ...props }) {
   return (
     <button
       {...props}
-      className={`border border-[#1F2937] px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#9CA3AF] transition-colors hover:border-[#10B981]/40 hover:text-[#F9FAFB] disabled:cursor-not-allowed disabled:opacity-40 ${className}`}
+      className={`border border-ui-line px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-ui-muted transition-colors hover:border-[#10B981]/40 hover:text-ui-strong disabled:cursor-not-allowed disabled:opacity-40 ${className}`}
     >
       {children}
     </button>
@@ -68,7 +68,7 @@ export function DangerButton({ className = "", children, ...props }) {
 const TONES = {
   up: "bg-[#10B981]/15 text-[#10B981]",
   down: "bg-[#EF4444]/15 text-[#EF4444]",
-  neutral: "bg-[#1F2937] text-[#9CA3AF]",
+  neutral: "bg-ui-line text-ui-muted",
   warn: "bg-[#F59E0B]/15 text-[#F59E0B]",
   info: "bg-[#3B82F6]/15 text-[#60A5FA]",
 };

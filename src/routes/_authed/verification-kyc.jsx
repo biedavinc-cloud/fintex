@@ -17,7 +17,7 @@ export const Route = createFileRoute("/_authed/verification-kyc")({
   component: KycPage,
 });
 
-const DOC_TYPES = ["Passeport", "Emirates ID", "Justificatif de domicile", "Autre"];
+const DOC_TYPES = ["Carte d'identité nationale", "Passeport", "Permis de conduire", "Titre de séjour", "Justificatif de domicile", "Autre"];
 
 const STAGES = [
   { key: "submitted", label: "Dossier soumis", detail: "Documents reçus" },
@@ -114,12 +114,12 @@ function KycPage() {
                 <div
                   key={stage.key}
                   className={`border px-3 py-2.5 ${
-                    done ? "border-[#10B981]/40 bg-[#10B981]/5" : "border-[#1F2937] bg-[#0B111C]"
+                    done ? "border-[#10B981]/40 bg-[#10B981]/5" : "border-ui-line bg-ui-inset"
                   }`}
                 >
-                  <Icon className={`h-4 w-4 ${done ? "text-[#10B981]" : "text-[#4B5563]"}`} />
-                  <p className="mt-1.5 text-[11px] font-semibold text-[#F9FAFB]">{stage.label}</p>
-                  <p className="text-[9.5px] text-[#6B7280]">{stage.detail}</p>
+                  <Icon className={`h-4 w-4 ${done ? "text-[#10B981]" : "text-ui-faint"}`} />
+                  <p className="mt-1.5 text-[11px] font-semibold text-ui-strong">{stage.label}</p>
+                  <p className="text-[9.5px] text-ui-subtle">{stage.detail}</p>
                 </div>
               );
             })}
@@ -130,30 +130,30 @@ function KycPage() {
               <p className="flex items-center gap-1.5 text-[11px] font-semibold text-[#EF4444]">
                 <XCircle className="h-3.5 w-3.5" /> Document refusé
               </p>
-              <p className="mt-0.5 text-[10.5px] text-[#D1D5DB]">
+              <p className="mt-0.5 text-[10.5px] text-ui-body">
                 {profile?.kyc_note || "Merci de transmettre une pièce lisible, non expirée et en couleur."}
               </p>
             </div>
           )}
 
-          <div className="border-t border-[#1F2937]">
-            <p className="px-4 pt-3 text-[9.5px] font-semibold uppercase tracking-[0.14em] text-[#6B7280]">
+          <div className="border-t border-ui-line">
+            <p className="px-4 pt-3 text-[9.5px] font-semibold uppercase tracking-[0.14em] text-ui-subtle">
               Documents transmis
             </p>
             {loading ? (
-              <p className="px-4 py-5 text-center text-[11px] text-[#6B7280]">Chargement…</p>
+              <p className="px-4 py-5 text-center text-[11px] text-ui-subtle">Chargement…</p>
             ) : docs.length === 0 ? (
-              <p className="px-4 py-6 text-center text-[11px] text-[#6B7280]">Aucun document pour le moment.</p>
+              <p className="px-4 py-6 text-center text-[11px] text-ui-subtle">Aucun document pour le moment.</p>
             ) : (
               docs.map((doc) => {
                 const status = STATUS[doc.status] ?? STATUS.pending;
                 return (
-                  <div key={doc.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1F2937]/70 px-4 py-2.5 last:border-0">
+                  <div key={doc.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-ui-line/70 px-4 py-2.5 last:border-0">
                     <div className="flex min-w-0 items-center gap-2">
-                      <FileCheck2 className="h-3.5 w-3.5 shrink-0 text-[#6B7280]" />
+                      <FileCheck2 className="h-3.5 w-3.5 shrink-0 text-ui-subtle" />
                       <div className="min-w-0">
-                        <p className="truncate text-[11.5px] text-[#F9FAFB]">{doc.doc_type}</p>
-                        <p className="truncate text-[9.5px] text-[#6B7280]">
+                        <p className="truncate text-[11.5px] text-ui-strong">{doc.doc_type}</p>
+                        <p className="truncate text-[9.5px] text-ui-subtle">
                           {doc.file_name} · {formatDateTime(doc.uploaded_at ?? doc.created_date)}
                         </p>
                       </div>
@@ -165,7 +165,7 @@ function KycPage() {
                         <button
                           type="button"
                           onClick={() => removeDoc(doc)}
-                          className="border border-[#1F2937] px-2 py-1 text-[9px] font-semibold uppercase text-[#9CA3AF] hover:text-[#EF4444]"
+                          className="border border-ui-line px-2 py-1 text-[9px] font-semibold uppercase text-ui-muted hover:text-[#EF4444]"
                         >
                           Suppr.
                         </button>
@@ -192,10 +192,10 @@ function KycPage() {
                 onChange={(event) => setIdNumber(event.target.value)}
                 placeholder="Optionnel"
               />
-              <label className="flex cursor-pointer flex-col items-center justify-center gap-1 border border-dashed border-[#374151] bg-[#0B111C] px-3 py-5 text-center hover:border-[#10B981]/50">
+              <label className="flex cursor-pointer flex-col items-center justify-center gap-1 border border-dashed border-ui-line2 bg-ui-inset px-3 py-5 text-center hover:border-[#10B981]/50">
                 <Upload className="h-4 w-4 text-[#10B981]" />
-                <span className="text-[11px] font-semibold text-[#F9FAFB]">{file ? file.name : "Photo ou PDF"}</span>
-                <span className="text-[9px] text-[#6B7280]">JPG, PNG ou PDF · 10 Mo max</span>
+                <span className="text-[11px] font-semibold text-ui-strong">{file ? file.name : "Photo ou PDF"}</span>
+                <span className="text-[9px] text-ui-subtle">JPG, PNG ou PDF · 10 Mo max</span>
                 <input
                   ref={inputRef}
                   type="file"
@@ -212,13 +212,13 @@ function KycPage() {
           </Panel>
 
           <Panel title="Pièces acceptées" subtitle="Pour une validation rapide">
-            <ul className="space-y-1.5 text-[10.5px] leading-relaxed text-[#9CA3AF]">
-              <li>• Passeport ou Emirates ID en cours de validité</li>
+            <ul className="space-y-1.5 text-[10.5px] leading-relaxed text-ui-muted">
+              <li>• Pièce d'identité officielle en cours de validité : carte nationale d'identité, passeport, permis de conduire ou titre de séjour</li>
               <li>• Photo nette, en couleur, quatre coins visibles</li>
               <li>• Justificatif de domicile de moins de 3 mois si demandé</li>
               <li>• Le nom doit correspondre au titulaire du compte</li>
             </ul>
-            <p className="mt-2 text-[10px] text-[#6B7280]">
+            <p className="mt-2 text-[10px] text-ui-subtle">
               Besoin d'aide ?{" "}
               <Link to="/contact-support" className="text-[#10B981] hover:underline">Contacter le desk</Link>
             </p>

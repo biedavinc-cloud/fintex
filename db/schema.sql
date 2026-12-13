@@ -117,7 +117,9 @@ create table if not exists market_candles (
 
 -- Un seul profil et un seul compte de trading par client (évite les doublons en cas de requêtes simultanées).
 create unique index if not exists records_one_profile_uidx on records (created_by_id) where entity = 'ClientProfile';
-create unique index if not exists records_one_account_uidx on records (created_by_id) where entity = 'TradingAccount';
+-- Un compte réel et au plus un compte démo par client.
+create unique index if not exists records_one_account_per_type_uidx on records (created_by_id, (coalesce(data->>'account_type', 'real'))) where entity = 'TradingAccount';
+drop index if exists records_one_account_uidx;
 
 -- Garde-fou base de données : au moins deux super administrateurs actifs doivent toujours rester.
 -- Toute rétrogradation, désactivation ou suppression qui ferait passer leur nombre sous 2 est refusée,
@@ -155,3 +157,42 @@ create table if not exists vault_import (
   created_at  timestamptz not null default now(),
   primary key (provider, field)
 );
+
+
+-- Connecteurs CRM : file d'envoi des événements (signés, rejoués avec délai croissant) et journal des appels
+-- entrants de l'API CRM. Chaque ligne est une trace d'audit.
+create table if not exists crm_outbox (
+  id              bigserial primary key,
+  connection_id   text not null,
+  event           text not null,
+  event_id        text not null,
+  payload         jsonb not null,
+  status          text not null default 'pending',
+  attempts        int not null default 0,
+  next_attempt_at timestamptz not null default now(),
+  last_status     text,
+  last_error      text,
+  created_at      timestamptz not null default now(),
+  delivered_at    timestamptz
+);
+create unique index if not exists crm_outbox_event_uidx on crm_outbox (connection_id, event_id);
+create index if not exists crm_outbox_due_idx on crm_outbox (status, next_attempt_at);
+create index if not exists crm_outbox_conn_idx on crm_outbox (connection_id, created_at desc);
+
+create table if not exists crm_api_log (
+  id              bigserial primary key,
+  connection_id   text,
+  agent           text,
+  method          text not null,
+  path            text not null,
+  status          int not null,
+  action          text,
+  target          text,
+  ip              text,
+  error           text,
+  idempotency_key text,
+  response        jsonb,
+  created_at      timestamptz not null default now()
+);
+create index if not exists crm_api_log_conn_idx on crm_api_log (connection_id, created_at desc);
+create unique index if not exists crm_api_log_idem_uidx on crm_api_log (connection_id, idempotency_key) where idempotency_key is not null;

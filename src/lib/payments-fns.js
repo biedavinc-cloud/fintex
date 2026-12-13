@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
 import { getDepositState, getProfile, loadAccount, round2 } from "@/lib/clients.server";
 import { normalizeAutomation } from "@/lib/automation";
+import { bonusPercent } from "@/lib/bonus";
 import { dispatchCrmEvent, getPlatformSettings } from "@/lib/crm.server";
 import {
   MIN_DEPOSIT, effectiveMinDeposit,
@@ -26,7 +27,7 @@ import { getRequest } from "@tanstack/react-start/server";
 import { appUrl } from "@/lib/email.server";
 import { autoConfirmUsdt, confirmPayunitOrder, confirmPaypalOrder } from "@/lib/deposits.server";
 import { payunitInitialize, usdToXafRate } from "@/lib/payunit.server";
-import { paypalCreateOrder } from "@/lib/paypal.server";
+import { paypalCreateCardOrder, paypalPublicConfig } from "@/lib/paypal.server";
 
 const asList = (result) => (Array.isArray(result) ? result : result?.items ?? []);
 const PROVIDER = z.enum(["paypal_checkout", "izichange_usdt", "usdt_trc20", "payunit", "paypal", "bank_transfer"]);
@@ -45,7 +46,8 @@ export const getFundsSettings = createServerFn({ method: "GET" })
       min_deposit: effectiveMinDeposit(settings),
       min_withdrawal: Number(settings?.min_withdrawal ?? MIN_WITHDRAWAL),
       welcome_bonus_enabled: Boolean(settings?.welcome_bonus_enabled),
-      welcome_bonus_percent: Number(settings?.welcome_bonus_percent ?? 0),
+      welcome_bonus_percent: bonusPercent(settings, "payunit"),
+      welcome_bonus_crypto_percent: bonusPercent(settings, "usdt_trc20"),
       bonus_type: settings?.bonus_type ?? "percent",
       bonus_fixed: Number(settings?.bonus_fixed ?? 0),
       bonus_rule: settings?.bonus_rule ?? "first_deposit",
@@ -128,6 +130,7 @@ export const createDepositOrder = createServerFn({ method: "POST" })
       note: "Dépôt en attente de validation par le desk",
     });
     await dispatchCrmEvent(db, "deposit.requested", {
+      client_id: context.user.id,
       client: { email: context.user.email, name: profile.full_name },
       payment: { reference, amount: data.amount, provider: data.provider },
     });
@@ -173,19 +176,12 @@ async function startPayunitCheckout(db, order) {
 async function startPaypalCheckout(db, order) {
   const service = db.asServiceRole;
   try {
-    const request = getRequest();
-    const back = appUrl(request, `/gestion-fonds?paypal=${encodeURIComponent(order.id)}`);
-    const { id, url } = await paypalCreateOrder({
-      reference: order.reference,
-      orderId: order.id,
-      amount: order.amount,
-      returnUrl: back,
-      cancelUrl: `${back}&cancel=1`,
-    });
+    // Card only, in our page: no redirection to PayPal (PaypalCardForm renders the secure card fields).
+    const { id } = await paypalCreateCardOrder({ reference: order.reference, orderId: order.id, amount: order.amount });
     const updated = await service.entities.PaymentOrder.update(order.id, {
       paypal_order_id: id,
-      checkout_url: url,
-      instructions: `Montant à régler : ${order.amount} USD sur la page sécurisée PayPal (compte PayPal ou carte bancaire). Votre compte est crédité automatiquement dès la confirmation du paiement.`,
+      paypal_card: true,
+      instructions: `Montant à régler : ${order.amount} USD par carte bancaire (Visa, Mastercard, American Express) dans le formulaire sécurisé ci-dessous, opéré par PayPal. Votre compte est crédité automatiquement dès la confirmation du paiement.`,
     });
     return clientOrderView(updated);
   } catch (error) {
@@ -195,6 +191,11 @@ async function startPaypalCheckout(db, order) {
     throw error;
   }
 }
+
+// Loads the PayPal card form (public client id and environment).
+export const getPaypalCardConfig = createServerFn({ method: "GET" })
+  .middleware([requireUser])
+  .handler(async () => paypalPublicConfig());
 
 // Called by the client when the PSP sends them back: re-reads the payment from PayUnit or captures it on PayPal.
 export const checkMyPayunitOrder = createServerFn({ method: "POST" })
@@ -296,6 +297,7 @@ export const createWithdrawalOrder = createServerFn({ method: "POST" })
       note: "Retrait en cours de traitement",
     });
     await dispatchCrmEvent(db, "withdrawal.requested", {
+      client_id: context.user.id,
       client: { email: context.user.email, name: profile.full_name },
       payment: { reference, amount: data.amount, provider: data.provider },
     });

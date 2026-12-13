@@ -10,7 +10,9 @@ const loadServer = () => Promise.all([import("@/lib/auth.server"), import("@/lib
 async function buildContext(request) {
   const [{ getSessionUser }, { createStore }] = await loadServer();
   const user = await getSessionUser(request);
-  const store = createStore({ user });
+  // The trading account the client has switched to (real by default): scopes positions, orders and history.
+  const kind = /(?:^|;\s*)fx_account=(real|demo)/.exec(request.headers.get("cookie") ?? "")?.[1] ?? "real";
+  const store = createStore({ user, accountKind: kind });
   return { getDb: () => store, sessionUser: user };
 }
 

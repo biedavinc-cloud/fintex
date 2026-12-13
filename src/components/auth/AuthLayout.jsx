@@ -7,9 +7,11 @@ import { FintexMark } from "@/components/brand/FintexLogo";
 // `icon` is still accepted by callers but no longer rendered: the brand mark heads every auth screen.
 export function AuthLayout({ title, subtitle, footer, children }) {
   return (
-    <div className="auth-shell dark relative flex min-h-screen items-center justify-center overflow-hidden bg-[#060D18] px-4 py-10 text-foreground">
+    <div className="auth-shell dark relative flex min-h-screen items-center justify-center overflow-hidden bg-ui-bg px-4 py-10 text-foreground">
       <AuthBackdrop />
-      <LanguageSwitch className="absolute right-4 top-4 z-10" />
+      <div className="absolute right-4 top-4 z-10 flex items-center gap-2">
+        <LanguageSwitch tone="app" />
+      </div>
 
       <div className="relative w-full max-w-[420px]">
         <div className="mb-6 text-center">

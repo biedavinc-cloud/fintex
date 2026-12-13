@@ -110,9 +110,9 @@ function ProfilePage() {
                 ["Ouvert le", account?.created_date ? formatDate(account.created_date) : "—"],
                 ["Statut", profile?.account_status === "active" ? "Actif" : profile?.account_status ?? "Actif"],
               ].map(([label, value]) => (
-                <div key={label} className="flex items-center justify-between border-b border-[#1F2937]/60 pb-1.5 last:border-0 last:pb-0">
-                  <span className="text-[10.5px] text-[#6B7280]">{label}</span>
-                  <span className="text-[11.5px] font-medium text-[#F9FAFB]">{value}</span>
+                <div key={label} className="flex items-center justify-between border-b border-ui-line/60 pb-1.5 last:border-0 last:pb-0">
+                  <span className="text-[10.5px] text-ui-subtle">{label}</span>
+                  <span className="text-[11.5px] font-medium text-ui-strong">{value}</span>
                 </div>
               ))}
             </div>
@@ -123,10 +123,10 @@ function ProfilePage() {
               <Link
                 key={link.to}
                 to={link.to}
-                className="block border-b border-[#1F2937]/70 px-4 py-2.5 last:border-0 hover:bg-[#151E2D]"
+                className="block border-b border-ui-line/70 px-4 py-2.5 last:border-0 hover:bg-ui-panel"
               >
-                <p className="text-[11.5px] font-semibold text-[#F9FAFB]">{link.label}</p>
-                <p className="text-[10px] text-[#6B7280]">{link.hint}</p>
+                <p className="text-[11.5px] font-semibold text-ui-strong">{link.label}</p>
+                <p className="text-[10px] text-ui-subtle">{link.hint}</p>
               </Link>
             ))}
           </Panel>

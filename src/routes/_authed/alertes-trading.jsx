@@ -171,7 +171,7 @@ function AlertsPage() {
                 className={`border py-2 text-[10.5px] font-bold uppercase tracking-[0.1em] ${
                   direction === "above"
                     ? "border-[#10B981]/60 bg-[#10B981]/10 text-[#10B981]"
-                    : "border-[#1F2937] text-[#9CA3AF]"
+                    : "border-ui-line text-ui-muted"
                 }`}
               >
                 Au-dessus
@@ -182,7 +182,7 @@ function AlertsPage() {
                 className={`border py-2 text-[10.5px] font-bold uppercase tracking-[0.1em] ${
                   direction === "below"
                     ? "border-[#EF4444]/60 bg-[#EF4444]/10 text-[#EF4444]"
-                    : "border-[#1F2937] text-[#9CA3AF]"
+                    : "border-ui-line text-ui-muted"
                 }`}
               >
                 En dessous
@@ -210,25 +210,25 @@ function AlertsPage() {
 
         <Panel title="Alertes actives" subtitle={`${active.length} surveillance(s)`} bodyClassName="">
           {loading ? (
-            <p className="px-4 py-8 text-center text-[11px] text-[#6B7280]">Chargement…</p>
+            <p className="px-4 py-8 text-center text-[11px] text-ui-subtle">Chargement…</p>
           ) : active.length === 0 ? (
-            <p className="px-4 py-8 text-center text-[11.5px] text-[#6B7280]">Aucune alerte active.</p>
+            <p className="px-4 py-8 text-center text-[11.5px] text-ui-subtle">Aucune alerte active.</p>
           ) : (
             active.map((alert) => {
               const inst = getInstrument(alert.symbol);
               const price = prices[alert.symbol] ?? inst?.price ?? 0;
               const distance = price ? ((alert.target_price - price) / price) * 100 : 0;
               return (
-                <div key={alert.id} className="border-b border-[#1F2937]/70 px-4 py-2.5 last:border-0">
+                <div key={alert.id} className="border-b border-ui-line/70 px-4 py-2.5 last:border-0">
                   <div className="flex items-center justify-between gap-2">
                     <div>
-                      <p className="text-[11.5px] font-semibold text-[#F9FAFB]">
+                      <p className="text-[11.5px] font-semibold text-ui-strong">
                         {alert.symbol}{" "}
                         <span className={alert.direction === "above" ? "text-[#10B981]" : "text-[#EF4444]"}>
                           {alert.direction === "above" ? "≥" : "≤"} {formatPrice(alert.target_price, inst?.digits ?? 2)}
                         </span>
                       </p>
-                      <p className="text-[9.5px] text-[#6B7280]">
+                      <p className="text-[9.5px] text-ui-subtle">
                         Actuel {formatPrice(price, inst?.digits ?? 2)} · écart {distance.toFixed(2)}%
                         {alert.note ? ` · ${alert.note}` : ""}
                       </p>
@@ -240,7 +240,7 @@ function AlertsPage() {
                       <button
                         type="button"
                         onClick={() => deleteAlert(alert)}
-                        className="border border-[#1F2937] px-2 py-1 text-[9px] font-semibold uppercase text-[#9CA3AF] hover:text-[#EF4444]"
+                        className="border border-ui-line px-2 py-1 text-[9px] font-semibold uppercase text-ui-muted hover:text-[#EF4444]"
                       >
                         Suppr.
                       </button>
@@ -256,15 +256,15 @@ function AlertsPage() {
       <div className="mt-3">
         <Panel title="Historique des notifications" subtitle={`${history.length} notification(s)`} bodyClassName="">
           {history.length === 0 ? (
-            <p className="px-4 py-8 text-center text-[11.5px] text-[#6B7280]">Aucune notification pour l'instant.</p>
+            <p className="px-4 py-8 text-center text-[11.5px] text-ui-subtle">Aucune notification pour l'instant.</p>
           ) : (
             history.map((alert) => (
-              <div key={alert.id} className="flex items-center justify-between gap-3 border-b border-[#1F2937]/70 px-4 py-2.5 last:border-0">
+              <div key={alert.id} className="flex items-center justify-between gap-3 border-b border-ui-line/70 px-4 py-2.5 last:border-0">
                 <div>
-                  <p className="text-[11.5px] font-semibold text-[#F9FAFB]">
+                  <p className="text-[11.5px] font-semibold text-ui-strong">
                     {alert.symbol} {alert.direction === "above" ? "≥" : "≤"} {alert.target_price}
                   </p>
-                  <p className="text-[9.5px] text-[#6B7280]">
+                  <p className="text-[9.5px] text-ui-subtle">
                     {alert.status === "triggered"
                       ? `Déclenchée à ${formatPrice(alert.triggered_price ?? 0, getInstrument(alert.symbol)?.digits ?? 2)} · ${formatDateTime(alert.triggered_at)}`
                       : "Alerte annulée"}

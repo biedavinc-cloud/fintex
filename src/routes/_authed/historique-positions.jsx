@@ -111,7 +111,7 @@ function OrdersPage() {
         actions={
           <Link
             to="/analyse-performance"
-            className="border border-[#1F2937] px-3 py-1.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[#9CA3AF] hover:text-[#F9FAFB]"
+            className="border border-ui-line px-3 py-1.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-ui-muted hover:text-ui-strong"
           >
             Performance
           </Link>
@@ -145,7 +145,7 @@ function OrdersPage() {
                 className={`border px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-[0.1em] ${
                   tab === item.id
                     ? "border-[#10B981]/50 bg-[#10B981]/10 text-[#10B981]"
-                    : "border-[#1F2937] text-[#9CA3AF] hover:text-[#F9FAFB]"
+                    : "border-ui-line text-ui-muted hover:text-ui-strong"
                 }`}
               >
                 {item.label} ({count})
@@ -170,7 +170,7 @@ function OrdersPage() {
                 className={`border px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-[0.1em] ${
                   result === key
                     ? "border-[#10B981]/50 bg-[#10B981]/10 text-[#10B981]"
-                    : "border-[#1F2937] text-[#9CA3AF] hover:text-[#F9FAFB]"
+                    : "border-ui-line text-ui-muted hover:text-ui-strong"
                 }`}
               >
                 {label}
@@ -191,13 +191,13 @@ function OrdersPage() {
               <Loader2 className="h-4 w-4 animate-spin text-[#10B981]" />
             </div>
           ) : rows.length === 0 ? (
-            <p className="px-4 py-10 text-center text-[11.5px] text-[#6B7280]">Aucune ligne pour ce filtre.</p>
+            <p className="px-4 py-10 text-center text-[11.5px] text-ui-subtle">Aucune ligne pour ce filtre.</p>
           ) : (
             <div className="overflow-x-auto">
               {tab === "pending" ? (
                 <table className="w-full min-w-[780px] border-collapse text-left">
                   <thead>
-                    <tr className="border-b border-[#1F2937] text-[9px] uppercase tracking-[0.14em] text-[#6B7280]">
+                    <tr className="border-b border-ui-line text-[9px] uppercase tracking-[0.14em] text-ui-subtle">
                       <th className="px-4 py-2 font-semibold">Instrument</th>
                       <th className="px-4 py-2 font-semibold">Type</th>
                       <th className="px-4 py-2 font-semibold">Sens</th>
@@ -213,10 +213,10 @@ function OrdersPage() {
                       const digits = getInstrument(order.symbol)?.digits ?? 2;
                       const current = prices[order.symbol] ?? order.trigger_price;
                       return (
-                        <tr key={order.id} className="border-b border-[#1F2937]/60 text-[11.5px] text-[#D1D5DB] last:border-0">
+                        <tr key={order.id} className="border-b border-ui-line/60 text-[11.5px] text-ui-body last:border-0">
                           <td className="px-4 py-2.5">
-                            <span className="font-semibold text-[#F9FAFB]">{order.symbol}</span>
-                            <span className="ml-2 text-[10px] text-[#6B7280]">{order.name}</span>
+                            <span className="font-semibold text-ui-strong">{order.symbol}</span>
+                            <span className="ml-2 text-[10px] text-ui-subtle">{order.name}</span>
                           </td>
                           <td className="px-4 py-2.5">
                             <span className="text-[10px] font-bold uppercase tracking-[0.1em] text-[#60A5FA]">
@@ -230,8 +230,8 @@ function OrdersPage() {
                           </td>
                           <td className="tnum px-4 py-2.5">{order.lots}</td>
                           <td className="tnum px-4 py-2.5">{formatPrice(order.trigger_price, digits)}</td>
-                          <td className="tnum px-4 py-2.5 text-[#9CA3AF]">{formatPrice(current, digits)}</td>
-                          <td className="px-4 py-2.5 text-[10.5px] text-[#9CA3AF]">{formatDateTime(order.created_date)}</td>
+                          <td className="tnum px-4 py-2.5 text-ui-muted">{formatPrice(current, digits)}</td>
+                          <td className="px-4 py-2.5 text-[10.5px] text-ui-muted">{formatDateTime(order.created_date)}</td>
                           <td className="px-4 py-2.5 text-right">
                             <GhostButton className="px-2 py-1 text-[9px]" disabled={busyId === order.id} onClick={() => cancel(order)}>
                               Annuler
@@ -245,7 +245,7 @@ function OrdersPage() {
               ) : (
                 <table className="w-full min-w-[820px] border-collapse text-left">
                   <thead>
-                    <tr className="border-b border-[#1F2937] text-[9px] uppercase tracking-[0.14em] text-[#6B7280]">
+                    <tr className="border-b border-ui-line text-[9px] uppercase tracking-[0.14em] text-ui-subtle">
                       <th className="px-4 py-2 font-semibold">Instrument</th>
                       <th className="px-4 py-2 font-semibold">Sens</th>
                       <th className="px-4 py-2 font-semibold">Lots</th>
@@ -264,10 +264,10 @@ function OrdersPage() {
                       const pnl = tab === "closed" ? position.pnl ?? 0 : positionPnl(position, current);
                       const positive = pnl >= 0;
                       return (
-                        <tr key={position.id} className="border-b border-[#1F2937]/60 text-[11.5px] text-[#D1D5DB] last:border-0">
+                        <tr key={position.id} className="border-b border-ui-line/60 text-[11.5px] text-ui-body last:border-0">
                           <td className="px-4 py-2.5">
-                            <span className="font-semibold text-[#F9FAFB]">{position.symbol}</span>
-                            <span className="ml-2 text-[10px] text-[#6B7280]">{position.name}</span>
+                            <span className="font-semibold text-ui-strong">{position.symbol}</span>
+                            <span className="ml-2 text-[10px] text-ui-subtle">{position.name}</span>
                           </td>
                           <td className="px-4 py-2.5">
                             <Badge tone={position.side === "buy" ? "up" : "down"}>
@@ -279,11 +279,11 @@ function OrdersPage() {
                           <td className="tnum px-4 py-2.5">
                             {formatPrice(tab === "closed" ? position.close_price ?? 0 : current, digits)}
                           </td>
-                          <td className="tnum px-4 py-2.5 text-[10.5px] text-[#9CA3AF]">
+                          <td className="tnum px-4 py-2.5 text-[10.5px] text-ui-muted">
                             {position.stop_loss ? formatPrice(position.stop_loss, digits) : "—"} /{" "}
                             {position.take_profit ? formatPrice(position.take_profit, digits) : "—"}
                           </td>
-                          <td className="px-4 py-2.5 text-[10.5px] text-[#9CA3AF]">
+                          <td className="px-4 py-2.5 text-[10.5px] text-ui-muted">
                             {tab === "closed"
                               ? REASONS[position.close_reason] ?? "Manuel"
                               : formatDateTime(position.opened_at ?? position.created_date)}

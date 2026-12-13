@@ -5,7 +5,7 @@ import { getInstrument, positionPnl, requiredMargin } from "@/lib/instruments";
 import { exitFromQuote, fillFromQuote } from "@/lib/market";
 import { commissionPerLot } from "@/lib/pricing";
 import { getLiveQuote, getStoredQuotes } from "@/lib/market-data.server";
-import { getProfile, isFunded, loadAccount, round2 } from "@/lib/clients.server";
+import { accountForRecord, getProfile, isDemo, isFunded, loadActiveAccount, round2 } from "@/lib/clients.server";
 import { dispatchCrmEvent } from "@/lib/crm.server";
 import { notifyUser } from "@/lib/notify.server";
 import { registerTradedVolume } from "@/lib/wagering.server";
@@ -19,6 +19,7 @@ export async function chargeCost(service, accountId, userId, amount, type, posit
   const account = await service.entities.TradingAccount.increment(accountId, "balance", -value);
   await service.entities.Transaction.create({
     created_by_id: userId,
+    account_id: accountId,
     type,
     amount: -value,
     currency: "USD",
@@ -30,28 +31,38 @@ export async function chargeCost(service, accountId, userId, amount, type, posit
   return account;
 }
 
-export async function placeMarketOrder(db, user, data) {
+// `account` is the trading account to use (pending order, bot); by default the account the client is on.
+export async function placeMarketOrder(db, user, data, account = null) {
   const instrument = getInstrument(data.symbol);
   if (!instrument) throw new Error("Instrument inconnu");
 
+  account ??= await loadActiveAccount(db, user.id);
+  const demo = isDemo(account);
   const profile = await getProfile(db, user.id);
-  if (!profile || !profile.questionnaire_completed) {
+  // Demo accounts are open to every registered client: the suitability questionnaire is for real money.
+  if (!demo && (!profile || !profile.questionnaire_completed)) {
     throw new Error("Complétez le questionnaire d'adéquation avant votre premier ordre.");
   }
-  if (profile.account_status && profile.account_status !== "active") {
+  if (profile?.account_status && profile.account_status !== "active") {
     throw new Error("Votre compte est restreint. Contactez le support.");
   }
-  if (!(await isFunded(db, user.id))) {
-    throw new Error("Déposez des fonds pour commencer à trader : votre dépôt doit être crédité avant votre premier ordre.");
+  if (!(await isFunded(db, user.id, account))) {
+    throw new Error(
+      demo
+        ? "Votre solde démo est épuisé : réinitialisez-le depuis le sélecteur de compte."
+        : "Déposez des fonds pour commencer à trader : votre dépôt doit être crédité avant votre premier ordre."
+    );
   }
 
-  const account = await loadAccount(db, user.id);
   // Live market quote; refused when the market is closed or the feed is stale.
   const quote = await getLiveQuote(instrument.symbol);
   const price = fillFromQuote(instrument.symbol, data.side, quote, account.tier);
 
   // Margin check against free margin: balance + floating P&L − margin already used by open positions.
-  const open = asList(await db.entities.Position.filter({ created_by_id: user.id, status: "open" }, { limit: 200 }));
+  const service = db.asServiceRole ?? db;
+  const open = asList(await service.entities.Position.filter({ created_by_id: user.id, status: "open" }, { limit: 200 })).filter(
+    (position) => (position.account_id ?? null) === account.id || (!position.account_id && !demo)
+  );
   const stored = await getStoredQuotes([...new Set(open.map((position) => position.symbol))]);
   const floating = open.reduce(
     (sum, position) => sum + positionPnl(position, exitFromQuote(position, stored[position.symbol], account.tier) ?? position.entry_price),
@@ -72,6 +83,8 @@ export async function placeMarketOrder(db, user, data) {
 
   const position = await db.entities.Position.create({
     created_by_id: user.id,
+    account_id: account.id,
+    account_type: demo ? "demo" : "real",
     symbol: instrument.symbol,
     name: instrument.name,
     side: data.side,
@@ -89,9 +102,10 @@ export async function placeMarketOrder(db, user, data) {
   });
   if (commission > 0) await chargeCost(db.asServiceRole ?? db, account.id, user.id, commission, "commission", position, "Commission d'ouverture");
 
-  if (!profile.first_trade_at) {
+  if (!demo && profile && !profile.first_trade_at) {
     await db.entities.ClientProfile.update(profile.id, { first_trade_at: new Date().toISOString() });
     await dispatchCrmEvent(db, "trade.first", {
+      client_id: user.id,
       client: { email: user.email, name: profile.full_name, country: profile.country },
       trade: { symbol: instrument.symbol, side: data.side, lots: data.lots, price },
     });
@@ -107,6 +121,10 @@ export async function placeMarketOrder(db, user, data) {
     });
   }
 
+  await dispatchCrmEvent(db, "trade.opened", {
+    client_id: user.id,
+    trade: { id: position.id, account_id: account.id, account_type: demo ? "demo" : "real", symbol: instrument.symbol, side: data.side, lots: data.lots, price, stop_loss: data.stop_loss ?? null, take_profit: data.take_profit ?? null, source: data.extra?.source ?? "client" },
+  });
   return position;
 }
 
@@ -116,7 +134,7 @@ export async function placeMarketOrder(db, user, data) {
 // `price` overrides the market quote (desk close at a negotiated level).
 export async function settlePosition(service, position, { reason = "manual", notify = null, price: override = null } = {}) {
   if (position.status !== "open") throw new Error("Cette position est déjà clôturée.");
-  const account = await loadAccount(service, position.created_by_id);
+  const account = await accountForRecord(service, position);
   // A client or the risk engine closes at the live quote (refused while the market is closed);
   // the desk may close at a negotiated price.
   const price = override ?? exitFromQuote(position, await getLiveQuote(position.symbol), account.tier);
@@ -129,7 +147,7 @@ export async function settlePosition(service, position, { reason = "manual", not
   );
 
   let updatedAccount = await service.entities.TradingAccount.increment(account.id, "balance", pnl);
-  await registerTradedVolume(service, position.created_by_id, position.lots);
+  if (!isDemo(account)) await registerTradedVolume(service, position.created_by_id, position.lots);
   const closingCommission = round2(Number(position.commission ?? 0) / 2);
   if (closingCommission > 0) {
     updatedAccount =
@@ -139,6 +157,7 @@ export async function settlePosition(service, position, { reason = "manual", not
 
   await service.entities.Transaction.create({
     created_by_id: position.created_by_id,
+    account_id: account.id,
     type: "trade",
     amount: pnl,
     currency: "USD",
@@ -166,6 +185,7 @@ export async function settlePosition(service, position, { reason = "manual", not
     updatedAccount = await service.entities.TradingAccount.increment(account.id, "balance", deficit);
     await service.entities.Transaction.create({
       created_by_id: position.created_by_id,
+      account_id: account.id,
       type: "adjustment",
       amount: deficit,
       currency: "USD",
@@ -182,5 +202,10 @@ export async function settlePosition(service, position, { reason = "manual", not
   }
 
   if (notify) await notifyUser(service, position.created_by_id, notify({ pnl, price }));
+  await dispatchCrmEvent(service, reason === "stop_out" ? "position.stop_out" : "trade.closed", {
+    client_id: position.created_by_id,
+    trade: { id: position.id, account_id: account.id, account_type: account.account_type ?? "real", symbol: position.symbol, side: position.side, lots: position.lots, open_price: position.open_price, close_price: price, pnl, reason },
+    account: { id: account.id, balance: Number(updatedAccount.balance) },
+  });
   return { pnl, price, balance: updatedAccount.balance, position: closed };
 }

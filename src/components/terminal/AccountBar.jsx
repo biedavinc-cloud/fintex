@@ -15,17 +15,17 @@ export default function AccountBar({ equity, balance, freeMargin, marginLevel, f
   ];
 
   return (
-    <div className="grid grid-cols-2 divide-[#1F2937] border border-[#1F2937] bg-[#111827] sm:grid-cols-3 lg:grid-cols-5 lg:divide-x">
+    <div className="grid grid-cols-2 divide-ui-line border border-ui-line bg-ui-panel sm:grid-cols-3 lg:grid-cols-5 lg:divide-x">
       {cells.map((cell) => (
         <div key={cell.label} className="px-4 py-3">
-          <p className="text-[9.5px] font-semibold uppercase tracking-[0.16em] text-[#6B7280]">{cell.label}</p>
+          <p className="text-[9.5px] font-semibold uppercase tracking-[0.16em] text-ui-subtle">{cell.label}</p>
           <p
             className={`tnum mt-1 text-[17px] font-semibold leading-none ${
               cell.tone === "up"
                 ? "text-[#10B981] [text-shadow:0_0_18px_rgba(16,185,129,0.45)]"
                 : cell.tone === "down"
                   ? "text-[#EF4444] [text-shadow:0_0_18px_rgba(239,68,68,0.45)]"
-                  : "text-[#F9FAFB]"
+                  : "text-ui-strong"
             } ${loading ? "opacity-40" : ""}`}
           >
             {cell.value}

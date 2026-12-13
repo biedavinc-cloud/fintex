@@ -155,3 +155,20 @@ export async function testProvider(providerId, settings = {}) {
   // validated on the first real transaction.
   return { ok: true, message: "Identifiants enregistrés et chiffrés. Ce PSP n'offre pas de test sans transaction." };
 }
+
+// Free-form secrets (CRM connectors, AI keys…): encrypted like PSP credentials, under a provider namespace.
+// Read them back with getPspCredentials(provider).
+export async function storeSecret(provider, field, value, actorEmail) {
+  const key = requireEnv("VAULT_KEY");
+  const text = String(value ?? "").trim();
+  if (!text) return clearVaultField(provider, field);
+  if (text.length > 4000) throw new Error("Valeur trop longue");
+  const { ciphertext, iv } = await encryptSecret(key, text, `${provider}:${field}`);
+  await query(
+    `insert into vault_secrets (provider, field, ciphertext, iv, hint, updated_by, updated_at)
+     values ($1, $2, $3, $4, $5, $6, now())
+     on conflict (provider, field) do update set ciphertext = excluded.ciphertext, iv = excluded.iv,
+       hint = excluded.hint, updated_by = excluded.updated_by, updated_at = now()`,
+    [provider, field, ciphertext, iv, mask(text), actorEmail]
+  );
+}

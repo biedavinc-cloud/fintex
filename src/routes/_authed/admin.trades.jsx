@@ -76,22 +76,22 @@ function TradesControlPage() {
   const cards =
     scope === "closed"
       ? [
-          ["Trades clôturés", filtered.length, "text-[#F9FAFB]"],
-          ["Clients", totals.clients.size, "text-[#F9FAFB]"],
+          ["Trades clôturés", filtered.length, "text-ui-strong"],
+          ["Clients", totals.clients.size, "text-ui-strong"],
           ["Résultat réalisé", signed(totals.pnl), totals.pnl >= 0 ? "text-[#10B981]" : "text-[#EF4444]"],
-          ["Taux de réussite", `${filtered.length ? Math.round((totals.wins / filtered.length) * 100) : 0}%`, "text-[#F9FAFB]"],
+          ["Taux de réussite", `${filtered.length ? Math.round((totals.wins / filtered.length) * 100) : 0}%`, "text-ui-strong"],
         ]
       : scope === "pending"
         ? [
-            ["Ordres en attente", filtered.length, "text-[#F9FAFB]"],
-            ["Clients", totals.clients.size, "text-[#F9FAFB]"],
-            ["Lots cumulés", totals.lots.toFixed(2), "text-[#F9FAFB]"],
-            ["Valeur au déclenchement", `$${formatMoney(totals.notional, 0)}`, "text-[#F9FAFB]"],
+            ["Ordres en attente", filtered.length, "text-ui-strong"],
+            ["Clients", totals.clients.size, "text-ui-strong"],
+            ["Lots cumulés", totals.lots.toFixed(2), "text-ui-strong"],
+            ["Valeur au déclenchement", `$${formatMoney(totals.notional, 0)}`, "text-ui-strong"],
           ]
         : [
-            ["Positions ouvertes", filtered.length, "text-[#F9FAFB]"],
-            ["Clients exposés", totals.clients.size, "text-[#F9FAFB]"],
-            ["Exposition notionnelle", `$${formatMoney(totals.notional, 0)}`, "text-[#F9FAFB]"],
+            ["Positions ouvertes", filtered.length, "text-ui-strong"],
+            ["Clients exposés", totals.clients.size, "text-ui-strong"],
+            ["Exposition notionnelle", `$${formatMoney(totals.notional, 0)}`, "text-ui-strong"],
             ["P&L flottant", signed(totals.pnl), totals.pnl >= 0 ? "text-[#10B981]" : "text-[#EF4444]"],
           ];
 
@@ -113,8 +113,8 @@ function TradesControlPage() {
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
           <p className="text-[9.5px] font-semibold uppercase tracking-[0.2em] text-[#C8A96A]">Salle des marchés</p>
-          <h1 className="mt-1 font-display text-[22px] font-bold text-[#F9FAFB]">Contrôle des trades</h1>
-          <p className="mt-1 max-w-[680px] text-[11px] leading-relaxed text-[#9CA3AF]">
+          <h1 className="mt-1 font-display text-[22px] font-bold text-ui-strong">Contrôle des trades</h1>
+          <p className="mt-1 max-w-[680px] text-[11px] leading-relaxed text-ui-muted">
             Supervision en temps réel : positions ouvertes, ordres en attente et historique clôturé. Ajustez une
             position (prix d'entrée, volume, protections, solde) ou clôturez-la au prix du marché.
           </p>
@@ -134,7 +134,7 @@ function TradesControlPage() {
               { label: "Ouverture", value: (row) => row.opened_at ?? row.created_date },
               { label: "Fermeture", value: "closed_at" },
             ])}
-            className="inline-flex items-center gap-1.5 border border-[#1F2937] px-3 py-1.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[#9CA3AF] hover:text-[#F9FAFB] disabled:opacity-40"
+            className="inline-flex items-center gap-1.5 border border-ui-line px-3 py-1.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-ui-muted hover:text-ui-strong disabled:opacity-40"
           >
             <Download className="h-3.5 w-3.5" /> CSV
           </button>
@@ -152,7 +152,7 @@ function TradesControlPage() {
             className={`border px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-[0.1em] ${
               scope === tab.id
                 ? "border-[#C8A96A]/50 bg-[#C8A96A]/10 text-[#C8A96A]"
-                : "border-[#1F2937] text-[#9CA3AF] hover:text-[#F9FAFB]"
+                : "border-ui-line text-ui-muted hover:text-ui-strong"
             }`}
           >
             {tab.label}
@@ -162,8 +162,8 @@ function TradesControlPage() {
 
       <div className="mt-3 grid grid-cols-2 gap-2 md:grid-cols-4">
         {cards.map(([label, value, tone]) => (
-          <div key={label} className="border border-[#1F2937] bg-[#111827] px-3.5 py-3">
-            <p className="text-[9px] font-semibold uppercase tracking-[0.14em] text-[#6B7280]">{label}</p>
+          <div key={label} className="border border-ui-line bg-ui-panel px-3.5 py-3">
+            <p className="text-[9px] font-semibold uppercase tracking-[0.14em] text-ui-subtle">{label}</p>
             <p className={`tnum mt-1 text-[18px] font-semibold ${tone}`}>{value}</p>
           </div>
         ))}
@@ -171,7 +171,7 @@ function TradesControlPage() {
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <div className="relative w-full max-w-[280px]">
-          <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6B7280]" />
+          <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ui-subtle" />
           <TextField
             value={search}
             onChange={(event) => setSearch(event.target.value)}
@@ -192,29 +192,29 @@ function TradesControlPage() {
               className={`border px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-[0.1em] ${
                 side === key
                   ? "border-[#C8A96A]/50 bg-[#C8A96A]/10 text-[#C8A96A]"
-                  : "border-[#1F2937] text-[#9CA3AF] hover:text-[#F9FAFB]"
+                  : "border-ui-line text-ui-muted hover:text-ui-strong"
               }`}
             >
               {label}
             </button>
           ))}
         </div>
-        <p className="ml-auto text-[10px] text-[#6B7280]">
-          Marge mobilisée : <span className="tnum text-[#D1D5DB]">${formatMoney(totals.margin, 0)}</span>
+        <p className="ml-auto text-[10px] text-ui-subtle">
+          Marge mobilisée : <span className="tnum text-ui-body">${formatMoney(totals.margin, 0)}</span>
         </p>
       </div>
 
-      <div className="mt-3 overflow-x-auto border border-[#1F2937] bg-[#111827]">
+      <div className="mt-3 overflow-x-auto border border-ui-line bg-ui-panel">
         {!rows ? (
           <div className="grid place-items-center py-12">
             <Loader2 className="h-4 w-4 animate-spin text-[#10B981]" />
           </div>
         ) : filtered.length === 0 ? (
-          <p className="px-3 py-12 text-center text-[11px] text-[#6B7280]">Aucune ligne pour ce filtre.</p>
+          <p className="px-3 py-12 text-center text-[11px] text-ui-subtle">Aucune ligne pour ce filtre.</p>
         ) : scope === "open" ? (
           <table className="w-full min-w-[900px] border-collapse text-left">
             <thead>
-              <tr className="border-b border-[#1F2937] text-[9px] uppercase tracking-[0.14em] text-[#6B7280]">
+              <tr className="border-b border-ui-line text-[9px] uppercase tracking-[0.14em] text-ui-subtle">
                 <th className="px-3 py-2.5 font-semibold">Client</th>
                 <th className="px-3 py-2.5 font-semibold">Instrument</th>
                 <th className="px-3 py-2.5 font-semibold">Sens</th>
@@ -238,7 +238,7 @@ function TradesControlPage() {
         ) : (
           <table className="w-full min-w-[900px] border-collapse text-left">
             <thead>
-              <tr className="border-b border-[#1F2937] text-[9px] uppercase tracking-[0.14em] text-[#6B7280]">
+              <tr className="border-b border-ui-line text-[9px] uppercase tracking-[0.14em] text-ui-subtle">
                 <th className="px-3 py-2.5 font-semibold">Client</th>
                 <th className="px-3 py-2.5 font-semibold">Instrument</th>
                 <th className="px-3 py-2.5 font-semibold">Sens</th>
@@ -257,12 +257,12 @@ function TradesControlPage() {
                 const distance = ((current - row.trigger_price) / row.trigger_price) * 100;
                 const pnl = row.pnl ?? 0;
                 return (
-                  <tr key={row.id} className="border-b border-[#1F2937]/60 text-[11.5px] text-[#D1D5DB] last:border-0">
+                  <tr key={row.id} className="border-b border-ui-line/60 text-[11.5px] text-ui-body last:border-0">
                     <td className="px-3 py-2">
-                      <p className="font-semibold text-[#F9FAFB]">{row.client_name}</p>
-                      <p className="text-[9px] text-[#6B7280]">{row.client_email}</p>
+                      <p className="font-semibold text-ui-strong">{row.client_name}</p>
+                      <p className="text-[9px] text-ui-subtle">{row.client_email}</p>
                     </td>
-                    <td className="px-3 py-2 font-semibold text-[#F9FAFB]">{row.symbol}</td>
+                    <td className="px-3 py-2 font-semibold text-ui-strong">{row.symbol}</td>
                     <td className="px-3 py-2">
                       <Badge tone={row.side === "buy" ? "up" : "down"}>{row.side === "buy" ? "Achat" : "Vente"}</Badge>
                     </td>
@@ -270,12 +270,12 @@ function TradesControlPage() {
                     <td className="tnum px-3 py-2">
                       {formatPrice(scope === "pending" ? row.trigger_price : row.entry_price, digits)}
                     </td>
-                    <td className="tnum px-3 py-2 text-[#9CA3AF]">
+                    <td className="tnum px-3 py-2 text-ui-muted">
                       {scope === "pending"
                         ? formatPrice(current, digits)
                         : formatPrice(row.close_price ?? 0, digits)}
                     </td>
-                    <td className="px-3 py-2 text-[10.5px] text-[#9CA3AF]">
+                    <td className="px-3 py-2 text-[10.5px] text-ui-muted">
                       {scope === "pending" ? (
                         <span className="text-[10px] font-bold uppercase tracking-[0.1em] text-[#60A5FA]">
                           {row.order_type === "limit" ? "Limite" : "Stop"}
@@ -286,7 +286,7 @@ function TradesControlPage() {
                     </td>
                     <td className="px-3 py-2">
                       {scope === "pending" ? (
-                        <span className="tnum text-[10.5px] text-[#9CA3AF]">
+                        <span className="tnum text-[10.5px] text-ui-muted">
                           {distance >= 0 ? "+" : "−"}
                           {Math.abs(distance).toFixed(2)}%
                         </span>
@@ -315,7 +315,7 @@ function TradesControlPage() {
         )}
       </div>
 
-      <p className="mt-2 text-[10px] text-[#4B5563]">
+      <p className="mt-2 text-[10px] text-ui-faint">
         Toute modification crédite ou débite le compte du client, journalise une transaction et lui envoie une
         notification horodatée.
       </p>

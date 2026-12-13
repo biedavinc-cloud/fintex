@@ -131,7 +131,7 @@ function NewsPage() {
                 const price = prices[inst.symbol];
                 const positive = changes[inst.symbol] >= 0;
                 return (
-                  <div key={inst.symbol} className="flex items-center gap-3 border-b border-[#1F2937]/70 pb-2 last:border-0 last:pb-0">
+                  <div key={inst.symbol} className="flex items-center gap-3 border-b border-ui-line/70 pb-2 last:border-0 last:pb-0">
                     <span
                       className={`grid h-7 w-7 shrink-0 place-items-center ${
                         positive ? "bg-[#10B981]/15 text-[#10B981]" : "bg-[#EF4444]/15 text-[#EF4444]"
@@ -139,12 +139,12 @@ function NewsPage() {
                     >
                       {positive ? <TrendingUp className="h-3.5 w-3.5" /> : <TrendingDown className="h-3.5 w-3.5" />}
                     </span>
-                    <p className="flex-1 text-[11.5px] leading-snug text-[#D1D5DB]">
-                      <span className="font-semibold text-[#F9FAFB]">{inst.symbol}</span>{" "}
+                    <p className="flex-1 text-[11.5px] leading-snug text-ui-body">
+                      <span className="font-semibold text-ui-strong">{inst.symbol}</span>{" "}
                       {t(`${positive ? "progresse" : "recule"} de ${Math.abs(changes[inst.symbol] ?? 0).toFixed(2)}% à`)}{" "}
                       <span className="tnum">{formatPrice(price, inst.digits)}</span> · {inst.name}
                     </p>
-                    <span className="shrink-0 text-[9px] uppercase tracking-[0.12em] text-[#6B7280]">live</span>
+                    <span className="shrink-0 text-[9px] uppercase tracking-[0.12em] text-ui-subtle">live</span>
                   </div>
                 );
               })}
@@ -156,14 +156,14 @@ function NewsPage() {
               key={article.id}
               type="button"
               onClick={() => setSelected(article)}
-              className="block w-full border border-[#1F2937] bg-[#111827] p-4 text-left transition-colors hover:border-[#10B981]/30"
+              className="block w-full border border-ui-line bg-ui-panel p-4 text-left transition-colors hover:border-[#10B981]/30"
             >
               <div className="flex items-center justify-between gap-2">
                 <Badge tone="info">{article.category}</Badge>
-                <span className="text-[9.5px] text-[#6B7280]">{article.time}</span>
+                <span className="text-[9.5px] text-ui-subtle">{article.time}</span>
               </div>
-              <h2 className="mt-2 font-display text-[15px] font-bold leading-snug text-[#F9FAFB]">{article.title}</h2>
-              <p className="mt-1.5 text-[11.5px] leading-relaxed text-[#9CA3AF]">{article.excerpt}</p>
+              <h2 className="mt-2 font-display text-[15px] font-bold leading-snug text-ui-strong">{article.title}</h2>
+              <p className="mt-1.5 text-[11.5px] leading-relaxed text-ui-muted">{article.excerpt}</p>
               <span className="mt-2 inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-[0.1em] text-[#10B981]">
                 Lire l'analyse <ArrowUpRight className="h-3 w-3" />
               </span>
@@ -178,9 +178,9 @@ function NewsPage() {
                 const price = prices[inst.symbol];
                 const positive = changes[inst.symbol] >= 0;
                 return (
-                  <div key={inst.symbol} className="flex items-center justify-between border-b border-[#1F2937]/60 pb-1.5 last:border-0">
-                    <span className="text-[10.5px] text-[#9CA3AF]">{inst.symbol}</span>
-                    <span className="tnum text-[10.5px] text-[#F9FAFB]">{formatPrice(price, inst.digits)}</span>
+                  <div key={inst.symbol} className="flex items-center justify-between border-b border-ui-line/60 pb-1.5 last:border-0">
+                    <span className="text-[10.5px] text-ui-muted">{inst.symbol}</span>
+                    <span className="tnum text-[10.5px] text-ui-strong">{formatPrice(price, inst.digits)}</span>
                     <span className={`tnum text-[10px] font-semibold ${positive ? "text-[#10B981]" : "text-[#EF4444]"}`}>
                       {formatChange(changes[inst.symbol])}
                     </span>
@@ -191,7 +191,7 @@ function NewsPage() {
           </Panel>
 
           <Panel title="Avertissement" subtitle="Information, pas conseil">
-            <p className="text-[10.5px] leading-relaxed text-[#9CA3AF]">
+            <p className="text-[10.5px] leading-relaxed text-ui-muted">
               Les contenus publiés sont fournis à titre informatif et ne constituent pas une recommandation
               d'investissement. Le trading de CFD comporte un risque de perte en capital. Les cotations proviennent de flux de marché en direct (Binance, Kraken, gold-api, Yahoo Finance).
             </p>
@@ -200,21 +200,21 @@ function NewsPage() {
       </div>
 
       <Dialog open={!!selected} onOpenChange={(open) => !open && setSelected(null)}>
-        <DialogContent className="max-h-[85vh] max-w-[680px] overflow-y-auto border-[#1F2937] bg-[#0B111C] text-[#F9FAFB]">
+        <DialogContent className="max-h-[85vh] max-w-[680px] overflow-y-auto border-ui-line bg-ui-inset text-ui-strong">
           {selected && (
             <>
               <DialogHeader>
                 <Badge tone="info">{selected.category}</Badge>
-                <DialogTitle className="mt-2 text-left font-display text-[19px] font-bold leading-snug text-[#F9FAFB]">
+                <DialogTitle className="mt-2 text-left font-display text-[19px] font-bold leading-snug text-ui-strong">
                   {selected.title}
                 </DialogTitle>
               </DialogHeader>
-              <p className="text-[10px] text-[#6B7280]">
+              <p className="text-[10px] text-ui-subtle">
                 {selected.author} · {selected.time}
               </p>
               <div className="mt-2 space-y-3">
                 {selected.body.map((paragraph) => (
-                  <p key={paragraph.slice(0, 24)} className="text-[12px] leading-relaxed text-[#D1D5DB]">
+                  <p key={paragraph.slice(0, 24)} className="text-[12px] leading-relaxed text-ui-body">
                     {paragraph}
                   </p>
                 ))}

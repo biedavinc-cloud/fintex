@@ -40,19 +40,19 @@ export default function KycReviewList({ docs, onReviewed, compact = false }) {
   };
 
   if (!docs.length) {
-    return <p className="px-4 py-6 text-center text-[11px] text-[#6B7280]">Aucun document dans la file.</p>;
+    return <p className="px-4 py-6 text-center text-[11px] text-ui-subtle">Aucun document dans la file.</p>;
   }
 
   return (
     <>
       {docs.map((doc) => (
-        <div key={doc.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1F2937]/70 px-4 py-2.5 last:border-0">
+        <div key={doc.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-ui-line/70 px-4 py-2.5 last:border-0">
           <div className="min-w-0">
-            <p className="text-[11.5px] font-semibold text-[#F9FAFB]">
+            <p className="text-[11.5px] font-semibold text-ui-strong">
               {doc.doc_type}
-              {!compact && <span className="ml-2 font-normal text-[#6B7280]">{doc.client_name}</span>}
+              {!compact && <span className="ml-2 font-normal text-ui-subtle">{doc.client_name}</span>}
             </p>
-            <p className="truncate text-[9.5px] text-[#6B7280]">
+            <p className="truncate text-[9.5px] text-ui-subtle">
               {doc.file_name} · {formatDateTime(doc.uploaded_at || doc.created_date)}
               {!compact && ` · ${doc.client_email}`}
             </p>
@@ -78,9 +78,9 @@ export default function KycReviewList({ docs, onReviewed, compact = false }) {
       ))}
 
       <Dialog open={!!rejecting} onOpenChange={(open) => !open && setRejecting(null)}>
-        <DialogContent className="border-[#1F2937] bg-[#0B111C] text-[#F9FAFB]">
+        <DialogContent className="border-ui-line bg-ui-inset text-ui-strong">
           <DialogHeader>
-            <DialogTitle className="font-display text-[16px] text-[#F9FAFB]">Refuser le document</DialogTitle>
+            <DialogTitle className="font-display text-[16px] text-ui-strong">Refuser le document</DialogTitle>
           </DialogHeader>
           <TextAreaField
             label="Motif communiqué au client"

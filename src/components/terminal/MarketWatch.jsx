@@ -21,20 +21,20 @@ export default function MarketWatch({ prices, active, onSelect }) {
   }, [query, assetClass]);
 
   return (
-    <div className="flex h-full flex-col border border-[#1F2937] bg-[#111827]">
-      <div className="flex items-center justify-between border-b border-[#1F2937] px-3 py-2.5">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#9CA3AF]">Cotations</p>
-        <span className="text-[10px] text-[#6B7280]">{rows.length}</span>
+    <div className="flex h-full flex-col border border-ui-line bg-ui-panel">
+      <div className="flex items-center justify-between border-b border-ui-line px-3 py-2.5">
+        <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-ui-muted">Cotations</p>
+        <span className="text-[10px] text-ui-subtle">{rows.length}</span>
       </div>
 
-      <div className="border-b border-[#1F2937] p-2">
-        <div className="flex items-center gap-2 border border-[#1F2937] bg-[#0B111C] px-2 py-1.5">
-          <Search className="h-3 w-3 text-[#6B7280]" />
+      <div className="border-b border-ui-line p-2">
+        <div className="flex items-center gap-2 border border-ui-line bg-ui-inset px-2 py-1.5">
+          <Search className="h-3 w-3 text-ui-subtle" />
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Rechercher un symbole"
-            className="w-full bg-transparent text-[11.5px] text-[#F9FAFB] placeholder:text-[#6B7280] focus:outline-none"
+            className="w-full bg-transparent text-[11.5px] text-ui-strong placeholder:text-ui-subtle focus:outline-none"
           />
         </div>
         <div className="mt-2 flex gap-1 overflow-x-auto pb-0.5 [scrollbar-width:none]">
@@ -44,7 +44,7 @@ export default function MarketWatch({ prices, active, onSelect }) {
               type="button"
               onClick={() => setAssetClass(item)}
               className={`shrink-0 border px-2 py-0.5 text-[9.5px] font-semibold uppercase tracking-[0.08em] ${
-                assetClass === item ? "border-[#10B981]/50 bg-[#10B981]/10 text-[#10B981]" : "border-[#1F2937] text-[#9CA3AF] hover:text-[#F9FAFB]"
+                assetClass === item ? "border-[#10B981]/50 bg-[#10B981]/10 text-[#10B981]" : "border-ui-line text-ui-muted hover:text-ui-strong"
               }`}
             >
               {item === "all" ? "Tout" : CLASS_LABEL[item] ?? item}
@@ -63,24 +63,24 @@ export default function MarketWatch({ prices, active, onSelect }) {
               key={inst.symbol}
               type="button"
               onClick={() => onSelect(inst.symbol)}
-              className={`flex w-full items-center justify-between gap-2 border-b border-[#1F2937]/70 px-3 py-2 text-left transition-colors ${
-                isActive ? "bg-[#182234] shadow-[inset_2px_0_0_#10B981]" : "hover:bg-[#151E2D]"
+              className={`flex w-full items-center justify-between gap-2 border-b border-ui-line/70 px-3 py-2 text-left transition-colors ${
+                isActive ? "bg-ui-raised shadow-[inset_2px_0_0_#10B981]" : "hover:bg-ui-panel"
               }`}
             >
               <div className="min-w-0">
-                <p className="flex items-center gap-1.5 truncate text-[11.5px] font-semibold text-[#F9FAFB]">
+                <p className="flex items-center gap-1.5 truncate text-[11.5px] font-semibold text-ui-strong">
                   <span
                     className={`h-1.5 w-1.5 shrink-0 rounded-full ${
-                      quotes[inst.symbol]?.market_open ? "bg-[#10B981]" : quotes[inst.symbol] ? "bg-[#F59E0B]" : "bg-[#4B5563]"
+                      quotes[inst.symbol]?.market_open ? "bg-[#10B981]" : quotes[inst.symbol] ? "bg-[#F59E0B]" : "bg-ui-faint"
                     }`}
                     title={quotes[inst.symbol]?.market_open ? "Marché ouvert" : "Marché fermé"}
                   />
                   {inst.symbol}
                 </p>
-                <p className="truncate text-[9.5px] text-[#6B7280]">{inst.name}</p>
+                <p className="truncate text-[9.5px] text-ui-subtle">{inst.name}</p>
               </div>
               <div className="text-right">
-                <p className="tnum text-[11.5px] text-[#F9FAFB]">{formatPrice(price, inst.digits)}</p>
+                <p className="tnum text-[11.5px] text-ui-strong">{formatPrice(price, inst.digits)}</p>
                 <p className={`tnum text-[9.5px] ${positive ? "text-[#10B981]" : "text-[#EF4444]"}`}>
                   {formatChange(changes[inst.symbol])}
                 </p>

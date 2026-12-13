@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
 import { getInstrument } from "@/lib/instruments";
-import { getProfile, isFunded } from "@/lib/clients.server";
+import { getProfile, isDemo, isFunded, loadActiveAccount } from "@/lib/clients.server";
 import { executePendingOrder } from "@/lib/pending.server";
 import { getStoredQuotes } from "@/lib/market-data.server";
 
@@ -27,11 +27,12 @@ export const createPendingOrder = createServerFn({ method: "POST" })
     if (!instrument) throw new Error("Instrument inconnu");
     const db = context.getDb();
 
+    const account = await loadActiveAccount(db, context.user.id);
     const profile = await getProfile(db, context.user.id);
-    if (!profile || !profile.questionnaire_completed) {
+    if (!isDemo(account) && (!profile || !profile.questionnaire_completed)) {
       throw new Error("Complétez le questionnaire d'adéquation avant votre premier ordre.");
     }
-    if (!(await isFunded(db, context.user.id))) {
+    if (!(await isFunded(db, context.user.id, account))) {
       throw new Error("Déposez des fonds pour commencer à trader : votre dépôt doit être crédité avant votre premier ordre.");
     }
     const stored = (await getStoredQuotes([instrument.symbol]))[instrument.symbol];
@@ -40,6 +41,7 @@ export const createPendingOrder = createServerFn({ method: "POST" })
     }
 
     return db.entities.PendingOrder.create({
+      account_id: account.id,
       symbol: instrument.symbol,
       name: instrument.name,
       side: data.side,

@@ -86,7 +86,7 @@ export const getAutomationOverview = createServerFn({ method: "GET" })
     const service = db.asServiceRole;
     const { bots: rules, protection } = await s.getAutomation(db);
     const [account, deposits, myBots, protections, records] = await Promise.all([
-      s.loadAccount(service, context.user.id),
+      s.loadActiveAccount(service, context.user.id),
       s.getDepositState(service, context.user.id),
       service.entities.Bot.filter({ created_by_id: context.user.id }, { sort: "-created_date", limit: 50 }),
       service.entities.Protection.filter({ created_by_id: context.user.id }, { sort: "-created_date", limit: 5 }),
@@ -109,7 +109,9 @@ export const getAutomationOverview = createServerFn({ method: "GET" })
       account: { balance: Number(account.balance ?? 0), account_type: account.account_type ?? "real" },
       deposits: deposits.completed,
       first_deposit_done: deposits.completed > 0,
-      bots: asList(myBots).map(botView),
+      bots: asList(myBots)
+        .filter((bot) => (bot.account_id ? bot.account_id === account.id : account.account_type !== "demo"))
+        .map(botView),
       protections: asList(protections),
     };
   });
@@ -146,10 +148,10 @@ export const startBot = createServerFn({ method: "POST" })
     const { bots: rules } = await s.getAutomation(db);
     if (!rules.enabled) throw fail("Les bots de trading sont momentanément indisponibles.");
     const profile = await s.getProfile(db, context.user.id);
-    if (!profile?.questionnaire_completed) {
+    const account = await s.loadActiveAccount(service, context.user.id);
+    if (account.account_type !== "demo" && !profile?.questionnaire_completed) {
       throw fail("Répondez au questionnaire d'adéquation avant d'activer un bot.");
     }
-    const account = await s.loadAccount(service, context.user.id);
     const { completed } = await s.getDepositState(service, context.user.id);
     if (account.account_type !== "demo" && completed < rules.min_deposit) {
       throw fail(`Les bots sont disponibles à partir de ${rules.min_deposit} USD de dépôts crédités.`);
@@ -182,6 +184,7 @@ export const startBot = createServerFn({ method: "POST" })
     if (active.length >= 3) throw fail("Trois bots actifs au maximum : mettez-en un en pause d'abord.");
     const bot = await service.entities.Bot.create({
       created_by_id: context.user.id,
+      account_id: account.id,
       kind: data.kind,
       name,
       ...patch,

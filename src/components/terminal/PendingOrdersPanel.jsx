@@ -3,18 +3,18 @@ import { Badge, GhostButton } from "@/components/app/ui";
 
 export default function PendingOrdersPanel({ orders = [], prices = {}, onCancel, busyId }) {
   return (
-    <div className="border border-[#1F2937] bg-[#111827]">
-      <div className="flex items-center justify-between border-b border-[#1F2937] px-3 py-2.5">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#9CA3AF]">
-          Ordres en attente <span className="text-[#6B7280]">({orders.length})</span>
+    <div className="border border-ui-line bg-ui-panel">
+      <div className="flex items-center justify-between border-b border-ui-line px-3 py-2.5">
+        <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-ui-muted">
+          Ordres en attente <span className="text-ui-subtle">({orders.length})</span>
         </p>
-        <span className="text-[9.5px] text-[#6B7280]">Déclenchement auto</span>
+        <span className="text-[9.5px] text-ui-subtle">Déclenchement auto</span>
       </div>
 
       {orders.length === 0 ? (
         <div className="px-3 py-7 text-center">
-          <p className="text-[11.5px] text-[#9CA3AF]">Aucun ordre en attente</p>
-          <p className="mt-1 text-[10px] text-[#6B7280]">
+          <p className="text-[11.5px] text-ui-muted">Aucun ordre en attente</p>
+          <p className="mt-1 text-[10px] text-ui-subtle">
             Choisissez « Limite » ou « Stop » dans le ticket pour placer un ordre différé.
           </p>
         </div>
@@ -27,19 +27,19 @@ export default function PendingOrdersPanel({ orders = [], prices = {}, onCancel,
           return (
             <div
               key={order.id}
-              className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1F2937]/70 px-3 py-2.5 last:border-0"
+              className="flex flex-wrap items-center justify-between gap-2 border-b border-ui-line/70 px-3 py-2.5 last:border-0"
             >
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5">
-                  <p className="text-[11.5px] font-semibold text-[#F9FAFB]">{order.symbol}</p>
+                  <p className="text-[11.5px] font-semibold text-ui-strong">{order.symbol}</p>
                   <Badge tone={order.side === "buy" ? "up" : "down"}>{order.side === "buy" ? "Achat" : "Vente"}</Badge>
                   <span className="text-[9px] font-bold uppercase tracking-[0.12em] text-[#60A5FA]">
                     {order.order_type === "limit" ? "Limite" : "Stop"}
                   </span>
                 </div>
-                <p className="tnum mt-0.5 text-[10px] text-[#6B7280]">
+                <p className="tnum mt-0.5 text-[10px] text-ui-subtle">
                   {order.lots} lot(s) · déclenchement {formatPrice(order.trigger_price, digits)} · écart{" "}
-                  <span className={Math.abs(distance) < 0.2 ? "text-[#F59E0B]" : "text-[#9CA3AF]"}>
+                  <span className={Math.abs(distance) < 0.2 ? "text-[#F59E0B]" : "text-ui-muted"}>
                     {distance >= 0 ? "+" : "−"}
                     {Math.abs(distance).toFixed(2)}%
                   </span>

@@ -4,7 +4,7 @@ import { createStore } from "@/lib/entities.server";
 import { audit } from "@/lib/db.server";
 import { getCandles } from "@/lib/market-data.server";
 import { getPlatformSettings } from "@/lib/crm.server";
-import { loadAccount, round2 } from "@/lib/clients.server";
+import { accountForRecord, loadAccount, round2 } from "@/lib/clients.server";
 import { notifyUser } from "@/lib/notify.server";
 import { getInstrument } from "@/lib/instruments";
 import { requiredLotsForBonus } from "@/lib/wagering";
@@ -294,7 +294,7 @@ async function runStrategyBot(service, bot, strategy, rules, candleCache, quotes
         stop_loss: Number((signal === "buy" ? entry - stop : entry + stop).toFixed(digits)),
         take_profit: Number((signal === "buy" ? entry + range * strategy.tp_atr : entry - range * strategy.tp_atr).toFixed(digits)),
         extra: { bot_id: bot.id, source: "bot" },
-      });
+      }, await accountForRecord(service, bot));
       open.push(position);
       tradesToday += 1;
     } catch (error) {
@@ -313,7 +313,10 @@ async function runCopyBot(service, bot, rules) {
   const master = rules.masters.find((item) => item.user_id === bot.master_id && item.enabled);
   if (!master) return;
   const masterAccount = await loadAccount(service, master.user_id);
-  const masterOpen = asList(await service.entities.Position.filter({ created_by_id: master.user_id, status: "open" }, { limit: 200 }));
+  // The master's real-money trades only (never their demo account).
+  const masterOpen = asList(await service.entities.Position.filter({ created_by_id: master.user_id, status: "open" }, { limit: 200 })).filter(
+    (position) => position.account_type !== "demo"
+  );
   const mine = asList(await service.entities.Position.filter({ created_by_id: bot.created_by_id, status: "open", bot_id: bot.id }));
   const started = Date.parse(bot.started_at);
 
@@ -351,7 +354,7 @@ async function runCopyBot(service, bot, rules) {
         stop_loss: source.stop_loss ?? undefined,
         take_profit: source.take_profit ?? undefined,
         extra: { bot_id: bot.id, copy_of: source.id, source: "copy" },
-      });
+      }, await accountForRecord(service, bot));
       mine.push(position);
     } catch (error) {
       console.error("copy_open", bot.id, source.id, error?.message ?? error);
@@ -397,10 +400,11 @@ export async function onBotTradeClosed(service, position, pnl) {
     const fee = round2(((realized - hwm) * rules.performance_fee_pct) / 100);
     patch.high_water = realized;
     if (fee > 0) {
-      const account = await loadAccount(service, position.created_by_id);
+      const account = await accountForRecord(service, position);
       await service.entities.TradingAccount.increment(account.id, "balance", -fee);
       await service.entities.Transaction.create({
         created_by_id: position.created_by_id,
+        account_id: account.id,
         type: "performance_fee",
         amount: -fee,
         currency: "USD",

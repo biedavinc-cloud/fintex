@@ -50,11 +50,35 @@
     --sidebar-accent-foreground: 240 5.9% 10%;
     --sidebar-border: 220 13% 91%;
     --sidebar-ring: 217.2 91.2% 59.8%;
+    /* Platform palette, day (RGB channels). */
+    --ui-bg: 243 246 250;
+    --ui-inset: 248 250 252;
+    --ui-panel: 255 255 255;
+    --ui-raised: 236 241 247;
+    --ui-line: 223 229 237;
+    --ui-line2: 203 213 225;
+    --ui-strong: 11 18 32;
+    --ui-body: 31 41 55;
+    --ui-muted: 71 85 105;
+    --ui-subtle: 100 116 139;
+    --ui-faint: 148 163 184;
   }
 
   /* Night mode: same palette, inverted surfaces. Navy bands stay navy. */
   .dark {
     color-scheme: dark;
+    /* Platform palette, night. */
+    --ui-bg: 9 13 22;
+    --ui-inset: 11 17 28;
+    --ui-panel: 17 24 39;
+    --ui-raised: 24 34 52;
+    --ui-line: 31 41 55;
+    --ui-line2: 55 65 81;
+    --ui-strong: 249 250 251;
+    --ui-body: 209 213 219;
+    --ui-muted: 156 163 175;
+    --ui-subtle: 107 114 128;
+    --ui-faint: 75 85 99;
     --background: 219 44% 6%;
     --foreground: 210 35% 96%;
     --card: 219 36% 11%;

@@ -35,12 +35,12 @@ export default function BlogEditor({ post, busy, onSave, onCancel }) {
   };
 
   return (
-    <div className="border border-[#1F2937] bg-[#111827]">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1F2937] px-4 py-2.5">
-        <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-[#6B7280]">
+    <div className="border border-ui-line bg-ui-panel">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ui-line px-4 py-2.5">
+        <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-ui-subtle">
           {post?.id ? "Modifier l'article" : "Nouvel article"}
         </p>
-        <p className="text-[9.5px] text-[#4B5563]">Markdown pris en charge (##, **gras**, listes, liens)</p>
+        <p className="text-[9.5px] text-ui-faint">Markdown pris en charge (##, **gras**, listes, liens)</p>
       </div>
 
       <div className="grid gap-3 px-4 py-3">
@@ -89,7 +89,7 @@ export default function BlogEditor({ post, busy, onSave, onCancel }) {
         />
 
         <div>
-          <span className="mb-1 block text-[9.5px] font-semibold uppercase tracking-[0.12em] text-[#6B7280]">
+          <span className="mb-1 block text-[9.5px] font-semibold uppercase tracking-[0.12em] text-ui-subtle">
             Contenu (Markdown)
           </span>
           <textarea
@@ -97,7 +97,7 @@ export default function BlogEditor({ post, busy, onSave, onCancel }) {
             onChange={set("content")}
             rows={16}
             placeholder={"## Introduction\n\nVotre analyse…\n\n- point 1\n- point 2"}
-            className="w-full border border-[#1F2937] bg-[#0B111C] px-3 py-2 font-mono text-[11.5px] leading-relaxed text-[#F9FAFB] placeholder:text-[#4B5563] focus:border-[#10B981]/60 focus:outline-none"
+            className="w-full border border-ui-line bg-ui-inset px-3 py-2 font-mono text-[11.5px] leading-relaxed text-ui-strong placeholder:text-ui-faint focus:border-[#10B981]/60 focus:outline-none"
           />
         </div>
 

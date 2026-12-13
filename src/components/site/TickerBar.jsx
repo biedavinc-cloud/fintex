@@ -23,7 +23,7 @@ export default function TickerBar({ tone = "dark" }) {
 
   return (
     <div
-      className={`overflow-hidden border-b ${dark ? "border-white/10 bg-[#080C14]" : "border-border bg-card"}`}
+      className={`overflow-hidden border-b ${dark ? "border-white/10 bg-ui-bg" : "border-border bg-card"}`}
       aria-label="Cours CFD en direct"
     >
       <div className="ticker-track py-2">

@@ -1,5 +1,6 @@
 import { Check, Clock, ShieldCheck } from "lucide-react";
 import FintexLogo from "@/components/brand/FintexLogo";
+import { useAreaTheme } from "@/lib/ThemeContext";
 
 export const ONBOARDING_STEPS = [
   { key: "profile", label: "Profil", hint: "Identité & résidence" },
@@ -9,18 +10,19 @@ export const ONBOARDING_STEPS = [
 ];
 
 function Brand() {
-  return <FintexLogo dark size={34} to="/tableau-bord" />;
+  return <FintexLogo dark="app" size={34} to="/tableau-bord" />;
 }
 
 export default function OnboardingShell({ step, completed, pending = {}, onSelect, children }) {
+  useAreaTheme("dark");
   const currentIndex = ONBOARDING_STEPS.findIndex((item) => item.key === step);
 
   return (
-    <div className="min-h-screen bg-[#090D16] text-[#F9FAFB]">
+    <div className="min-h-screen bg-ui-bg text-ui-strong">
       <div className="mx-auto grid min-h-screen max-w-[1180px] lg:grid-cols-[300px_1fr]">
-        <aside className="border-b border-[#1F2937] bg-[#0B111C] px-5 py-5 lg:border-b-0 lg:border-r lg:py-8">
+        <aside className="border-b border-ui-line bg-ui-inset px-5 py-5 lg:border-b-0 lg:border-r lg:py-8">
           <Brand />
-          <p className="mt-1 text-[10px] uppercase tracking-[0.2em] text-[#4B5563]">Ouverture de compte</p>
+          <p className="mt-1 text-[10px] uppercase tracking-[0.2em] text-ui-faint">Ouverture de compte</p>
 
           {/* Mobile: compact 4-step strip; desktop: the full list. */}
           <ol className="mt-4 grid grid-cols-4 gap-1 lg:mt-7 lg:block lg:space-y-1">
@@ -36,7 +38,7 @@ export default function OnboardingShell({ step, completed, pending = {}, onSelec
                     disabled={!reachable}
                     onClick={() => reachable && onSelect(item.key)}
                     className={`flex w-full flex-col items-center gap-1 px-1 py-2 text-center transition-colors lg:flex-row lg:gap-3 lg:px-2.5 lg:py-2.5 lg:text-left ${
-                      active ? "bg-[#182234] shadow-[inset_2px_0_0_#10B981]" : ""
+                      active ? "bg-ui-raised shadow-[inset_2px_0_0_#10B981]" : ""
                     } ${reachable ? "cursor-pointer" : "cursor-default opacity-60"}`}
                   >
                     <span
@@ -47,16 +49,16 @@ export default function OnboardingShell({ step, completed, pending = {}, onSelec
                             ? "border-[#F59E0B] text-[#F59E0B]"
                             : active
                             ? "border-[#10B981] text-[#10B981]"
-                            : "border-[#374151] text-[#6B7280]"
+                            : "border-ui-line2 text-ui-subtle"
                       }`}
                     >
                       {done ? <Check className="h-3 w-3" /> : waiting ? <Clock className="h-3 w-3" /> : index + 1}
                     </span>
                     <span className="min-w-0">
-                      <span className={`block text-[10px] font-semibold lg:text-[12px] ${active ? "text-[#F9FAFB]" : "text-[#9CA3AF]"}`}>
+                      <span className={`block text-[10px] font-semibold lg:text-[12px] ${active ? "text-ui-strong" : "text-ui-muted"}`}>
                         {item.label}
                       </span>
-                      <span className={`hidden text-[9.5px] uppercase tracking-[0.12em] lg:block ${waiting ? "text-[#F59E0B]" : "text-[#4B5563]"}`}>
+                      <span className={`hidden text-[9.5px] uppercase tracking-[0.12em] lg:block ${waiting ? "text-[#F59E0B]" : "text-ui-faint"}`}>
                         {waiting ? (item.key === "kyc" ? "En revue par le desk" : "Dépôt en cours") : item.hint}
                       </span>
                     </span>
@@ -66,23 +68,23 @@ export default function OnboardingShell({ step, completed, pending = {}, onSelec
             })}
           </ol>
 
-          <div className="mt-8 hidden border border-[#1F2937] bg-[#111827] p-3 lg:block">
+          <div className="mt-8 hidden border border-ui-line bg-ui-panel p-3 lg:block">
             <p className="flex items-center gap-1.5 text-[9.5px] font-semibold uppercase tracking-[0.14em] text-[#10B981]">
               <ShieldCheck className="h-3 w-3" /> Environnement sécurisé
             </p>
-            <p className="mt-1.5 text-[10px] leading-relaxed text-[#6B7280]">
+            <p className="mt-1.5 text-[10px] leading-relaxed text-ui-subtle">
               Vos documents sont chiffrés et conservés de façon privée. La vérification est effectuée par le desk
               conformité de Fintex Capital.
             </p>
           </div>
 
           <div className="mt-6 hidden lg:block">
-            <p className="text-[9px] uppercase tracking-[0.16em] text-[#4B5563]">Étape {Math.max(currentIndex + 1, 1)} sur 4</p>
+            <p className="text-[9px] uppercase tracking-[0.16em] text-ui-faint">Étape {Math.max(currentIndex + 1, 1)} sur 4</p>
             <div className="mt-1.5 flex gap-1">
               {ONBOARDING_STEPS.map((item, index) => (
                 <span
                   key={item.key}
-                  className={`h-[3px] flex-1 ${index <= currentIndex ? "bg-[#10B981]" : "bg-[#1F2937]"}`}
+                  className={`h-[3px] flex-1 ${index <= currentIndex ? "bg-[#10B981]" : "bg-ui-line"}`}
                 />
               ))}
             </div>

@@ -88,7 +88,7 @@ function HistoryPage() {
                   className={`border px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.1em] ${
                     filter === item.key
                       ? "border-[#10B981]/50 bg-[#10B981]/10 text-[#10B981]"
-                      : "border-[#1F2937] text-[#9CA3AF] hover:text-[#F9FAFB]"
+                      : "border-ui-line text-ui-muted hover:text-ui-strong"
                   }`}
                 >
                   {item.label}
@@ -97,7 +97,7 @@ function HistoryPage() {
             </div>
           }
         >
-          <div className="hidden grid-cols-[1fr_0.8fr_1fr_0.9fr_0.8fr] gap-3 border-b border-[#1F2937] px-4 py-1.5 text-[9px] font-semibold uppercase tracking-[0.12em] text-[#6B7280] md:grid">
+          <div className="hidden grid-cols-[1fr_0.8fr_1fr_0.9fr_0.8fr] gap-3 border-b border-ui-line px-4 py-1.5 text-[9px] font-semibold uppercase tracking-[0.12em] text-ui-subtle md:grid">
             <span>Date</span>
             <span>Type</span>
             <span>Méthode / Référence</span>
@@ -106,9 +106,9 @@ function HistoryPage() {
           </div>
 
           {loading ? (
-            <p className="px-4 py-8 text-center text-[11px] text-[#6B7280]">Chargement…</p>
+            <p className="px-4 py-8 text-center text-[11px] text-ui-subtle">Chargement…</p>
           ) : rows.length === 0 ? (
-            <p className="px-4 py-8 text-center text-[11.5px] text-[#6B7280]">Aucune transaction pour ce filtre.</p>
+            <p className="px-4 py-8 text-center text-[11.5px] text-ui-subtle">Aucune transaction pour ce filtre.</p>
           ) : (
             rows.map((tx) => {
               const positive =
@@ -118,9 +118,9 @@ function HistoryPage() {
               return (
                 <div
                   key={tx.id}
-                  className="grid grid-cols-2 gap-2 border-b border-[#1F2937]/70 px-4 py-2.5 last:border-0 md:grid-cols-[1fr_0.8fr_1fr_0.9fr_0.8fr] md:gap-3"
+                  className="grid grid-cols-2 gap-2 border-b border-ui-line/70 px-4 py-2.5 last:border-0 md:grid-cols-[1fr_0.8fr_1fr_0.9fr_0.8fr] md:gap-3"
                 >
-                  <p className="tnum text-[10.5px] text-[#9CA3AF]">{formatDateTime(tx.created_date)}</p>
+                  <p className="tnum text-[10.5px] text-ui-muted">{formatDateTime(tx.created_date)}</p>
                   <div>
                     <Badge
                       tone={
@@ -135,8 +135,8 @@ function HistoryPage() {
                     </Badge>
                   </div>
                   <div className="min-w-0">
-                    <p className="truncate text-[11px] text-[#D1D5DB]">{tx.method}</p>
-                    <p className="truncate text-[9.5px] text-[#6B7280]">{tx.reference}</p>
+                    <p className="truncate text-[11px] text-ui-body">{tx.method}</p>
+                    <p className="truncate text-[9.5px] text-ui-subtle">{tx.reference}</p>
                   </div>
                   <p
                     className={`tnum text-right text-[11.5px] font-semibold ${
@@ -160,13 +160,13 @@ function HistoryPage() {
       <div className="mt-3">
         <Panel title="Trades clôturés" subtitle={`${closed.length} trade(s) · résultats réalisés`} bodyClassName="">
           {closed.length === 0 ? (
-            <p className="px-4 py-8 text-center text-[11.5px] text-[#6B7280]">Aucun trade clôturé.</p>
+            <p className="px-4 py-8 text-center text-[11.5px] text-ui-subtle">Aucun trade clôturé.</p>
           ) : (
             closed.slice(0, 12).map((position) => (
-              <div key={position.id} className="flex items-center justify-between gap-3 border-b border-[#1F2937]/70 px-4 py-2.5 last:border-0">
+              <div key={position.id} className="flex items-center justify-between gap-3 border-b border-ui-line/70 px-4 py-2.5 last:border-0">
                 <div>
-                  <p className="text-[11.5px] font-semibold text-[#F9FAFB]">{position.symbol}</p>
-                  <p className="text-[9.5px] text-[#6B7280]">
+                  <p className="text-[11.5px] font-semibold text-ui-strong">{position.symbol}</p>
+                  <p className="text-[9.5px] text-ui-subtle">
                     {position.side === "buy" ? "Achat" : "Vente"} · {position.lots} lot(s) ·{" "}
                     {formatDateTime(position.closed_at ?? position.updated_date)}
                   </p>

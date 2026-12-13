@@ -10,6 +10,8 @@ import { usePendingOrders, useRiskEngine, useTradingState } from "@/hooks/useTra
 import { closePosition, openPosition } from "@/lib/server-fns";
 import { cancelPendingOrder, createPendingOrder } from "@/lib/orders-fns";
 import AppShell from "@/components/app/AppShell";
+import { useQuery } from "@tanstack/react-query";
+import { getTradingAccounts } from "@/lib/account-fns";
 import PageHeader from "@/components/app/PageHeader";
 import { Badge } from "@/components/app/ui";
 import AccountBar from "@/components/terminal/AccountBar";
@@ -177,12 +179,16 @@ function TerminalPage() {
     if (!requested && feed && !feed.multiAsset) setSymbol((current) => (current === "XAU/USD" ? "BTC/USD" : current));
   }, [feed, requested]);
 
+  const { data: accounts } = useQuery({ queryKey: ["trading-accounts"], queryFn: () => getTradingAccounts(), staleTime: 15_000 });
+  const demoMode = accounts?.active === "demo";
   useEffect(() => {
-    // The file must be complete to open the terminal; the deposit itself is checked when an order is placed.
+    // The file must be complete to trade real money (the deposit itself is checked when an order is placed);
+    // the demo account is open to every registered client.
+    if (!accounts || demoMode) return;
     if (onboarding && ["profile", "kyc", "questionnaire"].includes(onboarding.nextStep)) {
       navigate({ to: "/onboarding", replace: true });
     }
-  }, [onboarding, navigate]);
+  }, [onboarding, navigate, accounts, demoMode]);
 
   const selectSymbol = (next) => {
     setSymbol(next);
@@ -200,13 +206,13 @@ function TerminalPage() {
             {account?.account_type === "demo" && <Badge tone="warn">Compte démo</Badge>}
             <Link
               to="/historique-positions"
-              className="border border-[#1F2937] px-3 py-1.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[#9CA3AF] transition-colors hover:text-[#F9FAFB]"
+              className="border border-ui-line px-3 py-1.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-ui-muted transition-colors hover:text-ui-strong"
             >
               Ordres &amp; positions
             </Link>
             <Link
               to="/gestion-risques"
-              className="border border-[#1F2937] px-3 py-1.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[#9CA3AF] transition-colors hover:text-[#F9FAFB]"
+              className="border border-ui-line px-3 py-1.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-ui-muted transition-colors hover:text-ui-strong"
             >
               Risques
             </Link>
@@ -214,9 +220,20 @@ function TerminalPage() {
         }
       />
 
-      {onboarding && onboarding.funded && !onboarding.credited && (
+      {demoMode && (
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border border-[#F59E0B]/40 bg-[#F59E0B]/10 px-4 py-2.5">
+          <p className="text-[11.5px] text-ui-strong">
+            Compte démo : vous tradez avec un solde virtuel, aux prix réels du marché. Aucun gain ni perte réel.
+          </p>
+          <Link to="/gestion-fonds" className="text-[10.5px] font-bold uppercase tracking-[0.12em] text-[#F59E0B]">
+            Passer au réel
+          </Link>
+        </div>
+      )}
+
+      {!demoMode && onboarding && onboarding.funded && !onboarding.credited && (
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border border-[#F59E0B]/30 bg-[#F59E0B]/5 px-4 py-2.5">
-          <p className="text-[11.5px] text-[#F9FAFB]">
+          <p className="text-[11.5px] text-ui-strong">
             {onboarding.funded
               ? "Votre dépôt est en cours de validation : vous pourrez trader dès qu'il sera crédité."
               : "Déposez des fonds pour commencer à trader. Les cotations et le graphique restent accessibles."}
@@ -245,7 +262,7 @@ function TerminalPage() {
             className={`shrink-0 border px-3 py-1.5 text-[11px] font-semibold ${
               inst.symbol === symbol
                 ? "border-[#10B981]/50 bg-[#10B981]/10 text-[#10B981]"
-                : "border-[#1F2937] text-[#9CA3AF]"
+                : "border-ui-line text-ui-muted"
             }`}
           >
             {inst.symbol}
@@ -289,8 +306,8 @@ function TerminalPage() {
       </div>
 
       <div
-        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-2 gap-px border-t border-[#1F2937] bg-[#1F2937] pb-[env(safe-area-inset-bottom)] lg:hidden"
-        style={{ backgroundColor: "#1F2937" }}
+        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-2 gap-px border-t border-ui-line bg-ui-line pb-[env(safe-area-inset-bottom)] lg:hidden"
+        style={{ backgroundColor: "rgb(var(--ui-line))" }}
       >
         <button
           type="button"
@@ -316,9 +333,9 @@ function TerminalPage() {
       <div className="h-[calc(4rem+env(safe-area-inset-bottom))] lg:hidden" />
 
       <Drawer open={sheetOpen} onOpenChange={setSheetOpen}>
-        <DrawerContent className="max-h-[88vh] border-[#1F2937] bg-[#090D16] text-[#F9FAFB]">
+        <DrawerContent className="max-h-[88vh] border-ui-line bg-ui-bg text-ui-strong">
           <DrawerHeader className="text-left">
-            <DrawerTitle className="text-[13px] font-semibold text-[#F9FAFB]">{symbol} · nouveau ticket</DrawerTitle>
+            <DrawerTitle className="text-[13px] font-semibold text-ui-strong">{symbol} · nouveau ticket</DrawerTitle>
           </DrawerHeader>
           <div className="overflow-y-auto px-4 pb-6">
             <OrderTicket

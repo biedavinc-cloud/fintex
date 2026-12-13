@@ -53,6 +53,13 @@ export default {
   				'4': 'hsl(var(--chart-4))',
   				'5': 'hsl(var(--chart-5))'
   			},
+			// Platform surfaces and text: one palette per theme (src/index.css, :root = day, .dark = night).
+			ui: Object.fromEntries(
+				['bg', 'inset', 'panel', 'raised', 'line', 'line2', 'strong', 'body', 'muted', 'subtle', 'faint'].map((name) => [
+					name,
+					`rgb(var(--ui-${name}) / <alpha-value>)`,
+				])
+			),
 			ink: 'hsl(var(--ink))',
 			navy: 'hsl(var(--navy))',
 			cta: {

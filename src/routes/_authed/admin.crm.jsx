@@ -1,11 +1,12 @@
 import { t, uiLocale } from "@/i18n/core";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { Check, Copy, KeyRound, Plug, RefreshCw, RotateCcw, Send, ShieldAlert, X } from "lucide-react";
+import { Check, Copy, KeyRound, Plug, RefreshCw, RotateCcw, Send, ShieldAlert, Trash2, X } from "lucide-react";
 import { toast } from "@/lib/toast";
 import {
   crmApiLog,
   crmCreateApiKey,
+  crmDeleteConnection,
   crmListApprovals,
   crmOutbox,
   crmOverview,
@@ -166,18 +167,38 @@ function Connections({ data, reload }) {
     }
   };
 
+  // The name is optional: without one the key is named after the connection and its role.
   const createKey = async (connection) => {
-    if (!keyForm.label.trim()) {
-      toast.error("Donnez un nom à la clé (ex. Atlas · équipe ventes).");
-      return;
-    }
+    if (busy) return;
+    const label = (keyForm.label.trim() || `${connection.name} · ${data.roles[keyForm.role]?.label ?? keyForm.role}`).slice(0, 60);
+    setBusy(`key:${connection.id}`);
     try {
-      const result = await crmCreateApiKey({ data: { id: connection.id, role: keyForm.role, label: keyForm.label.trim(), expires_days: 0 } });
+      const result = await crmCreateApiKey({ data: { id: connection.id, role: keyForm.role, label, expires_days: 0 } });
       setNewKey({ connectionId: connection.id, token: result.token });
       setKeyForm({ role: "agent", label: "" });
+      toast.success("Clé API créée : copiez-la maintenant, elle ne sera plus affichée.");
       await reload();
+      setTimeout(() => document.getElementById(`new-key-${connection.id}`)?.scrollIntoView({ behavior: "smooth", block: "center" }), 50);
     } catch (err) {
       toast.error(err?.message || "Création impossible");
+    } finally {
+      setBusy("");
+    }
+  };
+
+  const remove = async (connection) => {
+    const keys = (connection.api_keys ?? []).filter((key) => !key.revoked).length;
+    const message = `Supprimer la connexion « ${connection.name} » ? ${keys ? `Ses ${keys} clé(s) API cesseront de fonctionner immédiatement. ` : ""}Les événements non envoyés seront annulés. Cette action est définitive.`;
+    if (!window.confirm(t(message))) return;
+    setBusy(`del:${connection.id}`);
+    try {
+      await crmDeleteConnection({ data: { id: connection.id } });
+      toast.success(`Connexion « ${connection.name} » supprimée`);
+      await reload();
+    } catch (err) {
+      toast.error(err?.message || "Suppression impossible");
+    } finally {
+      setBusy("");
     }
   };
 
@@ -246,6 +267,9 @@ function Connections({ data, reload }) {
                 <GhostButton onClick={() => rotate(connection, "inbound_secret")}>
                   <RotateCcw className="mr-1 inline h-3 w-3" /> Secret entrant
                 </GhostButton>
+                <GhostButton onClick={() => remove(connection)} disabled={busy === `del:${connection.id}`} className="!border-[#EF4444]/40 !text-[#EF4444]">
+                  <Trash2 className="mr-1 inline h-3 w-3" /> {busy === `del:${connection.id}` ? "Suppression…" : "Supprimer"}
+                </GhostButton>
               </div>
             </div>
 
@@ -260,7 +284,11 @@ function Connections({ data, reload }) {
               <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-ui-subtle">
                 <KeyRound className="h-3 w-3" /> Clés API du CRM
               </p>
-              {newKey?.connectionId === connection.id && <Secret label="Clé API" value={newKey.token} />}
+              {newKey?.connectionId === connection.id && (
+                <div id={`new-key-${connection.id}`}>
+                  <Secret label="Clé API à coller dans le CRM" value={newKey.token} />
+                </div>
+              )}
               <div className="mt-2 divide-y divide-ui-line border border-ui-line">
                 {connection.api_keys.length === 0 && <p className="px-3 py-2 text-[11px] text-ui-subtle">Aucune clé.</p>}
                 {connection.api_keys.map((key) => (
@@ -292,7 +320,7 @@ function Connections({ data, reload }) {
                 ))}
               </div>
               <div className="mt-2 flex flex-wrap items-end gap-2">
-                <TextField label="Nom de la clé" value={keyForm.label} onChange={(event) => setKeyForm({ ...keyForm, label: event.target.value })} placeholder="Atlas · équipe ventes" />
+                <TextField label="Nom de la clé (optionnel)" value={keyForm.label} onChange={(event) => setKeyForm({ ...keyForm, label: event.target.value })} placeholder={`${connection.name} · ${data.roles[keyForm.role]?.label ?? ""}`} />
                 <SelectField label="Rôle" value={keyForm.role} onChange={(event) => setKeyForm({ ...keyForm, role: event.target.value })}>
                   {Object.entries(data.roles).map(([key, role]) => (
                     <option key={key} value={key}>
@@ -300,7 +328,7 @@ function Connections({ data, reload }) {
                     </option>
                   ))}
                 </SelectField>
-                <PrimaryButton onClick={() => createKey(connection)}>Créer la clé</PrimaryButton>
+                <PrimaryButton onClick={() => createKey(connection)} disabled={busy === `key:${connection.id}`}>{busy === `key:${connection.id}` ? "Création…" : "Créer la clé"}</PrimaryButton>
               </div>
               <p className="mt-1.5 text-[10px] leading-relaxed text-ui-subtle">
                 {data.roles[keyForm.role]?.scopes.map((scope) => CRM_SCOPES[scope]).join(" · ")}

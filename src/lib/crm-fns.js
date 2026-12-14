@@ -184,6 +184,35 @@ export const crmRevokeApiKey = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+// Deletes a connection: its API keys stop working at once, its secrets are erased from the vault, events not yet
+// sent are cancelled and pending CRM requests are refused. Delivery and API logs are kept for the audit trail.
+export const crmDeleteConnection = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.object({ id: z.string().min(1).max(64) }))
+  .handler(async ({ data, context }) => {
+    assertStaff(context, DESK);
+    if (context.user.staff_role !== "super_admin") throw new Error("Seul un super administrateur peut supprimer une connexion CRM.");
+    const { audit, query } = await import("@/lib/db.server");
+    const { forgetConnectionSecrets } = await import("@/lib/crm.server");
+    const service = context.getDb().asServiceRole;
+    const connection = await service.entities.CrmConnection.get(data.id);
+    const pending = asList(await service.entities.CrmApproval.filter({ connection_id: connection.id, status: "pending" }, { limit: 500 }));
+    for (const approval of pending) {
+      await service.entities.CrmApproval.update(approval.id, { status: "declined", resolved_by: context.user.email, resolved_at: new Date().toISOString(), resolution_note: "Connexion CRM supprimée" });
+    }
+    await query("update crm_outbox set status = 'cancelled' where connection_id = $1 and status = 'pending'", [connection.id]);
+    await query("delete from vault_secrets where provider = $1", [`crm:${connection.id}`]);
+    await service.entities.CrmConnection.delete(connection.id);
+    forgetConnectionSecrets(connection.id);
+    await audit(context.user, "crm.connection.deleted", connection.id, {
+      name: connection.name,
+      provider: connection.provider,
+      api_keys: (connection.api_keys ?? []).length,
+      approvals_refused: pending.length,
+    });
+    return { ok: true };
+  });
+
 export const crmTestConnection = createServerFn({ method: "POST" })
   .middleware([requireUser])
   .validator(z.object({ id: z.string().min(1).max(64) }))

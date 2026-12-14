@@ -21,5 +21,16 @@
  "Domaine de la page de paiement (optionnel)": "Payment page domain (optional)",
  "À changer seulement si CPAY vous attribue un domaine de checkout dédié.": "Change only if CPAY gives you a dedicated checkout domain.",
  "Paiement CPAY non initialisé": "CPAY payment not initialised",
- "Paiement CPAY refusé ou annulé": "CPAY payment declined or cancelled"
+ "Paiement CPAY refusé ou annulé": "CPAY payment declined or cancelled",
+ "Clé API créée : copiez-la maintenant, elle ne sera plus affichée.": "API key created: copy it now, it won't be shown again.",
+ "Clé API à coller dans le CRM": "API key to paste into the CRM",
+ "Nom de la clé (optionnel)": "Key name (optional)",
+ "Création…": "Creating…",
+ "Supprimer la connexion « {} » ? Ses {} clé(s) API cesseront de fonctionner immédiatement. Les événements non envoyés seront annulés. Cette action est définitive.": "Delete the connection “{}”? Its {} API key(s) will stop working immediately. Events not yet sent will be cancelled. This cannot be undone.",
+ "Supprimer la connexion « {} » ? Les événements non envoyés seront annulés. Cette action est définitive.": "Delete the connection “{}”? Events not yet sent will be cancelled. This cannot be undone.",
+ "Connexion « {} » supprimée": "Connection “{}” deleted",
+ "Suppression impossible": "Could not delete",
+ "Suppression…": "Deleting…",
+ "Seul un super administrateur peut supprimer une connexion CRM.": "Only a super administrator can delete a CRM connection.",
+ "Supprimer": "Delete"
 }

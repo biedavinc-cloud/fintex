@@ -64,10 +64,12 @@ export async function processCampaigns({ batch = 10 } = {}) {
   let sent = 0;
   for (const row of campaigns) {
     const campaign = row.data;
-    const where = SEGMENTS[campaign.segment]?.where ?? "false";
+    // "list": a campaign sent to named clients only (emails chosen by the desk), same rules otherwise.
+    const listed = campaign.segment === "list" ? (Array.isArray(campaign.emails) ? campaign.emails.map((email) => String(email).toLowerCase()) : []) : null;
+    const where = listed ? "lower(u.email) = any($3::text[])" : SEGMENTS[campaign.segment]?.where ?? "false";
     const recipients = await query(
       `select u.id, u.email, u.full_name from app_users u where ${BASE_WHERE} and ${where} and u.id > $1 order by u.id limit $2`,
-      [campaign.cursor ?? "", batch]
+      listed ? [campaign.cursor ?? "", batch, listed] : [campaign.cursor ?? "", batch]
     );
     const base = await linkTo("");
     let delivered = 0;

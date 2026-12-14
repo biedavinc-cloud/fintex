@@ -186,6 +186,16 @@ export async function testProvider(providerId, settings = {}) {
     return { ok: true, message: `Identifiants Zota acceptés (${creds.environment === "live" ? "live" : "sandbox"}, endpoint ${creds.endpoint_id}).` };
   }
 
+  // CPAY: authentication with the key pair, then the merchant's currency list (nothing is created).
+  if (providerId === "cpay") {
+    try {
+      const { cpayTest } = await import("@/lib/cpay.server");
+      return await cpayTest(creds);
+    } catch (error) {
+      return { ok: false, message: error?.message || "CPAY a refusé les clés." };
+    }
+  }
+
   // PayUnit and iZiChange expose no read-only credential check in their public docs: the credentials are
   // validated on the first real transaction.
   return { ok: true, message: "Identifiants enregistrés et chiffrés. Ce PSP n'offre pas de test sans transaction." };

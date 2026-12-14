@@ -1,6 +1,6 @@
 // Bonus rules configured by the desk (admin > Paramètres). The welcome bonus can differ by payment method:
 // crypto deposits (USDT) get `welcome_bonus_crypto_percent`, every other method `welcome_bonus_percent`.
-export const CRYPTO_PROVIDERS = ["usdt_trc20", "izichange_usdt"];
+export const CRYPTO_PROVIDERS = ["usdt_trc20", "izichange_usdt", "cpay"];
 export const isCryptoProvider = (provider) => CRYPTO_PROVIDERS.includes(provider);
 export const DEFAULT_BONUS_PERCENT = 20;
 export const DEFAULT_CRYPTO_BONUS_PERCENT = 50;

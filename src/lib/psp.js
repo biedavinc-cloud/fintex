@@ -43,6 +43,12 @@ export const PROVIDERS = [
     note: "Page de paiement sécurisée Zota (carte bancaire et méthodes de paiement locales). Montant en USD, crédit automatique dès confirmation.",
   },
   {
+    id: "cpay",
+    label: "Crypto (CPAY)",
+    tag: "USDT · USDC · BTC · ETH",
+    note: "Page de paiement sécurisée CPAY : choisissez la crypto et le réseau, puis envoyez le montant affiché. Crédit automatique dès confirmation sur la blockchain.",
+  },
+  {
     id: "paypal",
     label: "PayPal",
     tag: "Compte PayPal",
@@ -72,6 +78,8 @@ export function isProviderConfigured(settings = {}, id, vaults = new Set()) {
       return vaults.has("korapay");
     case "zota":
       return vaults.has("zota");
+    case "cpay":
+      return vaults.has("cpay");
     case "paypal_checkout":
       return vaults.has("paypal") || Boolean(settings.paypal_checkout_link);
     case "usdt_trc20":
@@ -91,7 +99,7 @@ export const isProviderAvailable = (settings, id, vaults) =>
   isProviderEnabled(settings, id) && isProviderConfigured(settings ?? {}, id, vaults);
 
 // Providers whose payment happens on the PSP's own secure page (redirect, then server-side confirmation).
-export const HOSTED_CHECKOUT = ["payunit", "korapay", "zota"];
+export const HOSTED_CHECKOUT = ["payunit", "korapay", "zota", "cpay"];
 export const isHostedCheckout = (id) => HOSTED_CHECKOUT.includes(id);
 
 export const providerLabel = (id) => PROVIDERS.find((provider) => provider.id === id)?.label ?? id;
@@ -115,6 +123,9 @@ export function buildInstructions(provider, amount, reference, settings = {}) {
   } else if (provider === "korapay" || provider === "zota") {
     lines.push(`Montant du dépôt : ${amountText}, à régler sur la page de paiement sécurisée ${provider === "korapay" ? "Korapay" : "Zota"}.`);
     lines.push("Votre compte est crédité automatiquement dès la confirmation du paiement.");
+  } else if (provider === "cpay") {
+    lines.push(`Montant du dépôt : ${amountText}, à régler en crypto (USDT, USDC, BTC ou ETH) sur la page de paiement sécurisée CPAY.`);
+    lines.push("Envoyez exactement le montant affiché, sur le réseau indiqué : votre compte est crédité automatiquement dès la confirmation sur la blockchain.");
   } else if (provider === "payunit") {
     lines.push(`Montant à régler : ${amountText} via PayUnit.`);
     lines.push(`Identifiant marchand : ${settings.payunit_merchant || "à configurer par le desk"}.`);
@@ -135,7 +146,7 @@ export function buildInstructions(provider, amount, reference, settings = {}) {
     }
   }
   // Only a bank transfer carries a free-text reference the desk can match.
-  if (!["usdt_trc20", "izichange_usdt", "paypal", "korapay", "zota"].includes(provider)) {
+  if (!["usdt_trc20", "izichange_usdt", "paypal", "korapay", "zota", "cpay"].includes(provider)) {
     lines.push(`Référence à indiquer impérativement dans le libellé : ${reference}.`);
   }
   return lines.join("\n");

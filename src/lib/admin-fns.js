@@ -501,7 +501,7 @@ export const adminSaveSettings = createServerFn({ method: "POST" })
       disabled_providers: z
         .array(z.string().max(40))
         .max(20)
-        .transform((ids) => ids.filter((id) => ["paypal_checkout", "izichange_usdt", "usdt_trc20", "payunit", "korapay", "zota", "paypal", "bank_transfer"].includes(id)))
+        .transform((ids) => ids.filter((id) => ["paypal_checkout", "izichange_usdt", "usdt_trc20", "payunit", "korapay", "zota", "cpay", "paypal", "bank_transfer"].includes(id)))
         .optional(),
       support_email: z.string().trim().max(120).refine((value) => !value || /^\S+@\S+\.\S+$/.test(value), "E-mail du support invalide").optional(),
       support_phone: z.string().trim().max(40).regex(/^[+0-9 ()-]*$/, "Téléphone : chiffres, espaces et + uniquement").optional(),

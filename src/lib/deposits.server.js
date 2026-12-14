@@ -268,11 +268,21 @@ export async function confirmZotaOrder(db, order) {
   });
 }
 
+export async function confirmCpayOrder(db, order) {
+  if (order.provider !== "cpay" || order.type !== "deposit" || !order.psp_transaction_id) return order.status;
+  if (!["pending", "awaiting_review"].includes(order.status)) return order.status;
+  const { cpayStatus } = await import("@/lib/cpay.server");
+  const result = await cpayStatus({ checkoutId: order.psp_transaction_id, identifier: order.psp_provider_id, createdAt: order.created_date });
+  if (result.status === "NOT_FOUND") return order.status;
+  return settleHosted(db, order, { label: "CPAY", success: result.status === "SUCCESS", failed: result.status === "FAILED", result });
+}
+
 // Confirmation of any PSP whose payment happens on its own page (return page, webhooks, sweep).
 export async function confirmHostedOrder(db, order) {
   if (order.provider === "paypal_checkout") return confirmPaypalOrder(db, order);
   if (order.provider === "korapay") return confirmKorapayOrder(db, order);
   if (order.provider === "zota") return confirmZotaOrder(db, order);
+  if (order.provider === "cpay") return confirmCpayOrder(db, order);
   return confirmPayunitOrder(db, order);
 }
 

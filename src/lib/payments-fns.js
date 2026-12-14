@@ -31,7 +31,7 @@ import { payunitInitialize, usdToXafRate } from "@/lib/payunit.server";
 import { paypalCreateCardOrder, paypalPublicConfig } from "@/lib/paypal.server";
 
 const asList = (result) => (Array.isArray(result) ? result : result?.items ?? []);
-const PROVIDER = z.enum(["paypal_checkout", "izichange_usdt", "usdt_trc20", "payunit", "korapay", "zota", "paypal", "bank_transfer"]);
+const PROVIDER = z.enum(["paypal_checkout", "izichange_usdt", "usdt_trc20", "payunit", "korapay", "zota", "cpay", "paypal", "bank_transfer"]);
 
 const makeReference = (prefix) =>
   `${prefix}-${Date.now().toString(36).toUpperCase()}${Math.floor(Math.random() * 900 + 100)}`;
@@ -138,6 +138,7 @@ export const createDepositOrder = createServerFn({ method: "POST" })
     if (data.provider === "payunit") return startPayunitCheckout(db, order);
     if (data.provider === "korapay") return startKorapayCheckout(db, order, profile, context.user);
     if (data.provider === "zota") return startZotaCheckout(db, order, profile, context.user);
+    if (data.provider === "cpay") return startCpayCheckout(db, order);
     if (data.provider === "paypal_checkout" && (await configuredVaults()).has("paypal")) return startPaypalCheckout(db, order);
     return clientOrderView(order);
   });
@@ -206,6 +207,33 @@ async function startKorapayCheckout(db, order, profile, user) {
     return clientOrderView(updated);
   } catch (error) {
     await failCheckout(service, order, "Korapay");
+    throw error;
+  }
+}
+
+// CPAY: crypto checkout priced at the exact USD amount (one checkout per deposit). Credited once CPAY reports
+// a completed charge, re-read from the API (return page, callback or cron sweep).
+async function startCpayCheckout(db, order) {
+  const service = db.asServiceRole;
+  try {
+    const { cpayCreateCheckout } = await import("@/lib/cpay.server");
+    const request = getRequest();
+    const result = await cpayCreateCheckout({
+      reference: order.reference,
+      usdAmount: order.amount,
+      orderId: order.id,
+      returnUrl: appUrl(request, `/gestion-fonds?psp=${encodeURIComponent(order.id)}`),
+    });
+    const updated = await service.entities.PaymentOrder.update(order.id, {
+      psp_transaction_id: result.checkoutId,
+      psp_provider_id: result.identifier,
+      psp_amount: result.amount,
+      psp_currency: result.currency,
+      checkout_url: result.url,
+    });
+    return clientOrderView(updated);
+  } catch (error) {
+    await failCheckout(service, order, "CPAY");
     throw error;
   }
 }

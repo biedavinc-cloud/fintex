@@ -206,7 +206,7 @@ export async function runRiskSweep({ refresh = false } = {}) {
 
   // PayUnit deposits still open (webhook missed or client never came back): re-check them for 24 h.
   const hosted = [];
-  for (const provider of ["payunit", "korapay", "zota"]) {
+  for (const provider of ["payunit", "korapay", "zota", "cpay"]) {
     hosted.push(...asList(await service.entities.PaymentOrder.filter({ provider, status: "pending" }, { limit: 30 })));
   }
   for (const order of hosted) {

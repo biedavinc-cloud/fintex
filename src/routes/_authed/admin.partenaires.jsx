@@ -5,7 +5,8 @@ import { Download, Loader2, RefreshCw, X } from "lucide-react";
 import { toast } from "@/lib/toast";
 import { downloadCsv } from "@/lib/csv";
 import { formatMoney } from "@/lib/instruments";
-import { FLAG_LABELS, PARTNER_STATUS, REFERRAL_STATUS, WITHDRAWAL_STATUS, monthOf } from "@/lib/partners";
+import { DOC_STATUS, FLAG_LABELS, KYB_DOCUMENTS, PARTNER_STATUS, REFERRAL_STATUS, WITHDRAWAL_STATUS, monthOf } from "@/lib/partners";
+import { db } from "@/api/client";
 import {
   adminCloseMonth,
   adminCommissionReport,
@@ -19,6 +20,7 @@ import {
   adminPartnersOverview,
   adminProposeConfig,
   adminRequestAdjustment,
+  adminReviewPartnerDocument,
   adminReviewReferral,
   adminUpdatePartner,
   adminValidateMonth,
@@ -41,7 +43,15 @@ const STATUS_TONE = { pending: "warn", active: "up", suspended: "down", rejected
 const REF_TONE = { attributed: "info", review: "warn", qualified: "up", rejected: "down", reversed: "down" };
 const WD_TONE = { pending: "info", under_review: "warn", approved: "info", processing: "warn", paid: "up", rejected: "down" };
 const MONTH_STATUS = { open: "En cours", closed: "En validation", validated: "Validé" };
-const APPLICATION_LABELS = { kind: "Type", company: "Société", website: "Site web", channels: "Canaux de promotion", audience: "Audience", country: "Pays", master_code: "Master IB demandé" };
+const APPLICATION_LABELS = {
+  entity_type: "Statut",
+  registration_number: "N° d'immatriculation",
+  incorporation_country: "Pays d'immatriculation",
+  registered_address: "Siège",
+  beneficial_owners: "Bénéficiaires effectifs",
+  pep: "PPE",
+  kind: "Type",
+  company: "Société", website: "Site web", channels: "Canaux de promotion", audience: "Audience", country: "Pays", master_code: "Master IB demandé" };
 const th = "py-2 pr-3 text-left text-[9.5px] font-semibold uppercase tracking-[0.12em] text-ui-subtle";
 const td = "py-2 pr-3 align-top";
 
@@ -125,6 +135,11 @@ function PartnerFile({ id, onClose, onChanged, staffRole }) {
     if (note === null) return;
     if (await run(() => adminDecidePartner({ data: { id, action, note } }), "Décision enregistrée")) refresh();
   };
+  const reviewDoc = async (docId, approve) => {
+    const note = approve ? "" : ask("Motif du refus (communiqué au partenaire) :");
+    if (note === null || (!approve && !note)) return;
+    if (await run(() => adminReviewPartnerDocument({ data: { id: docId, approve, ...(note ? { note } : {}) } }), approve ? "Document validé" : "Document refusé")) refresh();
+  };
   const save = async () => {
     const payload = { id, kind: form.kind, parent_code: form.parent_code.trim() || null, can_recruit: form.can_recruit, master_share_pct: Number(form.master_share_pct) || 0, eligible: form.eligible, ...(form.eligibility_note ? { eligibility_note: form.eligibility_note } : {}) };
     if (await run(() => adminUpdatePartner({ data: payload }), "Partenaire mis à jour")) refresh();
@@ -174,12 +189,71 @@ function PartnerFile({ id, onClose, onChanged, staffRole }) {
         )}
         <div className="grid gap-2 text-[11px] text-ui-muted sm:grid-cols-2">
           {Object.entries(p.application ?? {})
-            .filter(([key, value]) => value && !["applied_at", "terms_accepted_at"].includes(key))
+            .filter(([key, value]) => value && !["applied_at", "terms_accepted_at", "sanctions_confirmed", "marketing_confirmed"].includes(key))
             .map(([key, value]) => (
               <p key={key}>
-                <span className="text-ui-subtle">{APPLICATION_LABELS[key] ?? key}</span> · {key === "kind" ? (value === "affiliate" ? t("Affilié") : "IB") : String(value)}
+                <span className="text-ui-subtle">{APPLICATION_LABELS[key] ?? key}</span> ·{" "}
+                {key === "kind"
+                  ? value === "affiliate"
+                    ? t("Affilié")
+                    : "IB"
+                  : key === "entity_type"
+                    ? value === "company"
+                      ? t("Société")
+                      : t("Particulier")
+                    : key === "pep"
+                      ? value === "yes"
+                        ? t("Oui — vérification renforcée")
+                        : t("Non")
+                      : String(value)}
               </p>
             ))}
+        </div>
+
+        <div className="border border-ui-line p-3">
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ui-subtle">{data.kyb.entityType === "company" ? "KYC / KYB" : "KYC"}</p>
+            <Badge tone={data.kyb.ready ? "up" : "warn"}>{data.kyb.ready ? "Dossier complet" : "Dossier incomplet"}</Badge>
+          </div>
+          <p className="text-[11.5px] text-ui-muted">
+            {t("KYC du demandeur")} :{" "}
+            <Badge tone={{ approved: "up", pending: "warn", rejected: "down" }[data.kyb.kycStatus] ?? "neutral"}>{{ approved: "Validé", pending: "En vérification", rejected: "Refusé" }[data.kyb.kycStatus] ?? "Non soumis"}</Badge>
+            <span className="ml-2 text-[10.5px] text-ui-subtle">{t("à valider dans Vérifications KYC")}</span>
+          </p>
+          {data.kyb.entityType === "company" && (
+            <div className="mt-2 space-y-1.5">
+              {KYB_DOCUMENTS.map((doc) => {
+                const current = data.kyb.latest[doc.id];
+                return (
+                  <div key={doc.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-ui-line/60 pt-1.5 text-[11px]">
+                    <span className="text-ui-strong">
+                      {t(doc.label)} {doc.required ? "" : <span className="text-ui-subtle">{t("(facultatif)")}</span>}
+                    </span>
+                    {current ? (
+                      <span className="flex items-center gap-1.5">
+                        <button type="button" className="text-[#C8A96A] underline" onClick={() => window.open(db.files.url({ file_uri: current.file_uri }).signed_url, "_blank", "noopener")}>
+                          {current.file_name}
+                        </button>
+                        <Badge tone={{ approved: "up", pending: "warn", rejected: "down" }[current.status]}>{DOC_STATUS[current.status]}</Badge>
+                        {canCompliance && current.status === "pending" && (
+                          <>
+                            <GhostButton className="px-2 py-0.5" onClick={() => reviewDoc(current.id, true)}>
+                              Valider
+                            </GhostButton>
+                            <DangerButton className="px-2 py-0.5" onClick={() => reviewDoc(current.id, false)}>
+                              Refuser
+                            </DangerButton>
+                          </>
+                        )}
+                      </span>
+                    ) : (
+                      <span className="text-ui-subtle">{t("Non fourni")}</span>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
 
         <div className="grid grid-cols-2 gap-2 lg:grid-cols-5">

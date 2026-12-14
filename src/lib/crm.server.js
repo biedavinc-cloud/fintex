@@ -6,6 +6,7 @@
 //
 // Connections are CrmConnection records (back-office > CRM). The single webhook configured in the former
 // settings form (PlatformSetting.crm_*) keeps working as the connection "legacy".
+import { getEnv } from "@/lib/env.server";
 import { CRM_EVENTS as EVENTS } from "@/lib/crm/catalog";
 import { buildDelivery } from "@/lib/crm/adapters.server";
 import { query, queryOne } from "@/lib/db.server";
@@ -112,6 +113,8 @@ function subscribed(connection, event) {
 
 // Records an event for every subscribed connection and tries to deliver it right away (bounded); what is not
 // delivered now is retried by the sweep. `payload.client_id` (or user_id) attaches the client snapshot.
+const crmDeliveryOff = () => String(getEnv()?.CRM_DELIVERY ?? "").toLowerCase() === "off";
+
 // Events after which a referred client may become a qualified trader for the partner programme.
 const PARTNER_EVENTS = new Set(["kyc.approved", "deposit.completed", "trade.first", "trade.opened", "client.updated"]);
 
@@ -122,6 +125,8 @@ export async function dispatchCrmEvent(_db, event, payload = {}) {
       .then(({ evaluateReferral }) => evaluateReferral(referredId, { trigger: event }))
       .catch((error) => console.error("partner_evaluate", event, error?.message ?? error));
   }
+  // A local/test server (CRM_DELIVERY=off in .dev.vars) shares the database but must never feed real CRMs.
+  if (crmDeliveryOff()) return false;
   try {
     const connections = (await activeConnections()).filter((connection) => subscribed(connection, event));
     if (!connections.length) return false;
@@ -209,6 +214,7 @@ async function deliver(outboxId, connection, envelope, attempts) {
 
 // Background retries (called by the sweep): due deliveries, a bounded number per run.
 export async function flushCrmOutbox({ limit = 8 } = {}) {
+  if (crmDeliveryOff()) return 0;
   const due = await query(
     `update crm_outbox set next_attempt_at = now() + interval '2 minutes'
       where id in (select id from crm_outbox where status = 'pending' and next_attempt_at <= now() order by id limit $1 for update skip locked)

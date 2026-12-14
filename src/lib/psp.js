@@ -31,6 +31,18 @@ export const PROVIDERS = [
     note: "Page de paiement sécurisée PayUnit (Mobile Money, carte). Montant en USD, crédit automatique dès confirmation.",
   },
   {
+    id: "korapay",
+    label: "Korapay",
+    tag: "Carte · Virement · Mobile Money",
+    note: "Page de paiement sécurisée Korapay (carte, virement, Mobile Money). Montant en USD, crédit automatique dès confirmation.",
+  },
+  {
+    id: "zota",
+    label: "Zota",
+    tag: "Carte · Méthodes locales",
+    note: "Page de paiement sécurisée Zota (carte bancaire et méthodes de paiement locales). Montant en USD, crédit automatique dès confirmation.",
+  },
+  {
     id: "paypal",
     label: "PayPal",
     tag: "Compte PayPal",
@@ -56,6 +68,10 @@ export function isProviderConfigured(settings = {}, id, vaults = new Set()) {
   switch (id) {
     case "payunit":
       return vaults.has("payunit");
+    case "korapay":
+      return vaults.has("korapay");
+    case "zota":
+      return vaults.has("zota");
     case "paypal_checkout":
       return vaults.has("paypal") || Boolean(settings.paypal_checkout_link);
     case "usdt_trc20":
@@ -73,6 +89,10 @@ export function isProviderConfigured(settings = {}, id, vaults = new Set()) {
 
 export const isProviderAvailable = (settings, id, vaults) =>
   isProviderEnabled(settings, id) && isProviderConfigured(settings ?? {}, id, vaults);
+
+// Providers whose payment happens on the PSP's own secure page (redirect, then server-side confirmation).
+export const HOSTED_CHECKOUT = ["payunit", "korapay", "zota"];
+export const isHostedCheckout = (id) => HOSTED_CHECKOUT.includes(id);
 
 export const providerLabel = (id) => PROVIDERS.find((provider) => provider.id === id)?.label ?? id;
 
@@ -92,6 +112,9 @@ export function buildInstructions(provider, amount, reference, settings = {}) {
     lines.push(`Adresse de dépôt : ${settings.usdt_address || "à configurer par le desk"}.`);
     lines.push("Les frais de réseau sont à votre charge : si votre plateforme les déduit du montant envoyé, c'est le montant reçu qui est crédité.");
     lines.push("Une fois l'envoi effectué, collez le hash de la transaction (TxID, 64 caractères) : il est vérifié sur la blockchain et votre compte est crédité automatiquement.");
+  } else if (provider === "korapay" || provider === "zota") {
+    lines.push(`Montant du dépôt : ${amountText}, à régler sur la page de paiement sécurisée ${provider === "korapay" ? "Korapay" : "Zota"}.`);
+    lines.push("Votre compte est crédité automatiquement dès la confirmation du paiement.");
   } else if (provider === "payunit") {
     lines.push(`Montant à régler : ${amountText} via PayUnit.`);
     lines.push(`Identifiant marchand : ${settings.payunit_merchant || "à configurer par le desk"}.`);
@@ -112,7 +135,7 @@ export function buildInstructions(provider, amount, reference, settings = {}) {
     }
   }
   // Only a bank transfer carries a free-text reference the desk can match.
-  if (!["usdt_trc20", "izichange_usdt", "paypal"].includes(provider)) {
+  if (!["usdt_trc20", "izichange_usdt", "paypal", "korapay", "zota"].includes(provider)) {
     lines.push(`Référence à indiquer impérativement dans le libellé : ${reference}.`);
   }
   return lines.join("\n");

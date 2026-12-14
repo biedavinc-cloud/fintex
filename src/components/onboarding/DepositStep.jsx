@@ -203,7 +203,7 @@ export default function DepositStep({ state, onSaved, onNext }) {
 
           <div className="mt-5 flex flex-wrap items-center gap-3">
             <PrimaryButton type="button" onClick={create} disabled={busy || !providers.length} className="inline-flex items-center gap-2">
-              {busy ? "Création…" : provider === "payunit" || (provider === "paypal_checkout" && paypalApi) ? "Payer maintenant" : "Générer les instructions"}
+              {busy ? "Création…" : ["payunit", "korapay", "zota"].includes(provider) || (provider === "paypal_checkout" && paypalApi) ? "Payer maintenant" : "Générer les instructions"}
               {!busy && <ArrowRight className="h-3.5 w-3.5" />}
             </PrimaryButton>
             <p className="text-[10px] text-ui-subtle">Aucun frais de dépôt · crédit en USD.</p>

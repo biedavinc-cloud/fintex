@@ -1,11 +1,12 @@
 import { t, uiLocale } from "@/i18n/core";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Check, Copy, Crown, Loader2, Minus, Trophy, Users } from "lucide-react";
+import { Check, Copy, Crown, FileUp, Loader2, Minus, ShieldCheck, Trophy, Users } from "lucide-react";
 import { toast } from "@/lib/toast";
 import { formatMoney } from "@/lib/instruments";
-import { BENEFICIARY_METHODS, PARTNER_STATUS, REFERRAL_STATUS, WITHDRAWAL_STATUS } from "@/lib/partners";
-import { applyPartner, checkMasterCode, getPartnerPortal, requestPartnerWithdrawal, savePartnerBeneficiary } from "@/lib/partners-fns";
+import { BENEFICIARY_METHODS, DOC_STATUS, KYB_DOCUMENTS, PARTNER_STATUS, REFERRAL_STATUS, WITHDRAWAL_STATUS } from "@/lib/partners";
+import { applyPartner, checkMasterCode, getPartnerPortal, requestPartnerWithdrawal, savePartnerBeneficiary, uploadPartnerDocument } from "@/lib/partners-fns";
+import { db } from "@/api/client";
 import AppShell from "@/components/app/AppShell";
 import PageHeader from "@/components/app/PageHeader";
 import Panel from "@/components/app/Panel";
@@ -82,7 +83,24 @@ function LevelScale({ levels, current }) {
 }
 
 function Application({ program, master: initialMaster, onDone }) {
-  const [form, setForm] = useState({ kind: "ib", company: "", website: "", channels: "", audience: "", country: "", master_code: initialMaster ?? "", accept_terms: false });
+  const [form, setForm] = useState({
+    kind: "ib",
+    entity_type: "individual",
+    company: "",
+    registration_number: "",
+    incorporation_country: "",
+    registered_address: "",
+    beneficial_owners: "",
+    website: "",
+    channels: "",
+    audience: "",
+    country: "",
+    master_code: initialMaster ?? "",
+    pep: "no",
+    sanctions_confirmed: false,
+    marketing_confirmed: false,
+    accept_terms: false,
+  });
   const [masterOk, setMasterOk] = useState(null);
   const [busy, setBusy] = useState(false);
   const set = (key) => (event) => setForm((current) => ({ ...current, [key]: event.target.type === "checkbox" ? event.target.checked : event.target.value }));
@@ -104,15 +122,16 @@ function Application({ program, master: initialMaster, onDone }) {
 
   const submit = async (event) => {
     event.preventDefault();
-    if (!form.accept_terms) {
-      toast.error(t("Acceptez les conditions du programme partenaire."));
+    if (!form.accept_terms || !form.sanctions_confirmed || !form.marketing_confirmed) {
+      toast.error(t("Confirmez les déclarations et acceptez les conditions du programme partenaire."));
       return;
     }
     setBusy(true);
     try {
-      const { accept_terms: _accepted, master_code, ...rest } = form;
-      const clean = Object.fromEntries(Object.entries(rest).filter(([, value]) => value !== ""));
-      await applyPartner({ data: { ...clean, ...(master_code && masterOk ? { master_code } : {}), accept_terms: true } });
+      const { accept_terms: _accepted, sanctions_confirmed: _s, marketing_confirmed: _m, master_code, ...rest } = form;
+      const company = ["company", "registration_number", "incorporation_country", "registered_address", "beneficial_owners"];
+      const clean = Object.fromEntries(Object.entries(rest).filter(([key, value]) => value !== "" && (form.entity_type === "company" || !company.includes(key))));
+      await applyPartner({ data: { ...clean, ...(master_code && masterOk ? { master_code } : {}), sanctions_confirmed: true, marketing_confirmed: true, accept_terms: true } });
       toast.success(t("Candidature envoyée"));
       onDone();
     } catch (error) {
@@ -131,10 +150,26 @@ function Application({ program, master: initialMaster, onDone }) {
               <option value="ib">Introducing Broker (IB)</option>
               <option value="affiliate">Affilié</option>
             </SelectField>
-            <TextField label="Société (facultatif)" value={form.company} onChange={set("company")} maxLength={120} />
+            <SelectField label="Vous postulez en tant que" value={form.entity_type} onChange={set("entity_type")}>
+              <option value="individual">Particulier</option>
+              <option value="company">Société</option>
+            </SelectField>
             <TextField label="Site web ou réseau principal" value={form.website} onChange={set("website")} maxLength={200} placeholder="https://" />
             <TextField label="Pays d'activité" value={form.country} onChange={set("country")} maxLength={60} placeholder="Émirats arabes unis" />
           </div>
+          {form.entity_type === "company" && (
+            <div className="space-y-3 border border-ui-line p-3">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ui-subtle">Société (KYB)</p>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <TextField label="Raison sociale" value={form.company} onChange={set("company")} maxLength={120} required />
+                <TextField label="Numéro d'immatriculation" value={form.registration_number} onChange={set("registration_number")} maxLength={60} required />
+                <TextField label="Pays d'immatriculation" value={form.incorporation_country} onChange={set("incorporation_country")} maxLength={60} placeholder="Chypre" required />
+                <TextField label="Adresse du siège" value={form.registered_address} onChange={set("registered_address")} maxLength={240} placeholder="Limassol, Chypre" required />
+              </div>
+              <TextAreaField label="Bénéficiaires effectifs (25 % et plus) et administrateurs" value={form.beneficial_owners} onChange={set("beneficial_owners")} maxLength={400} className="min-h-[64px]" placeholder={t("Nom, fonction, pourcentage détenu")} required />
+              <p className="text-[10.5px] text-ui-subtle">Après l'envoi, vous déposerez les documents de la société (certificat de constitution, statuts, justificatif d'adresse, pièces des bénéficiaires effectifs).</p>
+            </div>
+          )}
           <TextAreaField label="Comment présenterez-vous Fintex ?" value={form.channels} onChange={set("channels")} maxLength={400} required placeholder={t("Communauté de traders, formation, réseaux sociaux…")} />
           <TextAreaField label="Votre audience (facultatif)" value={form.audience} onChange={set("audience")} maxLength={400} className="min-h-[64px]" />
           <TextField
@@ -144,6 +179,18 @@ function Application({ program, master: initialMaster, onDone }) {
             maxLength={16}
             hint={masterOk === true ? "Vous rejoindrez ce Master IB comme Sub-IB." : masterOk === false ? "Code Master IB inconnu : il sera ignoré." : "Si un Master IB vous a invité."}
           />
+          <SelectField label="Personne politiquement exposée (PPE)" value={form.pep} onChange={set("pep")}>
+            <option value="no">Non, ni moi ni un proche ni un bénéficiaire effectif</option>
+            <option value="yes">Oui (une vérification renforcée sera faite)</option>
+          </SelectField>
+          <label className="flex items-start gap-2 text-[11px] leading-relaxed text-ui-muted">
+            <input type="checkbox" checked={form.sanctions_confirmed} onChange={set("sanctions_confirmed")} className="mt-0.5" />
+            <span>Je certifie que ni moi ni la société ni ses bénéficiaires effectifs ne figurons sur une liste de sanctions internationales, et que les informations fournies sont exactes.</span>
+          </label>
+          <label className="flex items-start gap-2 text-[11px] leading-relaxed text-ui-muted">
+            <input type="checkbox" checked={form.marketing_confirmed} onChange={set("marketing_confirmed")} className="mt-0.5" />
+            <span>Je m'engage à une promotion loyale : aucune promesse de gain, mention du risque des CFD, pas de spam ni d'usage de la marque Fintex dans des publicités payantes sans accord écrit.</span>
+          </label>
           <label className="flex items-start gap-2 text-[11px] leading-relaxed text-ui-muted">
             <input type="checkbox" checked={form.accept_terms} onChange={set("accept_terms")} className="mt-0.5" />
             <span>
@@ -165,6 +212,73 @@ function Application({ program, master: initialMaster, onDone }) {
         </ul>
       </Panel>
     </div>
+  );
+}
+
+function Verification({ kyb, onChanged }) {
+  const [busy, setBusy] = useState("");
+  const upload = async (docType, file) => {
+    if (!file) return;
+    setBusy(docType);
+    try {
+      const { file_uri } = await db.files.upload({ file });
+      await uploadPartnerDocument({ data: { doc_type: docType, file_uri, file_name: file.name.slice(0, 160) } });
+      toast.success(t("Document envoyé"));
+      onChanged();
+    } catch (error) {
+      toast.error(error?.message || t("Envoi impossible"));
+    } finally {
+      setBusy("");
+    }
+  };
+  const KYC = { approved: ["Validé", "up"], pending: ["En vérification", "warn"], rejected: ["Refusé", "down"] };
+  const [kycLabel, kycTone] = KYC[kyb.kycStatus] ?? ["À compléter", "neutral"];
+  const TONE = { approved: "up", pending: "warn", rejected: "down" };
+  const docs = kyb.entityType === "company" ? KYB_DOCUMENTS : [];
+  return (
+    <Panel title="Vérification du partenaire" subtitle={kyb.entityType === "company" ? "KYC du demandeur et KYB de la société : l'activation suit la validation de chaque élément." : "Votre KYC doit être validé avant l'activation de votre espace partenaire."}>
+      <div className="space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 border border-ui-line px-3 py-2.5">
+          <div className="flex items-center gap-2">
+            <ShieldCheck className="h-4 w-4 text-[#C8A96A]" />
+            <span className="text-[12px] font-semibold text-ui-strong">{kyb.entityType === "company" ? "KYC du représentant légal" : "Vérification d'identité (KYC)"}</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <Badge tone={kycTone}>{kycLabel}</Badge>
+            {kyb.kycStatus !== "approved" && kyb.kycStatus !== "pending" && (
+              <Link to="/verification-kyc" className="text-[11px] font-semibold text-[#C8A96A] underline">
+                Compléter mon KYC
+              </Link>
+            )}
+          </div>
+        </div>
+        {docs.map((doc) => {
+          const current = kyb.latest[doc.id];
+          return (
+            <div key={doc.id} className="flex flex-wrap items-center justify-between gap-2 border border-ui-line px-3 py-2.5">
+              <div className="min-w-0">
+                <p className="text-[12px] font-semibold text-ui-strong">
+                  {t(doc.label)} {!doc.required && <span className="text-[10.5px] font-normal text-ui-subtle">{t("(facultatif)")}</span>}
+                </p>
+                {current && <p className="truncate text-[10.5px] text-ui-subtle">{current.file_name}</p>}
+                {current?.status === "rejected" && current.note && <p className="text-[10.5px] text-[#EF4444]">{current.note}</p>}
+              </div>
+              <div className="flex items-center gap-2">
+                {current && <Badge tone={TONE[current.status]}>{DOC_STATUS[current.status]}</Badge>}
+                {current?.status !== "approved" && (
+                  <label className={`flex cursor-pointer items-center gap-1 border border-ui-line px-2.5 py-1.5 text-[10.5px] font-semibold text-ui-muted hover:text-ui-strong ${busy ? "pointer-events-none opacity-50" : ""}`}>
+                    {busy === doc.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <FileUp className="h-3.5 w-3.5" />}
+                    {current ? t("Remplacer") : t("Envoyer")}
+                    <input type="file" accept="image/jpeg,image/png,image/webp,image/heic,application/pdf" className="hidden" onChange={(event) => upload(doc.id, event.target.files?.[0])} />
+                  </label>
+                )}
+              </div>
+            </div>
+          );
+        })}
+        <p className="pt-1 text-[10.5px] text-ui-subtle">PDF, JPG, PNG, WEBP ou HEIC, 10 Mo maximum. Documents stockés de façon privée, consultés uniquement par l'équipe conformité.</p>
+      </div>
+    </Panel>
   );
 }
 
@@ -626,16 +740,21 @@ function PartnerPage() {
       ) : !data.partner ? (
         <Application program={data.program} master={master} onDone={load} />
       ) : data.partner.status !== "active" ? (
-        <Panel title="Ma candidature" actions={<Badge tone={data.partner.status === "pending" ? "warn" : "down"}>{PARTNER_STATUS[data.partner.status]}</Badge>}>
-          <div className="flex items-start gap-3">
-            <Users className="mt-0.5 h-5 w-5 text-[#C8A96A]" />
-            <p className="text-[12px] leading-relaxed text-ui-muted">
-              {data.partner.status === "pending"
-                ? `Votre candidature (code réservé ${data.partner.code}) est en cours d'examen par notre équipe conformité. Vous serez prévenu par e-mail dès son activation.`
-                : "Votre espace partenaire n'est pas actif. Contactez le service partenaires pour plus d'informations."}
-            </p>
-          </div>
-        </Panel>
+        <div className="grid gap-4 xl:grid-cols-[1fr_1.2fr]">
+          <Panel title="Ma candidature" actions={<Badge tone={data.partner.status === "pending" ? "warn" : "down"}>{PARTNER_STATUS[data.partner.status]}</Badge>}>
+            <div className="flex items-start gap-3">
+              <Users className="mt-0.5 h-5 w-5 text-[#C8A96A]" />
+              <p className="text-[12px] leading-relaxed text-ui-muted">
+                {data.partner.status === "pending"
+                  ? data.kyb?.ready
+                    ? `Votre dossier (code réservé ${data.partner.code}) est complet et en cours d'examen par notre équipe conformité. Vous serez prévenu par e-mail dès son activation.`
+                    : `Votre code ${data.partner.code} est réservé. Complétez les vérifications ci-contre : votre dossier sera examiné dès que tout est validé.`
+                  : "Votre espace partenaire n'est pas actif. Contactez le service partenaires pour plus d'informations."}
+              </p>
+            </div>
+          </Panel>
+          {data.partner.status === "pending" && data.kyb && <Verification kyb={data.kyb} onChanged={load} />}
+        </div>
       ) : (
         <Dashboard data={data} reload={load} />
       )}

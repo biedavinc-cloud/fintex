@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowUpRight, Loader2 } from "lucide-react";
 import { adminOverview } from "@/lib/admin-fns";
+import { adminFeedHealth } from "@/lib/feed-fns";
 import { formatMoney } from "@/lib/instruments";
 import { Badge } from "@/components/app/ui";
 
@@ -17,6 +18,44 @@ function Tile({ label, value, hint, tone }) {
       <p className="text-[9px] font-semibold uppercase tracking-[0.14em] text-ui-subtle">{label}</p>
       <p className={`tnum mt-1 text-[19px] font-semibold ${tone ?? "text-ui-strong"}`}>{value}</p>
       {hint && <p className="mt-0.5 text-[9.5px] text-ui-faint">{hint}</p>}
+    </div>
+  );
+}
+
+const FEED_CLASS = { Forex: "Forex", Crypto: "Crypto", Metals: "Métaux", Indices: "Indices", Energies: "Énergies", Stocks: "Actions" };
+
+function FeedHealth() {
+  const [data, setData] = useState(null);
+  useEffect(() => {
+    adminFeedHealth().then(setData).catch(() => setData({ error: true }));
+  }, []);
+  if (!data) return null;
+  if (data.error) return null;
+  const delayed = data.classes.reduce((sum, row) => sum + row.delayed, 0);
+  return (
+    <div className="mt-4 border border-ui-line bg-ui-panel px-3.5 py-3">
+      <p className="text-[9px] font-semibold uppercase tracking-[0.14em] text-ui-subtle">Flux de prix (en direct)</p>
+      <div className="mt-2 grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-6">
+        {data.classes.map((row) => (
+          <div key={row.assetClass} className="border border-ui-line/70 px-2.5 py-2">
+            <p className="text-[11px] font-semibold text-ui-strong">{t(FEED_CLASS[row.assetClass] ?? row.assetClass)}</p>
+            <p className="tnum text-[10.5px] text-ui-muted">{`${row.tradable}/${row.total} négociables`}</p>
+            {row.closed > 0 && <p className="tnum text-[10px] text-ui-subtle">{`${row.closed} marché(s) fermé(s)`}</p>}
+            {row.delayed > 0 && <p className="tnum text-[10px] text-[#F59E0B]">{`${row.delayed} en cotation différée`}</p>}
+            {row.missing > 0 && <p className="tnum text-[10px] text-[#EF4444]">{`${row.missing} sans cotation récente`}</p>}
+            <p className="mt-0.5 truncate text-[9.5px] text-ui-faint">{Object.keys(row.sources).join(" · ")}</p>
+          </div>
+        ))}
+      </div>
+      {delayed > 0 && (
+        <p className="mt-2 text-[10.5px] text-[#F59E0B]">
+          Indices et énergies : prix réels mais différés (~15 min), donc non négociables. Ajoutez vos identifiants Capital.com (gratuits, compte démo suffisant) dans{" "}
+          <Link to="/admin/psp" className="underline">
+            Coffres-forts PSP
+          </Link>{" "}
+          pour les rendre négociables en temps réel.
+        </p>
+      )}
     </div>
   );
 }
@@ -187,6 +226,7 @@ function AdminOverview() {
           <p className="mt-2 text-[10px] text-ui-subtle">{counts.openTickets} ticket(s) support ouvert(s).</p>
         )}
       </div>
+      <FeedHealth />
     </div>
   );
 }

@@ -153,6 +153,7 @@ function PartnersPage() {
             <div>
               <h2 className="font-display text-[26px] font-extrabold tracking-[-0.02em]">{t("Prêt à rejoindre le programme ?")}</h2>
               <p className="mt-2 text-[13.5px] text-white/60">Créez votre compte, déposez votre candidature : votre lien est prêt dès l'activation.</p>
+              <p className="mt-1 text-[12px] text-white/45">Activation après vérification KYC (particuliers) ou KYB avec documents de la société (sociétés).</p>
             </div>
             <Link to="/partenaire" search={search} className="inline-flex items-center rounded-full bg-cta px-5 py-2.5 text-[13.5px] font-semibold text-cta-foreground hover:bg-cta/90">
               Devenir partenaire

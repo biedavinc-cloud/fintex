@@ -133,7 +133,7 @@ export const adminPartnerDetail = createServerFn({ method: "GET" })
   .validator(z.object({ id: ID }))
   .handler(async ({ data, context }) => {
     assertStaff(context, VIEW);
-    const { query, queryOne, walletOf, getPartnerConfig } = await server();
+    const { query, queryOne, walletOf, getPartnerConfig, partnerKyb } = await server();
     const partner = await queryOne(
       "select p.*, u.email, u.full_name, parent.code as parent_code from partners p join app_users u on u.id = p.user_id left join partners parent on parent.id = p.parent_id where p.id = $1",
       [data.id]
@@ -147,7 +147,9 @@ export const adminPartnerDetail = createServerFn({ method: "GET" })
       query("select * from partner_events where partner_id = $1 order by id desc limit 100", [partner.id]),
       query("select s.code, s.status, s.master_share_pct, u.email from partners s join app_users u on u.id = s.user_id where s.parent_id = $1", [partner.id]),
     ]);
+    const kyb = await partnerKyb(partner);
     return {
+      kyb,
       partner: { ...partner, master_share_pct: Number(partner.master_share_pct), clicks: Number(partner.clicks), created_at: iso(partner.created_at), approved_at: iso(partner.approved_at), updated_at: iso(partner.updated_at) },
       wallet,
       months: months.map((row) => ({
@@ -174,7 +176,16 @@ export const adminDecidePartner = createServerFn({ method: "POST" })
   .validator(z.object({ id: ID, action: z.enum(["approve", "reject", "suspend", "reactivate"]), note: z.string().trim().max(300).optional() }))
   .handler(async ({ data, context }) => {
     assertStaff(context, COMPLIANCE);
-    const { queryOne, logEvent, audit, partnerPayload } = await server();
+    const { queryOne, logEvent, audit, partnerPayload, partnerById, partnerKyb } = await server();
+    if (data.action === "approve" || data.action === "reactivate") {
+      const current = await partnerById(data.id);
+      if (!current) throw fail("Partenaire introuvable", 404);
+      const kyb = await partnerKyb(current);
+      if (!kyb.ready) {
+        const LABELS = { kyc: "KYC du demandeur", incorporation: "certificat de constitution", registry: "statuts / registre", company_address: "justificatif d'adresse société", ubo_id: "pièces des bénéficiaires effectifs" };
+        throw fail(`Activation impossible, éléments non validés : ${kyb.missing.map((key) => LABELS[key] ?? key).join(", ")}.`);
+      }
+    }
     const FROM = { approve: ["pending"], reject: ["pending"], suspend: ["active"], reactivate: ["suspended", "rejected"] };
     const TO = { approve: "active", reject: "rejected", suspend: "suspended", reactivate: "active" };
     const row = await queryOne(
@@ -251,6 +262,36 @@ export const adminUpdatePartner = createServerFn({ method: "POST" })
     // The current month reflects the new arrangement at once (master share / override).
     await recomputeMonth(partner.id, monthOf());
     if (partner.parent_id && partner.parent_id !== parentId) await recomputeMonth(partner.parent_id, monthOf(), { cascade: false });
+    return { ok: true };
+  });
+
+export const adminReviewPartnerDocument = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(z.object({ id: ID, approve: z.boolean(), note: z.string().trim().max(300).optional() }))
+  .handler(async ({ data, context }) => {
+    assertStaff(context, COMPLIANCE);
+    if (!data.approve && !data.note) throw fail("Indiquez le motif du refus.");
+    const { queryOne, logEvent, audit } = await server();
+    const row = await queryOne(
+      `update partner_documents d set status = $2, note = $3, reviewed_by = $4, reviewed_at = now()
+         from partners p where d.id = $1 and p.id = d.partner_id and d.status = 'pending'
+       returning d.partner_id, d.doc_type, p.user_id`,
+      [data.id, data.approve ? "approved" : "rejected", data.note ?? "", context.user.email]
+    );
+    if (!row) throw fail("Document déjà traité.", 409);
+    await logEvent(row.partner_id, data.approve ? "kyb.document_approved" : "kyb.document_rejected", { id: data.id, doc_type: row.doc_type, note: data.note ?? "" }, { actor: context.user });
+    await audit(context.user, data.approve ? "partner.kyb_approve" : "partner.kyb_reject", data.id, { doc_type: row.doc_type });
+    if (!data.approve) {
+      const { notifyUser } = await import("@/lib/notify.server");
+      await notifyUser(null, row.user_id, {
+        title: "Document partenaire refusé",
+        message: `Un document de votre dossier société a été refusé : ${data.note}. Merci d'en envoyer un nouveau.`,
+        category: "partner",
+        severity: "warning",
+        link: "/partenaire",
+        email: true,
+      });
+    }
     return { ok: true };
   });
 

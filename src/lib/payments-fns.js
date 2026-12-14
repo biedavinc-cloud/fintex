@@ -25,12 +25,13 @@ import { validatePayout } from "@/lib/payouts";
 import { tierOf, tierRank } from "@/lib/tiers";
 import { getRequest } from "@tanstack/react-start/server";
 import { appUrl } from "@/lib/email.server";
-import { autoConfirmUsdt, confirmPayunitOrder, confirmPaypalOrder } from "@/lib/deposits.server";
+import { autoConfirmUsdt, confirmHostedOrder } from "@/lib/deposits.server";
+import { COUNTRY_CODES } from "@/lib/country-codes";
 import { payunitInitialize, usdToXafRate } from "@/lib/payunit.server";
 import { paypalCreateCardOrder, paypalPublicConfig } from "@/lib/paypal.server";
 
 const asList = (result) => (Array.isArray(result) ? result : result?.items ?? []);
-const PROVIDER = z.enum(["paypal_checkout", "izichange_usdt", "usdt_trc20", "payunit", "paypal", "bank_transfer"]);
+const PROVIDER = z.enum(["paypal_checkout", "izichange_usdt", "usdt_trc20", "payunit", "korapay", "zota", "paypal", "bank_transfer"]);
 
 const makeReference = (prefix) =>
   `${prefix}-${Date.now().toString(36).toUpperCase()}${Math.floor(Math.random() * 900 + 100)}`;
@@ -135,6 +136,8 @@ export const createDepositOrder = createServerFn({ method: "POST" })
       payment: { reference, amount: data.amount, provider: data.provider },
     });
     if (data.provider === "payunit") return startPayunitCheckout(db, order);
+    if (data.provider === "korapay") return startKorapayCheckout(db, order, profile, context.user);
+    if (data.provider === "zota") return startZotaCheckout(db, order, profile, context.user);
     if (data.provider === "paypal_checkout" && (await configuredVaults()).has("paypal")) return startPaypalCheckout(db, order);
     return clientOrderView(order);
   });
@@ -167,6 +170,89 @@ async function startPayunitCheckout(db, order) {
     await service.entities.PaymentOrder.update(order.id, { status: "cancelled", admin_note: "Paiement PayUnit non initialisé" }).catch(() => null);
     const tx = asList(await service.entities.Transaction.filter({ reference: order.reference, created_by_id: order.created_by_id }));
     if (tx[0]) await service.entities.Transaction.update(tx[0].id, { status: "failed", note: "Paiement PayUnit non initialisé" }).catch(() => null);
+    throw error;
+  }
+}
+
+async function failCheckout(service, order, label) {
+  await service.entities.PaymentOrder.update(order.id, { status: "cancelled", admin_note: `Paiement ${label} non initialisé` }).catch(() => null);
+  const tx = asList(await service.entities.Transaction.filter({ reference: order.reference, created_by_id: order.created_by_id }));
+  if (tx[0]) await service.entities.Transaction.update(tx[0].id, { status: "failed", note: `Paiement ${label} non initialisé` }).catch(() => null);
+}
+
+// Korapay: hosted checkout (card, bank transfer, mobile money). Credited after Korapay confirms the charge
+// (webhook, return page or cron sweep), always re-read from Korapay.
+async function startKorapayCheckout(db, order, profile, user) {
+  const service = db.asServiceRole;
+  const reference = order.reference.replace(/[^A-Za-z0-9-]/g, "");
+  try {
+    const { korapayInitialize } = await import("@/lib/korapay.server");
+    const request = getRequest();
+    const result = await korapayInitialize({
+      reference,
+      usdAmount: order.amount,
+      orderId: order.id,
+      customer: { name: profile.full_name, email: user.email },
+      redirectUrl: appUrl(request, `/gestion-fonds?psp=${encodeURIComponent(order.id)}`),
+      notificationUrl: appUrl(request, "/api/korapay/notify"),
+    });
+    const updated = await service.entities.PaymentOrder.update(order.id, {
+      psp_transaction_id: reference,
+      psp_amount: result.amount,
+      psp_currency: result.currency,
+      psp_rate: result.rate,
+      checkout_url: result.url,
+    });
+    return clientOrderView(updated);
+  } catch (error) {
+    await failCheckout(service, order, "Korapay");
+    throw error;
+  }
+}
+
+// Zota: hosted deposit page. Zota asks for the customer's postal address, so the profile must hold it.
+async function startZotaCheckout(db, order, profile, user) {
+  const service = db.asServiceRole;
+  const countryCode = COUNTRY_CODES[profile.country];
+  if (!profile.address || !profile.city || !profile.postal_code || !countryCode || !profile.phone) {
+    await failCheckout(service, order, "Zota");
+    throw new Error("Complétez votre adresse (adresse, ville, code postal, pays et téléphone) dans votre profil avant un dépôt par Zota.");
+  }
+  const merchantOrderId = order.reference.replace(/[^A-Za-z0-9]/g, "");
+  try {
+    const { zotaDeposit } = await import("@/lib/zota.server");
+    const request = getRequest();
+    const [first, ...rest] = String(profile.full_name || "").trim().split(/\s+/);
+    const result = await zotaDeposit({
+      merchantOrderId,
+      usdAmount: order.amount,
+      customer: {
+        email: user.email,
+        firstName: first || "Client",
+        lastName: rest.join(" ") || first || "Fintex",
+        address: profile.address.slice(0, 128),
+        city: profile.city.slice(0, 64),
+        zip: profile.postal_code.slice(0, 15),
+        countryCode,
+        phone: String(profile.phone).replace(/[^+\d-]/g, "").slice(0, 15),
+        ip: request?.headers?.get("cf-connecting-ip") ?? "127.0.0.1",
+        language: request?.headers?.get("cookie")?.includes("fx_lang=fr") ? "fr" : "en",
+      },
+      redirectUrl: appUrl(request, `/gestion-fonds?psp=${encodeURIComponent(order.id)}`),
+      checkoutUrl: appUrl(request, "/gestion-fonds"),
+      callbackUrl: appUrl(request, "/api/zota/notify"),
+    });
+    const updated = await service.entities.PaymentOrder.update(order.id, {
+      psp_transaction_id: merchantOrderId,
+      psp_provider_id: result.orderId,
+      psp_amount: result.amount,
+      psp_currency: result.currency,
+      psp_rate: result.rate,
+      checkout_url: result.url,
+    });
+    return clientOrderView(updated);
+  } catch (error) {
+    await failCheckout(service, order, "Zota");
     throw error;
   }
 }
@@ -205,8 +291,7 @@ export const checkMyPayunitOrder = createServerFn({ method: "POST" })
     const db = context.getDb();
     const order = await db.asServiceRole.entities.PaymentOrder.get(data.orderId);
     if (order.created_by_id !== context.user.id) throw new Error("Opération introuvable.");
-    const status =
-      order.provider === "paypal_checkout" ? await confirmPaypalOrder(db, order) : await confirmPayunitOrder(db, order);
+    const status = await confirmHostedOrder(db, order);
     return { status, reference: order.reference, amount: order.amount };
   });
 

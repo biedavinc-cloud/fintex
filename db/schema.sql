@@ -379,3 +379,18 @@ create trigger partner_ledger_append_only before update or delete on partner_led
 drop trigger if exists partner_events_append_only on partner_events;
 create trigger partner_events_append_only before update or delete on partner_events
   for each row execute function partner_append_only();
+
+-- Pièces KYB des partenaires (sociétés) : stockées en privé sur R2 (kyc/<userId>/…), revues par la conformité.
+create table if not exists partner_documents (
+  id           text primary key default gen_random_uuid()::text,
+  partner_id   text not null references partners (id) on delete cascade,
+  doc_type     text not null check (doc_type in ('incorporation', 'company_address', 'registry', 'ubo_id', 'license', 'other')),
+  file_uri     text not null,
+  file_name    text not null,
+  status       text not null default 'pending' check (status in ('pending', 'approved', 'rejected')),
+  note         text,
+  reviewed_by  text,
+  reviewed_at  timestamptz,
+  created_at   timestamptz not null default now()
+);
+create index if not exists partner_documents_partner_idx on partner_documents (partner_id, doc_type, created_at desc);

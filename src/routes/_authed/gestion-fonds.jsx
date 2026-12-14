@@ -116,7 +116,7 @@ function FundsPage() {
   // Back from the PayUnit checkout: confirm the payment with PayUnit right away.
   useEffect(() => {
     const search = new URLSearchParams(window.location.search);
-    const orderId = search.get("payunit") || search.get("paypal");
+    const orderId = search.get("psp") || search.get("payunit") || search.get("paypal");
     if (!orderId) return;
     if (search.get("cancel")) {
       window.history.replaceState(null, "", window.location.pathname);
@@ -380,12 +380,12 @@ function FundsPage() {
               onChange={setProtect}
             />
             <PrimaryButton className="w-full" disabled={busy === "deposit" || !depositProviders.length} onClick={createDeposit}>
-              {busy === "deposit" ? "Génération…" : provider === "payunit" || (provider === "paypal_checkout" && limits.paypal_api) ? "Payer maintenant" : "Générer les instructions"}
+              {busy === "deposit" ? "Génération…" : ["payunit", "korapay", "zota"].includes(provider) || (provider === "paypal_checkout" && limits.paypal_api) ? "Payer maintenant" : "Générer les instructions"}
             </PrimaryButton>
             <p className="text-[10px] leading-relaxed text-ui-subtle">
               {provider === "paypal_checkout" && limits.paypal_api
                 ? "Le formulaire de carte sécurisé s'affiche sur cette page, sans redirection : votre compte est crédité automatiquement dès la confirmation."
-                : provider === "payunit"
+                : ["payunit", "korapay", "zota"].includes(provider)
                 ? "Paiement sur la page sécurisée du prestataire : votre compte est crédité automatiquement dès la confirmation."
                 : provider === "usdt_trc20"
                   ? "Après l'envoi, collez le hash de la transaction : il est vérifié sur la blockchain et votre compte est crédité automatiquement."

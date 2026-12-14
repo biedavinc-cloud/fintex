@@ -160,6 +160,32 @@ export async function testProvider(providerId, settings = {}) {
     return { ok: true, message: "Clé TronGrid acceptée." };
   }
 
+  // Korapay: reading an unknown charge answers 404 with a valid key and 401 with a wrong one.
+  if (providerId === "korapay") {
+    const response = await fetch("https://api.korapay.com/merchant/api/v1/charges/FINTEX-KEY-CHECK-0000", {
+      headers: { Authorization: `Bearer ${creds.secret_key}`, Accept: "application/json" },
+    });
+    if (response.status === 401 || response.status === 403) return { ok: false, message: "Clé secrète Korapay refusée." };
+    if (response.status >= 500) return { ok: false, message: `Korapay indisponible (HTTP ${response.status}).` };
+    const mode = String(creds.secret_key).startsWith("sk_test") ? "test" : "live";
+    return { ok: true, message: `Clé Korapay acceptée (mode ${mode}, encaissement en ${creds.currency || "USD"}).` };
+  }
+
+  // Zota: an order-status query for an unknown order is answered "unauthorized" only when the merchant ID or
+  // the signature (secret key) is wrong.
+  if (providerId === "zota") {
+    const base = creds.environment === "live" ? "https://api.zotapay.com" : "https://api.zotapay-sandbox.com";
+    const timestamp = String(Math.floor(Date.now() / 1000));
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${creds.merchant_id}FINTEXCHECK0${timestamp}${creds.merchant_secret_key}`));
+    const signature = [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+    const params = new URLSearchParams({ merchantID: creds.merchant_id, merchantOrderID: "FINTEXCHECK", orderID: "0", timestamp, signature });
+    const response = await fetch(`${base}/api/v1/query/order-status/?${params}`, { headers: { Accept: "application/json" } });
+    const body = await response.json().catch(() => ({}));
+    if (response.status === 401 || String(body?.code) === "401") return { ok: false, message: "Zota a refusé le Merchant ID ou la clé secrète." };
+    if (response.status >= 500) return { ok: false, message: `Zota indisponible (HTTP ${response.status}).` };
+    return { ok: true, message: `Identifiants Zota acceptés (${creds.environment === "live" ? "live" : "sandbox"}, endpoint ${creds.endpoint_id}).` };
+  }
+
   // PayUnit and iZiChange expose no read-only credential check in their public docs: the credentials are
   // validated on the first real transaction.
   return { ok: true, message: "Identifiants enregistrés et chiffrés. Ce PSP n'offre pas de test sans transaction." };

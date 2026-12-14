@@ -19,6 +19,7 @@ import {
   monthOf,
   normalizeConfig,
   normalizeRefCode,
+  partnerRequirements,
   round2,
 } from "@/lib/partners";
 
@@ -82,6 +83,23 @@ export const partnerByCode = (code) => {
   return clean ? queryOne("select * from partners where code = $1", [clean]) : Promise.resolve(null);
 };
 
+const isoOf = (value) => (value instanceof Date ? value.toISOString() : value ?? null);
+
+// KYC of the applicant and KYB documents of a company partner, with what still blocks activation.
+export async function partnerKyb(partner) {
+  const [docs, kyc] = await Promise.all([
+    query(
+      "select id, doc_type, file_uri, file_name, status, note, reviewed_by, reviewed_at, created_at from partner_documents where partner_id = $1 order by created_at desc",
+      [partner.id]
+    ),
+    queryOne("select data->>'kyc_status' as kyc from records where entity = 'ClientProfile' and created_by_id = $1 limit 1", [partner.user_id]),
+  ]);
+  const documents = docs.map((doc) => ({ ...doc, created_at: isoOf(doc.created_at), reviewed_at: isoOf(doc.reviewed_at) }));
+  const entityType = partner.application?.entity_type === "company" ? "company" : "individual";
+  const kycStatus = kyc?.kyc ?? "not_started";
+  return { entityType, kycStatus, documents, ...partnerRequirements({ entityType, kycStatus, documents }) };
+}
+
 export async function applyAsPartner(user, application) {
   if (user.role === "admin") throw fail("Les comptes de l'équipe ne peuvent pas devenir partenaires.", 403);
   const existing = await partnerByUser(user.id);
@@ -92,7 +110,10 @@ export async function applyAsPartner(user, application) {
     master = await partnerByCode(application.master_code);
     if (!master || master.status !== "active" || !master.can_recruit || master.user_id === user.id) master = null;
   }
-  const status = config.auto_approve_partners ? "active" : "pending";
+  // Automatic activation only when nothing is missing: an individual whose KYC is already approved.
+  const kyc = await queryOne("select data->>'kyc_status' as kyc from records where entity = 'ClientProfile' and created_by_id = $1 limit 1", [user.id]);
+  const ready = application.entity_type !== "company" && kyc?.kyc === "approved";
+  const status = config.auto_approve_partners && ready ? "active" : "pending";
   let row = null;
   for (let attempt = 0; attempt < 5 && !row; attempt += 1) {
     row = await queryOne(

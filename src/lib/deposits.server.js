@@ -204,6 +204,78 @@ export async function confirmPayunitOrder(db, order) {
   return order.status;
 }
 
+// ---- Korapay / Zota (hosted checkouts) -----------------------------------------------------------------
+// The PSP's answer is re-read server-side; the order is credited only when the PSP reports the payment as
+// successful for the exact amount and currency requested. A different amount goes to the desk for review.
+async function settleHosted(db, order, { label, success, failed, result }) {
+  const service = db.asServiceRole ?? db;
+  if (success) {
+    const expected = Number(order.psp_amount);
+    const okAmount = Number.isFinite(result.amount) && Math.abs(result.amount - expected) <= Math.max(0.01, expected * 0.0005);
+    if (!okAmount || (order.psp_currency && result.currency && result.currency !== order.psp_currency)) {
+      await service.entities.PaymentOrder.update(
+        order.id,
+        {
+          status: "awaiting_review",
+          psp_status: result.status,
+          internal_note: `${label} : ${result.amount} ${result.currency} reçus pour ${expected} ${order.psp_currency} attendus — à vérifier.`,
+          declared_at: new Date().toISOString(),
+        },
+        { where: { status: order.status } }
+      ).catch(() => null);
+      return "awaiting_review";
+    }
+    await creditDeposit({
+      db,
+      order,
+      credited: order.amount,
+      actor: null,
+      note: `${label}${result.method ? ` ${result.method}` : ""} · ${result.amount} ${result.currency}`,
+      extra: { psp_status: result.status, external_ref: result.providerRef || order.psp_transaction_id },
+    }).catch((error) => {
+      if (error?.status !== 409) throw error;
+    });
+    return "completed";
+  }
+  if (failed) {
+    const note = `Paiement ${label} refusé ou annulé${result.error ? ` (${result.error})` : ""}`;
+    await service.entities.PaymentOrder.update(order.id, { status: "cancelled", psp_status: result.status, admin_note: note }, { where: { status: order.status } }).catch(() => null);
+    await updateOrderTransaction(service, order, "failed", note);
+    return "cancelled";
+  }
+  return order.status;
+}
+
+export async function confirmKorapayOrder(db, order) {
+  if (order.provider !== "korapay" || order.type !== "deposit" || !order.psp_transaction_id) return order.status;
+  if (!["pending", "awaiting_review"].includes(order.status)) return order.status;
+  const { korapayStatus } = await import("@/lib/korapay.server");
+  const result = await korapayStatus(order.psp_transaction_id);
+  if (result.status === "NOT_FOUND") return order.status;
+  return settleHosted(db, order, { label: "Korapay", success: result.status === "SUCCESS", failed: result.status === "FAILED", result });
+}
+
+export async function confirmZotaOrder(db, order) {
+  if (order.provider !== "zota" || order.type !== "deposit" || !order.psp_transaction_id || !order.psp_provider_id) return order.status;
+  if (!["pending", "awaiting_review"].includes(order.status)) return order.status;
+  const { zotaStatus } = await import("@/lib/zota.server");
+  const result = await zotaStatus({ merchantOrderId: order.psp_transaction_id, orderId: order.psp_provider_id });
+  return settleHosted(db, order, {
+    label: "Zota",
+    success: result.status === "APPROVED",
+    failed: ["DECLINED", "ERROR", "FILTERED"].includes(result.status),
+    result,
+  });
+}
+
+// Confirmation of any PSP whose payment happens on its own page (return page, webhooks, sweep).
+export async function confirmHostedOrder(db, order) {
+  if (order.provider === "paypal_checkout") return confirmPaypalOrder(db, order);
+  if (order.provider === "korapay") return confirmKorapayOrder(db, order);
+  if (order.provider === "zota") return confirmZotaOrder(db, order);
+  return confirmPayunitOrder(db, order);
+}
+
 // ---- USDT (TRC20) -------------------------------------------------------------------------------
 const USDT_TRC20 = "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t";
 

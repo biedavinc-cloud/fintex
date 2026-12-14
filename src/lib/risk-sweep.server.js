@@ -10,7 +10,7 @@ import { swapNights, swapPerLotPerNight } from "@/lib/pricing";
 import { positionPnl, requiredMargin } from "@/lib/instruments";
 import { accountForRecord, isDemo } from "@/lib/clients.server";
 import { notifyUser } from "@/lib/notify.server";
-import { autoConfirmUsdt, confirmPayunitOrder, confirmPaypalOrder } from "@/lib/deposits.server";
+import { autoConfirmUsdt, confirmHostedOrder, confirmPaypalOrder } from "@/lib/deposits.server";
 
 const asList = (result) => (Array.isArray(result) ? result : result?.items ?? []);
 
@@ -205,14 +205,17 @@ export async function runRiskSweep({ refresh = false } = {}) {
   }
 
   // PayUnit deposits still open (webhook missed or client never came back): re-check them for 24 h.
-  const payunit = asList(await service.entities.PaymentOrder.filter({ provider: "payunit", status: "pending" }, { limit: 50 }));
-  for (const order of payunit) {
+  const hosted = [];
+  for (const provider of ["payunit", "korapay", "zota"]) {
+    hosted.push(...asList(await service.entities.PaymentOrder.filter({ provider, status: "pending" }, { limit: 30 })));
+  }
+  for (const order of hosted) {
     if (!order.psp_transaction_id || Date.now() - Date.parse(order.created_date) > 86_400_000) continue;
     if (Date.now() - Date.parse(order.created_date) < 60_000) continue;
     try {
-      await confirmPayunitOrder(service, order);
+      await confirmHostedOrder(service, order);
     } catch (error) {
-      console.error("payunit_sweep", order.reference, error?.message ?? error);
+      console.error("psp_sweep", order.provider, order.reference, error?.message ?? error);
     }
   }
 

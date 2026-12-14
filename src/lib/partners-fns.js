@@ -32,13 +32,21 @@ export const getPartnerProgram = createServerFn({ method: "GET" }).handler(async
 export const getPartnerPortal = createServerFn({ method: "GET" })
   .middleware([requireUser])
   .handler(async ({ context }) => {
-    const { partnerByUser, getPartnerConfig, walletOf, query, queryOne, linkTo } = await server();
+    const { partnerByUser, getPartnerConfig, walletOf, query, queryOne, linkTo, partnerKyb } = await server();
     const user = context.user;
     const config = await getPartnerConfig();
     const program = { levels: config.levels, min_withdrawal: config.min_withdrawal, min_deposit: config.qualification.min_deposit, validation_days: config.validation_days, min_trade_lots: config.qualification.min_trade_lots };
     if (user.role === "admin") return { staff: true, program, partner: null };
     const partner = await partnerByUser(user.id);
     if (!partner) return { program, partner: null };
+    const kyb = await partnerKyb(partner);
+    if (partner.status !== "active") {
+      return {
+        program,
+        kyb,
+        partner: { code: partner.code, status: partner.status, kind: partner.kind, entity_type: kyb.entityType, company: partner.application?.company ?? null },
+      };
+    }
 
     const month = monthOf();
     const [wallet, current, months, referrals, withdrawals, ledger, events, subs, parent, kyc] = await Promise.all([
@@ -157,16 +165,31 @@ export const getPartnerPortal = createServerFn({ method: "GET" })
 export const applyPartner = createServerFn({ method: "POST" })
   .middleware([requireUser])
   .validator(
-    z.object({
-      kind: z.enum(["ib", "affiliate"]),
-      company: z.string().trim().max(120).optional(),
-      website: z.string().trim().max(200).optional(),
-      channels: z.string().trim().min(3).max(400),
-      audience: z.string().trim().max(400).optional(),
-      country: z.string().trim().max(60).optional(),
-      master_code: z.string().trim().max(16).optional(),
-      accept_terms: z.literal(true),
-    })
+    z
+      .object({
+        kind: z.enum(["ib", "affiliate"]),
+        entity_type: z.enum(["individual", "company"]),
+        company: z.string().trim().max(120).optional(),
+        registration_number: z.string().trim().max(60).optional(),
+        incorporation_country: z.string().trim().max(60).optional(),
+        registered_address: z.string().trim().max(240).optional(),
+        beneficial_owners: z.string().trim().max(400).optional(),
+        website: z.string().trim().max(200).optional(),
+        channels: z.string().trim().min(3).max(400),
+        audience: z.string().trim().max(400).optional(),
+        country: z.string().trim().max(60).optional(),
+        master_code: z.string().trim().max(16).optional(),
+        pep: z.enum(["no", "yes"]),
+        sanctions_confirmed: z.literal(true),
+        marketing_confirmed: z.literal(true),
+        accept_terms: z.literal(true),
+      })
+      .superRefine((value, ctx) => {
+        if (value.entity_type !== "company") return;
+        for (const key of ["company", "registration_number", "incorporation_country", "registered_address", "beneficial_owners"]) {
+          if (!value[key] || value[key].length < 2) ctx.addIssue({ code: "custom", path: [key], message: "Informations de la société incomplètes." });
+        }
+      })
   )
   .handler(async ({ data, context }) => {
     const { applyAsPartner } = await server();
@@ -212,6 +235,30 @@ export const requestPartnerWithdrawal = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { requestWithdrawal } = await server();
     return requestWithdrawal(context.user, data.amount);
+  });
+
+// KYB document of a company partner (file already uploaded to the private store under the user's prefix).
+export const uploadPartnerDocument = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(
+    z.object({
+      doc_type: z.enum(["incorporation", "company_address", "registry", "ubo_id", "license", "other"]),
+      file_uri: z.string().min(1).max(500),
+      file_name: z.string().min(1).max(160),
+    })
+  )
+  .handler(async ({ data, context }) => {
+    const { partnerByUser, queryOne, logEvent, audit } = await server();
+    if (!data.file_uri.startsWith(`r2://kyc/${context.user.id}/`)) throw fail("Fichier invalide. Envoyez à nouveau le document.");
+    const partner = await partnerByUser(context.user.id);
+    if (!partner || !["pending", "active"].includes(partner.status)) throw fail("Espace partenaire inactif.", 403);
+    const row = await queryOne(
+      "insert into partner_documents (partner_id, doc_type, file_uri, file_name) values ($1, $2, $3, $4) returning id",
+      [partner.id, data.doc_type, data.file_uri, data.file_name]
+    );
+    await logEvent(partner.id, "kyb.document_submitted", { id: row.id, doc_type: data.doc_type }, { actor: context.user });
+    await audit(context.user, "partner.kyb_document", partner.id, { doc_type: data.doc_type });
+    return { id: row.id };
   });
 
 // Sign-up form: tells the visitor whose code they are using (partner code only, never a name).

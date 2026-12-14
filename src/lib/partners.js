@@ -128,3 +128,26 @@ export const normalizeRefCode = (value) => {
   const code = String(value ?? "").trim().toUpperCase();
   return REF_CODE.test(code) ? code : null;
 };
+
+// KYB: documents a company partner must provide (latest upload of each type is the one reviewed).
+export const KYB_DOCUMENTS = [
+  { id: "incorporation", label: "Certificat de constitution (registre du commerce)", required: true },
+  { id: "registry", label: "Statuts ou registre des administrateurs et actionnaires", required: true },
+  { id: "company_address", label: "Justificatif d'adresse de la société (moins de 3 mois)", required: true },
+  { id: "ubo_id", label: "Pièce d'identité des bénéficiaires effectifs (25 % et plus)", required: true },
+  { id: "license", label: "Licence ou agrément (si activité réglementée)", required: false },
+  { id: "other", label: "Autre document", required: false },
+];
+export const DOC_STATUS = { pending: "En vérification", approved: "Validé", rejected: "Refusé" };
+
+// What still blocks activation: applicant KYC always, company documents for a company.
+export function partnerRequirements({ entityType, kycStatus, documents = [] }) {
+  const latest = {};
+  for (const doc of documents) if (!latest[doc.doc_type] || doc.created_at > latest[doc.doc_type].created_at) latest[doc.doc_type] = doc;
+  const missing = [];
+  if (kycStatus !== "approved") missing.push("kyc");
+  if (entityType === "company") {
+    for (const doc of KYB_DOCUMENTS) if (doc.required && latest[doc.id]?.status !== "approved") missing.push(doc.id);
+  }
+  return { latest, missing, ready: missing.length === 0 };
+}

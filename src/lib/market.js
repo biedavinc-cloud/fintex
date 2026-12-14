@@ -3,7 +3,7 @@
 import { getInstrument } from "@/lib/instruments";
 import { spreadPrice } from "@/lib/pricing";
 
-export const QUOTE_POLL_MS = 2000;
+export const QUOTE_POLL_MS = 1000;
 
 // Desk bid/ask around the market mid: the tier's spread set in the back-office (never below the minimum
 // share of the margin), centred on the mid. A raw market spread wider than the desk spread is passed through.

@@ -20,6 +20,7 @@ import ChartPanel from "@/components/terminal/ChartPanel";
 import OrderTicket from "@/components/terminal/OrderTicket";
 import PendingOrdersPanel from "@/components/terminal/PendingOrdersPanel";
 import PositionsTable from "@/components/terminal/PositionsTable";
+import ClosedTradesPanel from "@/components/terminal/ClosedTradesPanel";
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
 
 export const Route = createFileRoute("/_authed/terminal")({
@@ -38,7 +39,7 @@ function TerminalPage() {
   const prices = useLivePrices(ALL_SYMBOLS);
   const openMarketPrices = useLivePrices(ALL_SYMBOLS, { liveOnly: true });
   const { feed } = useMarketQuotes();
-  const { account, open, pending, loading, reload } = useTradingState();
+  const { account, open, pending, closed, loading, reload } = useTradingState();
   const { state: onboarding } = useOnboarding();
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
@@ -51,10 +52,14 @@ function TerminalPage() {
   const price = prices[symbol];
   const mobileQuote = price ? bidAsk(symbol, price, String(account?.tier ?? "prime").toLowerCase()) : null;
   const tierKey = (account?.tier ?? "Prime").toLowerCase();
-  const floating = open.reduce(
-    (sum, position) => sum + positionPnl(position, prices[position.symbol] ?? position.entry_price),
-    0
-  );
+  // Floating P&L at the price a close would get (bid for a buy, ask for a sell), like the server.
+  const exitOf = (position) => {
+    const mid = prices[position.symbol];
+    if (!mid) return position.entry_price;
+    const q = bidAsk(position.symbol, mid, tierKey);
+    return position.side === "buy" ? q.bid : q.ask;
+  };
+  const floating = open.reduce((sum, position) => sum + positionPnl(position, exitOf(position)), 0);
   const usedMargin = open.reduce(
     (sum, position) => sum + requiredMargin(position.symbol, position.lots, prices[position.symbol] ?? position.entry_price),
     0
@@ -83,21 +88,29 @@ function TerminalPage() {
         });
         toast.success(`Ordre ${meta.orderType === "limit" ? "limite" : "stop"} placé sur ${symbol}`);
       } else {
-        await openPosition({
+        // The price shown when the button was pressed travels with the order: the server refuses the fill if
+        // the market moved against the client beyond the tolerance chosen (requote).
+        const position = await openPosition({
           data: {
             symbol,
             side: nextSide,
             lots,
-            price: fill,
+            expected_price: fill,
+            ...(meta.deviation != null ? { deviation: meta.deviation } : {}),
             stop_loss: meta.stopLoss,
             take_profit: meta.takeProfit,
           },
         });
-        toast.success(`${nextSide === "buy" ? "Achat" : "Vente"} de ${lots} lot(s) ${symbol} exécuté`);
+        const slip = Number(position?.slippage_pips ?? 0);
+        toast.success(
+          `${nextSide === "buy" ? "Achat" : "Vente"} de ${lots} lot(s) ${symbol} exécuté à ${formatPrice(position?.entry_price, instrument.digits)}${
+            slip ? ` · ${slip > 0 ? `${t("glissement")} ${slip}` : `${t("amélioration")} ${Math.abs(slip)}`} pip(s)` : ""
+          }`
+        );
       }
 
-      await reload();
       setSheetOpen(false);
+      reload().catch(() => {});
     } catch (error) {
       toast.error(error?.message || "Ordre rejeté");
     } finally {
@@ -287,12 +300,22 @@ function TerminalPage() {
         </div>
 
         <div className="min-w-0 space-y-3">
-          <ChartPanel instrument={instrument} price={price} height="clamp(380px, 64vh, 760px)" />
+          <ChartPanel
+            instrument={instrument}
+            height="clamp(380px, 64vh, 760px)"
+            positions={open.filter((position) => position.symbol === symbol)}
+            pendingOrders={pending.filter((order) => order.symbol === symbol && order.status === "pending")}
+            closedTrades={closed.filter((trade) => trade.symbol === symbol).slice(0, 20)}
+            tier={tierKey}
+          />
           <div className="hidden lg:block">
-            <PositionsTable positions={open} prices={prices} onClose={handleClose} busyId={busyId} loading={loading} />
+            <PositionsTable positions={open} prices={prices} tier={tierKey} onClose={handleClose} busyId={busyId} loading={loading} onSelect={setSymbol} />
           </div>
           <div className="hidden lg:block">
             <PendingOrdersPanel orders={pending} prices={prices} onCancel={handleCancelPending} busyId={busyId} />
+          </div>
+          <div className="hidden lg:block">
+            <ClosedTradesPanel trades={closed} current={symbol} onSelect={setSymbol} />
           </div>
         </div>
 
@@ -312,8 +335,9 @@ function TerminalPage() {
       </div>
 
       <div className="mt-3 space-y-3 lg:hidden">
-        <PositionsTable positions={open} prices={prices} onClose={handleClose} busyId={busyId} loading={loading} />
+        <PositionsTable positions={open} prices={prices} tier={tierKey} onClose={handleClose} busyId={busyId} loading={loading} onSelect={setSymbol} />
         <PendingOrdersPanel orders={pending} prices={prices} onCancel={handleCancelPending} busyId={busyId} />
+        <ClosedTradesPanel trades={closed} current={symbol} onSelect={setSymbol} />
       </div>
 
       <div

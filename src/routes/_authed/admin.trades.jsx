@@ -128,6 +128,8 @@ function TradesControlPage() {
               { label: "Sens", value: "side" },
               { label: "Lots", value: "lots" },
               { label: "Entrée", value: "entry_price" },
+              { label: "Prix demandé", value: (row) => row.requested_price ?? "" },
+              { label: "Slippage (pips)", value: (row) => row.slippage_pips ?? "" },
               { label: "Clôture", value: "close_price" },
               { label: "P&L", value: "pnl" },
               { label: "Statut", value: "status" },
@@ -269,6 +271,14 @@ function TradesControlPage() {
                     <td className="tnum px-3 py-2">{row.lots}</td>
                     <td className="tnum px-3 py-2">
                       {formatPrice(scope === "pending" ? row.trigger_price : row.entry_price, digits)}
+                      {scope !== "pending" && Number(row.slippage_pips) !== 0 && row.slippage_pips != null && (
+                        <span
+                          className={`block text-[9px] ${Number(row.slippage_pips) > 0 ? "text-[#F59E0B]" : "text-[#10B981]"}`}
+                          title={row.requested_price ? `${t("Prix demandé")} ${formatPrice(row.requested_price, digits)}` : undefined}
+                        >
+                          {`${t("slippage")} ${Number(row.slippage_pips) > 0 ? "+" : ""}${row.slippage_pips} pip(s)`}
+                        </span>
+                      )}
                     </td>
                     <td className="tnum px-3 py-2 text-ui-muted">
                       {scope === "pending"

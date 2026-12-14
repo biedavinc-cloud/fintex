@@ -37,14 +37,20 @@ export function PwaManager() {
       window.location.reload();
     };
     navigator.serviceWorker
-      .register("/sw.js", { scope: "/" })
+      .register("/sw.js", { scope: "/", updateViaCache: "none" })
       .then((registration) => {
-        const announce = (worker) =>
+        // A new version is applied by itself: as soon as the tab is hidden (no interruption while the client
+        // is looking at the screen), or right away from the toast.
+        let waiting = null;
+        const apply = () => waiting?.postMessage("SKIP_WAITING");
+        const announce = (worker) => {
+          waiting = worker;
           toast("Nouvelle version disponible", {
-            description: "Mettez à jour pour profiter des dernières améliorations.",
-            duration: Infinity,
-            action: { label: "Mettre à jour", onClick: () => worker.postMessage("SKIP_WAITING") },
+            description: "Elle s'installe automatiquement ; vous pouvez aussi l'appliquer maintenant.",
+            duration: 15000,
+            action: { label: "Mettre à jour", onClick: apply },
           });
+        };
         if (registration.waiting && navigator.serviceWorker.controller) announce(registration.waiting);
         registration.addEventListener("updatefound", () => {
           const worker = registration.installing;
@@ -52,9 +58,13 @@ export function PwaManager() {
             if (worker.state === "installed" && navigator.serviceWorker.controller) announce(worker);
           });
         });
-        // Check for a new version when the app comes back to the foreground.
-        const onVisible = () => document.visibilityState === "visible" && registration.update().catch(() => {});
+        // Check for a new version on return to the foreground and every 15 minutes; apply it when hidden.
+        const onVisible = () => {
+          if (document.visibilityState === "visible") registration.update().catch(() => {});
+          else apply();
+        };
         document.addEventListener("visibilitychange", onVisible);
+        setInterval(() => registration.update().catch(() => {}), 15 * 60_000);
       })
       .catch(() => {});
     navigator.serviceWorker.addEventListener("controllerchange", onControllerChange);

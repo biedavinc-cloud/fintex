@@ -2,7 +2,9 @@
 // - /assets/* (hashed, immutable) and icons: cache first.
 // - Pages: network first, last good copy or the offline page when the network is down.
 // - Market data, server functions, uploads and every non-GET request: network only, never cached.
-const VERSION = "fintex-v1";
+const VERSION = "fintex-v2";
+// Hashed bundles of past deployments are dropped beyond this many entries (oldest first).
+const STATIC_LIMIT = 160;
 const STATIC_CACHE = `${VERSION}-static`;
 const PAGE_CACHE = `${VERSION}-pages`;
 const PRECACHE = ["/offline.html", "/icons/icon-192.png", "/favicon.svg", "/manifest.webmanifest"];
@@ -10,6 +12,12 @@ const PRECACHE = ["/offline.html", "/icons/icon-192.png", "/favicon.svg", "/mani
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(STATIC_CACHE).then((cache) => cache.addAll(PRECACHE)));
 });
+
+async function trim(cache) {
+  const keys = await cache.keys();
+  const extra = keys.length - STATIC_LIMIT;
+  for (let index = 0; index < extra; index += 1) await cache.delete(keys[index]);
+}
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
@@ -39,7 +47,7 @@ self.addEventListener("fetch", (event) => {
         const hit = await cache.match(request);
         if (hit) return hit;
         const response = await fetch(request);
-        if (response.ok) cache.put(request, response.clone());
+        if (response.ok) cache.put(request, response.clone()).then(() => trim(cache)).catch(() => {});
         return response;
       })
     );

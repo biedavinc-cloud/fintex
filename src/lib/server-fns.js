@@ -36,11 +36,16 @@ export const openPosition = createServerFn({ method: "POST" })
       side: z.enum(["buy", "sell"]),
       lots: z.number().min(0.01).max(50),
       price: z.number().positive().optional(),
+      expected_price: z.number().positive().optional(),
+      deviation: z.number().min(0).max(100000).optional(),
       stop_loss: z.number().positive().nullable().optional(),
       take_profit: z.number().positive().nullable().optional(),
     })
   )
-  .handler(async ({ data, context }) => placeMarketOrder(context.getDb(), context.user, data));
+  .handler(async ({ data, context }) => {
+    const { price: _ignored, ...order } = data;
+    return placeMarketOrder(context.getDb(), context.user, order);
+  });
 
 export const closePosition = createServerFn({ method: "POST" })
   .middleware([requireUser])

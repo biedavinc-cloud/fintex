@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Minus, Plus } from "lucide-react";
 import { useMarketQuotes } from "@/hooks/useLivePrices";
 import { formatMoney, formatPrice, requiredMargin } from "@/lib/instruments";
-import { bidAsk, commissionPerLot, formatSpread, spreadPrice, swapPerLotPerNight } from "@/lib/pricing";
+import { bidAsk, commissionPerLot, deviationPips, formatSpread, spreadPrice, swapPerLotPerNight } from "@/lib/pricing";
 
 const QUICK = [0.01, 0.1, 0.5, 1];
 const TYPES = [
@@ -17,6 +17,8 @@ export default function OrderTicket({ instrument, price, side, onSideChange, onS
   const [trigger, setTrigger] = useState("");
   const [stopLoss, setStopLoss] = useState("");
   const [takeProfit, setTakeProfit] = useState("");
+  // Slippage tolerance (pips / points) for market orders; empty = the desk's standard value.
+  const [deviation, setDeviation] = useState("");
 
   const { quotes } = useMarketQuotes();
   const quote = quotes[instrument.symbol];
@@ -38,9 +40,13 @@ export default function OrderTicket({ instrument, price, side, onSideChange, onS
     setLots(next);
   };
 
+  const tolerance = deviationPips(instrument.symbol, price);
+  const chosenDeviation = deviation === "" ? null : Math.min(Math.max(0, Number(deviation) || 0), tolerance.max);
+
   const submit = () =>
     onSubmit(side, lots, {
       orderType,
+      deviation: orderType === "market" ? chosenDeviation : undefined,
       triggerPrice,
       stopLoss: stopLoss ? Number(stopLoss) : undefined,
       takeProfit: takeProfit ? Number(takeProfit) : undefined,
@@ -192,6 +198,25 @@ export default function OrderTicket({ instrument, price, side, onSideChange, onS
           </label>
         </div>
 
+        {orderType === "market" && (
+          <label className="flex items-center justify-between gap-2 border-t border-ui-line pt-3">
+            <span>
+              <span className="block text-[9px] font-semibold uppercase tracking-[0.12em] text-ui-subtle">Slippage max</span>
+              <span className="block text-[9px] text-ui-faint">{`Standard ${tolerance.standard} · max ${tolerance.max} pip(s)`}</span>
+            </span>
+            <input
+              type="number"
+              min="0"
+              max={tolerance.max}
+              step="1"
+              value={deviation}
+              onChange={(event) => setDeviation(event.target.value)}
+              placeholder={String(tolerance.standard)}
+              className={`${inputClass} w-[84px] text-right`}
+            />
+          </label>
+        )}
+
         <div className="space-y-1.5 border-t border-ui-line pt-3">
           {[
             { label: "Spread", value: `${formatSpread(instrument.symbol, tier, execPrice)} · $${formatMoney(spreadCost)}` },
@@ -226,7 +251,7 @@ export default function OrderTicket({ instrument, price, side, onSideChange, onS
                 ? "Cotation différée · non négociable"
                 : quote && !quote.market_open
                 ? "Marché fermé"
-                : "Cotation en attente…"
+                : quote ? "Mise à jour de la cotation…" : "Chargement de la cotation…"
               : orderType === "market"
               ? `${side === "buy" ? "Acheter" : "Vendre"} au marché`
               : `Placer l'ordre ${orderType === "limit" ? "limite" : "stop"}`}

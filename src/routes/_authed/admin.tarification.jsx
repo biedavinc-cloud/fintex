@@ -7,7 +7,8 @@ import { PrimaryButton } from "@/components/app/ui";
 import { ASSET_CLASSES, INSTRUMENTS, formatMoney } from "@/lib/instruments";
 import { useMarketQuotes } from "@/hooks/useLivePrices";
 import { adminGetPricing, adminSavePricing } from "@/lib/admin-fns";
-import { PRICING_TIERS, swapRate } from "@/lib/pricing";
+import { getInstrument } from "@/lib/instruments";
+import { EXECUTION_CLASSES, PRICING_TIERS, swapRate } from "@/lib/pricing";
 
 export const Route = createFileRoute("/_authed/admin/tarification")({
   head: () => ({ meta: [{ title: t("Tarification · Back-office Fintex") }] }),
@@ -37,8 +38,13 @@ function toForm(pricing) {
     spreads,
     swaps,
     triple_swap_day: pricing.triple_swap_day,
+    execution: { ...pricing.execution, deviation_bp: { ...pricing.execution.deviation_bp } },
   };
 }
+
+// Example instrument per class, to show what the tolerance means in price.
+const EXAMPLE = { Forex: "EUR/USD", Metals: "XAU/USD", Indices: "US500.c", Energies: "USOIL.c", Crypto: "BTC/USD", Stocks: "AAPL" };
+const CLASS_LABEL = { Forex: "Forex", Metals: "Métaux", Indices: "Indices", Energies: "Énergies", Crypto: "Crypto", Stocks: "Actions" };
 
 const num = (value) => (value === "" || value === null || value === undefined ? 0 : Number(value));
 
@@ -94,6 +100,12 @@ function PricingPage() {
         ),
         swaps: Object.fromEntries(Object.entries(form.swaps).map(([symbol, set]) => [symbol, { long: num(set.long), short: num(set.short) }])),
         triple_swap_day: num(form.triple_swap_day),
+        execution: {
+          deviation_bp: Object.fromEntries(EXECUTION_CLASSES.map((cls) => [cls, num(form.execution.deviation_bp[cls])])),
+          client_max_factor: Math.max(1, num(form.execution.client_max_factor)),
+          positive_slippage: Boolean(form.execution.positive_slippage),
+          max_quote_age_s: Math.max(1, num(form.execution.max_quote_age_s)),
+        },
       };
       const result = await adminSavePricing({ data: payload });
       setForm(toForm(result.pricing));
@@ -190,6 +202,81 @@ function PricingPage() {
           </p>
         </section>
       </div>
+
+      <section className="mt-4 border border-ui-line bg-ui-panel px-4 py-3">
+        <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-ui-subtle">Exécution et slippage</p>
+        <p className="mt-1 max-w-[820px] text-[10.5px] leading-relaxed text-ui-subtle">
+          Écart maximal accepté entre le prix vu par le client et le prix d'exécution d'un ordre au marché, en points de base
+          (0,01 % du prix). Au-delà, l'ordre est refusé avec le nouveau prix (requote) et rien n'est exécuté. Le client peut
+          réduire cette tolérance ou l'élargir jusqu'au plafond.
+        </p>
+        <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+          {EXECUTION_CLASSES.map((cls) => {
+            const inst = getInstrument(EXAMPLE[cls]);
+            const bp = num(form.execution.deviation_bp[cls]);
+            const pips = inst ? Math.max(1, Math.round((inst.price * bp) / 10000 / inst.pipSize)) : 0;
+            return (
+              <label key={cls} className="block">
+                <span className="text-[10px] text-ui-muted">{t(CLASS_LABEL[cls])} (pb)</span>
+                <input
+                  className={input}
+                  type="number"
+                  min="0"
+                  max="500"
+                  step="0.5"
+                  value={form.execution.deviation_bp[cls]}
+                  disabled={!canEdit}
+                  onChange={(event) =>
+                    setForm({ ...form, execution: { ...form.execution, deviation_bp: { ...form.execution.deviation_bp, [cls]: event.target.value } } })
+                  }
+                />
+                {inst && <span className="tnum mt-0.5 block text-[9.5px] text-ui-faint">{`≈ ${pips} pip(s) sur ${inst.symbol}`}</span>}
+              </label>
+            );
+          })}
+        </div>
+        <div className="mt-3 grid gap-3 sm:grid-cols-3">
+          <label className="block">
+            <span className="text-[10px] text-ui-muted">Plafond client (× la tolérance standard)</span>
+            <input
+              className={input}
+              type="number"
+              min="1"
+              max="20"
+              step="0.5"
+              value={form.execution.client_max_factor}
+              disabled={!canEdit}
+              onChange={(event) => setForm({ ...form, execution: { ...form.execution, client_max_factor: event.target.value } })}
+            />
+          </label>
+          <label className="block">
+            <span className="text-[10px] text-ui-muted">Âge maximal d'une cotation exécutable (s)</span>
+            <input
+              className={input}
+              type="number"
+              min="1"
+              max="60"
+              step="1"
+              value={form.execution.max_quote_age_s}
+              disabled={!canEdit}
+              onChange={(event) => setForm({ ...form, execution: { ...form.execution, max_quote_age_s: event.target.value } })}
+            />
+          </label>
+          <label className="flex items-center gap-2 self-end pb-1 text-[11px] text-ui-body">
+            <input
+              type="checkbox"
+              checked={Boolean(form.execution.positive_slippage)}
+              disabled={!canEdit}
+              onChange={(event) => setForm({ ...form, execution: { ...form.execution, positive_slippage: event.target.checked } })}
+            />
+            Reverser au client l'amélioration de prix (slippage positif)
+          </label>
+        </div>
+        <p className="mt-2 text-[10.5px] leading-relaxed text-ui-subtle">
+          Chaque position garde le prix demandé, le prix exécuté et le slippage (en pips). Une exécution peut être corrigée
+          depuis la fiche client du back-office (ajustement de position).
+        </p>
+      </section>
 
       <div className="mt-4 flex flex-wrap gap-1">
         {ASSET_CLASSES.map((item) => (

@@ -24,6 +24,8 @@ import { useMarketQuotes } from "@/hooks/useLivePrices";
 import { getLang, t } from "@/i18n/core";
 import { UI_COLORS } from "@/lib/ui-colors";
 import { useTheme } from "@/lib/ThemeContext";
+import { positionPnl } from "@/lib/instruments";
+import { bidAsk } from "@/lib/pricing";
 
 // Fintex's own chart (KLineChart, Apache-2.0): years of history loaded while scrolling back, drawing tools
 // saved per instrument in the browser, indicators, chart types, screenshot and full screen — styled with the
@@ -205,6 +207,68 @@ async function loadKline() {
       month: "mois",
       year: "an",
     });
+    // Trading levels (open positions, SL / TP, pending orders): a full-width line with a label on the left
+    // and the price on the axis. Drawn by the platform, not editable.
+    const tag = (color) => ({
+      style: "fill",
+      color: "#FFFFFF",
+      size: 10.5,
+      weight: 600,
+      backgroundColor: color,
+      borderSize: 0,
+      borderRadius: 2,
+      paddingLeft: 5,
+      paddingRight: 5,
+      paddingTop: 3,
+      paddingBottom: 3,
+    });
+    lib.registerOverlay({
+      name: "fxLevel",
+      totalStep: 2,
+      needDefaultPointFigure: false,
+      needDefaultXAxisFigure: false,
+      needDefaultYAxisFigure: false,
+      createPointFigures: ({ coordinates, bounding, overlay }) => {
+        const y = coordinates[0]?.y;
+        if (!Number.isFinite(y)) return [];
+        const d = overlay.extendData ?? {};
+        return [
+          {
+            type: "line",
+            ignoreEvent: true,
+            attrs: { coordinates: [{ x: 0, y }, { x: bounding.width, y }] },
+            styles: { style: d.dashed ? "dashed" : "solid", dashedValue: [5, 4], size: d.dashed ? 1 : 1.5, color: d.color },
+          },
+          { type: "text", ignoreEvent: true, attrs: { x: 6, y, text: d.label, align: "left", baseline: "middle" }, styles: tag(d.color) },
+        ];
+      },
+      createYAxisFigures: ({ coordinates, bounding, overlay, chart }) => {
+        const y = coordinates[0]?.y;
+        if (!Number.isFinite(y)) return [];
+        const d = overlay.extendData ?? {};
+        const precision = chart.getSymbol()?.pricePrecision ?? 2;
+        return { type: "text", ignoreEvent: true, attrs: { x: 0, y, text: Number(overlay.points[0].value).toFixed(precision), align: "left", baseline: "middle" }, styles: tag(d.color) };
+      },
+    });
+    // A closed trade: entry and exit joined by a dashed line, with the result at the exit.
+    lib.registerOverlay({
+      name: "fxTrade",
+      totalStep: 3,
+      needDefaultPointFigure: false,
+      needDefaultXAxisFigure: false,
+      needDefaultYAxisFigure: false,
+      createPointFigures: ({ coordinates, overlay }) => {
+        if (coordinates.length < 2 || !coordinates.every((c) => Number.isFinite(c.x) && Number.isFinite(c.y))) return [];
+        const [a, b] = coordinates;
+        const d = overlay.extendData ?? {};
+        return [
+          { type: "line", ignoreEvent: true, attrs: { coordinates: [a, b] }, styles: { style: "dashed", dashedValue: [3, 3], size: 1, color: d.color } },
+          { type: "circle", ignoreEvent: true, attrs: { x: a.x, y: a.y, r: 4 }, styles: { style: "fill", color: d.sideColor } },
+          { type: "circle", ignoreEvent: true, attrs: { x: b.x, y: b.y, r: 4 }, styles: { style: "stroke_fill", color: PALETTE.bg, borderColor: d.color, borderSize: 2 } },
+          { type: "text", ignoreEvent: true, attrs: { x: b.x + 7, y: b.y, text: d.label, align: "left", baseline: "middle" }, styles: tag(d.color) },
+        ];
+      },
+    });
     // Rectangle zone and circle: drawn with two clicks.
     lib.registerOverlay({
       name: "fxRect",
@@ -267,7 +331,17 @@ const writeStore = (key, value) => {
   }
 };
 
-export default function ProChart({ instrument, height = "clamp(360px, 62vh, 720px)", forceTheme = null }) {
+const fmtUsd = (value) => `${value >= 0 ? "+" : "−"}$${Math.abs(value).toFixed(2)}`;
+
+export default function ProChart({
+  instrument,
+  height = "clamp(360px, 62vh, 720px)",
+  forceTheme = null,
+  positions = [],
+  pendingOrders = [],
+  closedTrades = [],
+  tier = "prime",
+}) {
   const symbol = instrument.symbol;
   const hostRef = useRef(null);
   const wrapRef = useRef(null);
@@ -402,6 +476,54 @@ export default function ProChart({ instrument, height = "clamp(360px, 62vh, 720p
     lastBarRef.current = bar;
     push(bar);
   }, [quote?.mid, quote?.delayed, timeframe]);
+
+  // Trading overlays: open positions (entry, live P&L at the closing price), their SL / TP, pending orders and
+  // the trades closed on this instrument (entry → exit with the result), redrawn when they or the price change.
+  const livePrice = quote?.mid;
+  const tradingKey = JSON.stringify([
+    positions.map((p) => [p.id, p.entry_price, p.stop_loss, p.take_profit, p.lots]),
+    pendingOrders.map((o) => [o.id, o.trigger_price]),
+    closedTrades.map((c) => c.id),
+  ]);
+  useEffect(() => {
+    const chart = chartRef.current;
+    if (!ready || !chart) return;
+    chart.removeOverlay({ groupId: "fx_trading" });
+    const level = (value, color, label, dashed = false) =>
+      Number(value) > 0 &&
+      chart.createOverlay({ name: "fxLevel", groupId: "fx_trading", lock: true, points: [{ value: Number(value) }], extendData: { color, label, dashed } });
+    for (const position of positions) {
+      const isBuy = position.side === "buy";
+      const quoteNow = livePrice ? bidAsk(position.symbol, livePrice, tier) : null;
+      const exit = quoteNow ? (isBuy ? quoteNow.bid : quoteNow.ask) : null;
+      const pnl = exit ? positionPnl(position, exit) : null;
+      const sideLabel = `${isBuy ? t("ACHAT") : t("VENTE")} ${position.lots}`;
+      level(position.entry_price, isBuy ? "#10B981" : "#EF4444", pnl == null ? sideLabel : `${sideLabel} · ${fmtUsd(pnl)}`);
+      level(position.stop_loss, "#EF4444", `SL · ${sideLabel}`, true);
+      level(position.take_profit, "#10B981", `TP · ${sideLabel}`, true);
+    }
+    for (const order of pendingOrders) {
+      const kind = order.order_type === "limit" ? "LIMIT" : "STOP";
+      level(order.trigger_price, "#F59E0B", `${order.side === "buy" ? t("ACHAT") : t("VENTE")} ${kind} ${order.lots}`, true);
+    }
+    for (const trade of closedTrades) {
+      const opened = Date.parse(trade.opened_at ?? trade.created_date);
+      const closed = Date.parse(trade.closed_at ?? trade.updated_date);
+      if (!Number.isFinite(opened) || !Number.isFinite(closed) || !(trade.close_price > 0)) continue;
+      const pnl = Number(trade.pnl ?? 0);
+      chart.createOverlay({
+        name: "fxTrade",
+        groupId: "fx_trading",
+        lock: true,
+        points: [
+          { timestamp: opened, value: Number(trade.entry_price) },
+          { timestamp: closed, value: Number(trade.close_price) },
+        ],
+        extendData: { color: pnl >= 0 ? "#10B981" : "#EF4444", sideColor: trade.side === "buy" ? "#10B981" : "#EF4444", label: fmtUsd(pnl) },
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, tradingKey, livePrice, tier, symbol, timeframe]);
 
   // Day / night palette.
   const { theme: appTheme } = useTheme();

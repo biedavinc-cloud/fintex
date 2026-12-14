@@ -18,7 +18,7 @@ const BINANCE = "https://data-api.binance.vision/api/v3";
 const KRAKEN = "https://api.kraken.com/0/public";
 const TWELVE = "https://api.twelvedata.com";
 
-export const CRYPTO_REFRESH_S = 3;
+export const CRYPTO_REFRESH_S = 1;
 const DEFAULT_TWELVE_REFRESH_S = 20;
 
 const BINANCE_SYMBOLS = {
@@ -103,7 +103,7 @@ export const usSessionOpen = (now = new Date()) => {
   const { day, minutes } = nyClock(now);
   return !["Sat", "Sun"].includes(day) && minutes >= 570 && minutes < 960;
 };
-export const FX_REFRESH_S = 5;
+export const FX_REFRESH_S = 2;
 // FX trades from Sunday 22:00 to Friday 22:00 UTC.
 const fxSessionOpen = (now = new Date()) => {
   const day = now.getUTCDay();
@@ -176,7 +176,7 @@ const CAPITAL_EPICS = {
   "UKOIL.c": "OIL_BRENT",
   XNGUSD: "NATURALGAS",
 };
-export const CAPITAL_REFRESH_S = 3;
+export const CAPITAL_REFRESH_S = 1;
 // Futures used to draw metal charts when no paid feed is configured (rescaled to the spot price).
 const YAHOO_METAL_FUTURES = { "XAU/USD": "GC=F", "XAG/USD": "SI=F", "XPT/USD": "PL=F", "XPD/USD": "PA=F" };
 // OANDA v20 (free practice account or live account, personal access token): real-time bid/ask for every
@@ -222,7 +222,7 @@ const OANDA_SYMBOLS = {
   "AUS200.c": "AU200_AUD",
   "HK50.c": "HK33_HKD",
 };
-export const FREE_REFRESH_S = 5;
+export const FREE_REFRESH_S = 2;
 export const OANDA_REFRESH_S = 2;
 export const DELAYED_REFRESH_S = 60;
 
@@ -1060,11 +1060,16 @@ export class MarketClosedError extends Error {
 
 // The execution quote for one instrument: refreshed if needed, refused when the market is closed or the
 // feed is stale. Never falls back to a reference or simulated price.
-export async function getLiveQuote(symbol) {
+export async function getLiveQuote(symbol, { maxAge = 2 } = {}) {
   if (!getInstrument(symbol)) throw new Error("Instrument inconnu");
-  await refreshMarketData();
   const config = await twelveConfig();
-  const quote = (await readQuotes([symbol]))[symbol];
+  // Fast path: a quote refreshed less than `maxAge` seconds ago is used as is (no round-trip to the
+  // providers), which keeps execution to a few hundred milliseconds.
+  let quote = (await readQuotes([symbol]))[symbol];
+  if (!quote || quote.age > maxAge || !isTradable(quote, config)) {
+    await refreshMarketData();
+    quote = (await readQuotes([symbol]))[symbol];
+  }
   if (!quote) throw new MarketClosedError(symbol, "stale");
   if (quote.source === "delayed") throw new MarketClosedError(symbol, "delayed");
   if (!quote.market_open) throw new MarketClosedError(symbol, "closed");

@@ -18,14 +18,15 @@ async function fetchQuotes() {
 }
 
 /**
- * The live market feed (/api/quotes), polled every 2 s and shared by every component on the page.
+ * The live market feed (/api/quotes), polled every second on the terminal (3 s elsewhere) and shared by every component on the page.
  * `quotes[symbol]` = { mid, bid, ask, change_pct, market_open, tradable, quote_time } or null.
  */
 export function useMarketQuotes() {
   const { data, isError, isPending } = useQuery({
     queryKey: ["market", "quotes"],
     queryFn: fetchQuotes,
-    refetchInterval: QUOTE_POLL_MS,
+    // Every second on the terminal, every 3 s elsewhere, paused while the tab is hidden.
+    refetchInterval: () => (typeof window !== "undefined" && window.location.pathname.startsWith("/terminal") ? QUOTE_POLL_MS : QUOTE_POLL_MS * 3),
     refetchIntervalInBackground: false,
     staleTime: QUOTE_POLL_MS / 2,
     retry: 1,

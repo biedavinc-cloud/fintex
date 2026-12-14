@@ -31,7 +31,33 @@ export const DEFAULT_PRICING = {
   swaps: {},
   // Night when three days of swap are charged (weekend), for markets closed on weekends. 3 = Wednesday.
   triple_swap_day: 3,
+  // Market execution: maximum slippage accepted between the price the client saw and the fill, in basis
+  // points of the price (0.01 %) per asset class; the client may tighten it, or widen it up to
+  // client_max_factor × the desk value. Beyond it the order is refused with the new price (requote).
+  execution: {
+    deviation_bp: { Forex: 2, Metals: 5, Indices: 3, Energies: 5, Crypto: 10, Stocks: 5 },
+    client_max_factor: 5,
+    // Price improvement (the market moved in the client's favour) is given to the client.
+    positive_slippage: true,
+    // An order is never filled on a quote older than this (seconds).
+    max_quote_age_s: 5,
+  },
 };
+
+export const EXECUTION_CLASSES = ["Forex", "Metals", "Indices", "Energies", "Crypto", "Stocks"];
+
+function normalizeExecution(raw) {
+  const base = DEFAULT_PRICING.execution;
+  const source = raw && typeof raw === "object" ? raw : {};
+  return {
+    deviation_bp: Object.fromEntries(
+      EXECUTION_CLASSES.map((cls) => [cls, Math.min(500, Math.max(0, finite(source.deviation_bp?.[cls], base.deviation_bp[cls])))])
+    ),
+    client_max_factor: Math.min(20, Math.max(1, finite(source.client_max_factor, base.client_max_factor))),
+    positive_slippage: source.positive_slippage === undefined ? base.positive_slippage : Boolean(source.positive_slippage),
+    max_quote_age_s: Math.min(60, Math.max(1, finite(source.max_quote_age_s, base.max_quote_age_s))),
+  };
+}
 
 const finite = (value, fallback) => (Number.isFinite(Number(value)) ? Number(value) : fallback);
 
@@ -57,6 +83,7 @@ export function normalizePricing(raw) {
     spreads,
     swaps,
     triple_swap_day: Math.min(6, Math.max(0, Math.round(finite(source.triple_swap_day, DEFAULT_PRICING.triple_swap_day)))),
+    execution: normalizeExecution(source.execution),
   };
 }
 
@@ -160,3 +187,14 @@ export const commissionLabel = (tier) => {
   const value = commissionPerLot(tier);
   return value > 0 ? `$${value.toFixed(2)} / lot` : "Aucune";
 };
+
+// Slippage tolerance of an instrument at a given price: desk default and client maximum, in pips / points.
+export function deviationPips(symbol, price) {
+  const inst = getInstrument(symbol);
+  if (!inst || !price) return { standard: 0, max: 0 };
+  const bp = current.execution.deviation_bp[inst.assetClass] ?? 5;
+  const standard = Math.max(1, Math.round((Number(price) * bp) / 10000 / inst.pipSize));
+  return { standard, max: Math.max(standard, Math.round(standard * current.execution.client_max_factor)) };
+}
+
+export const executionRules = () => current.execution;

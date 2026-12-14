@@ -4,7 +4,7 @@ import { createStartHandler, defaultStreamHandler } from "@tanstack/react-start/
 import { AsyncLocalStorage } from "node:async_hooks";
 import { langFromCookieHeader } from "@/i18n/core";
 import { setRuntimeEnv } from "@/lib/env.server";
-import { sweepRequests } from "@/lib/request-flags";
+import { requestContexts, sweepRequests } from "@/lib/request-flags";
 
 // The visitor's language for the whole request (server rendering, server functions), from the fx_lang cookie.
 const languageStore = new AsyncLocalStorage();
@@ -105,6 +105,7 @@ const refCookie = (code) => `fx_ref=${code}; Path=/; Max-Age=${REF_COOKIE_AGE}; 
 
 async function serve(request, env, ctx) {
   setRuntimeEnv(env);
+  if (ctx?.waitUntil) requestContexts.set(request, ctx);
   const url = new URL(request.url);
   // One public address: pages opened on *.pages.dev move (301) to the production domain (APP_URL).
   const canonical = env?.APP_URL ? (() => { try { return new URL(env.APP_URL); } catch { return null; } })() : null;

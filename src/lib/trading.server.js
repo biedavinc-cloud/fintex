@@ -3,7 +3,7 @@
 // server-side feed (src/lib/market.js), never from the caller.
 import { getInstrument, positionPnl, requiredMargin } from "@/lib/instruments";
 import { exitFromQuote, fillFromQuote } from "@/lib/market";
-import { commissionPerLot } from "@/lib/pricing";
+import { commissionPerLot, deviationPips, executionRules } from "@/lib/pricing";
 import { getLiveQuote, getStoredQuotes } from "@/lib/market-data.server";
 import { accountForRecord, getProfile, isDemo, isFunded, loadActiveAccount, round2 } from "@/lib/clients.server";
 import { dispatchCrmEvent } from "@/lib/crm.server";
@@ -55,8 +55,37 @@ export async function placeMarketOrder(db, user, data, account = null) {
   }
 
   // Live market quote; refused when the market is closed or the feed is stale.
+  const rules = executionRules();
   const quote = await getLiveQuote(instrument.symbol);
-  const price = fillFromQuote(instrument.symbol, data.side, quote, account.tier);
+  if (quote.age > rules.max_quote_age_s) {
+    throw Object.assign(new Error(`Cotation de ${instrument.symbol} trop ancienne pour exécuter. Réessayez dans un instant.`), { status: 409 });
+  }
+  let price = fillFromQuote(instrument.symbol, data.side, quote, account.tier);
+
+  // Slippage control against the price the client saw when sending the order (instant orders only).
+  let requested = null;
+  let slippagePips = 0;
+  if (data.expected_price > 0) {
+    requested = Number(data.expected_price);
+    const { standard, max } = deviationPips(instrument.symbol, price);
+    const allowed = Math.min(Math.max(0, data.deviation ?? standard), max);
+    // Positive = against the client (paid more on a buy, received less on a sell).
+    const adverse = (data.side === "buy" ? price - requested : requested - price) / instrument.pipSize;
+    slippagePips = Math.round(adverse * 10) / 10;
+    if (adverse > allowed + 1e-9) {
+      throw Object.assign(
+        new Error(
+          `Le prix a bougé de ${slippagePips} pip(s), au-delà de votre tolérance (${allowed}). Nouveau prix : ${price}. Ordre non exécuté, renvoyez-le si le prix vous convient.`
+        ),
+        { status: 409, requote: price }
+      );
+    }
+    // Price improvement: given to the client, or the order is filled at the price requested.
+    if (adverse < 0 && !rules.positive_slippage) {
+      price = requested;
+      slippagePips = 0;
+    }
+  }
 
   // Margin check against free margin: balance + floating P&L − margin already used by open positions.
   const service = db.asServiceRole ?? db;
@@ -90,6 +119,9 @@ export async function placeMarketOrder(db, user, data, account = null) {
     side: data.side,
     lots: data.lots,
     entry_price: price,
+    requested_price: requested,
+    slippage_pips: slippagePips,
+    quote_age_ms: Math.round((quote.age ?? 0) * 1000),
     stop_loss: data.stop_loss ?? null,
     take_profit: data.take_profit ?? null,
     status: "open",
@@ -204,7 +236,7 @@ export async function settlePosition(service, position, { reason = "manual", not
   if (notify) await notifyUser(service, position.created_by_id, notify({ pnl, price }));
   await dispatchCrmEvent(service, reason === "stop_out" ? "position.stop_out" : "trade.closed", {
     client_id: position.created_by_id,
-    trade: { id: position.id, account_id: account.id, account_type: account.account_type ?? "real", symbol: position.symbol, side: position.side, lots: position.lots, open_price: position.open_price, close_price: price, pnl, reason },
+    trade: { id: position.id, account_id: account.id, account_type: account.account_type ?? "real", symbol: position.symbol, side: position.side, lots: position.lots, open_price: position.entry_price, close_price: price, pnl, reason },
     account: { id: account.id, balance: Number(updatedAccount.balance) },
   });
   return { pnl, price, balance: updatedAccount.balance, position: closed };

@@ -814,6 +814,14 @@ export const adminSavePricing = createServerFn({ method: "POST" })
       spreads: z.record(z.string().max(20), tierNumbers),
       swaps: z.record(z.string().max(20), z.object({ long: z.number().min(-1000).max(1000), short: z.number().min(-1000).max(1000) })),
       triple_swap_day: z.number().int().min(0).max(6),
+      execution: z
+        .object({
+          deviation_bp: z.record(z.string().max(20), z.number().min(0).max(500)),
+          client_max_factor: z.number().min(1).max(20),
+          positive_slippage: z.boolean(),
+          max_quote_age_s: z.number().min(1).max(60),
+        })
+        .optional(),
     })
   )
   .handler(async ({ data, context }) => {
@@ -826,6 +834,7 @@ export const adminSavePricing = createServerFn({ method: "POST" })
       commission: pricing.commission,
       spreads: Object.keys(pricing.spreads).length,
       swaps: Object.keys(pricing.swaps).length,
+      execution: pricing.execution,
     });
     if (existing) await service.entities.PlatformSetting.update(existing.id, { pricing });
     else await service.entities.PlatformSetting.create({ pricing });

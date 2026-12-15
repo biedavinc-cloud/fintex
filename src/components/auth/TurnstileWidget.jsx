@@ -2,6 +2,7 @@ import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "re
 import { useQuery } from "@tanstack/react-query";
 import { getTurnstileConfig } from "@/lib/auth-fns";
 import { getLang } from "@/i18n/core";
+import { useTheme } from "@/lib/ThemeContext";
 
 // Cloudflare Turnstile, rendered explicitly so that each form keeps its own widget and resets it after a
 // submission (tokens are single-use). Renders nothing while Turnstile is not configured on the server.
@@ -42,6 +43,8 @@ const TurnstileWidget = forwardRef(function TurnstileWidget({ action, onToken, c
     },
   }));
 
+  // The check box follows the day / night theme (re-rendered when the visitor switches).
+  const { theme } = useTheme();
   useEffect(() => {
     if (!siteKey) return undefined;
     let cancelled = false;
@@ -51,7 +54,7 @@ const TurnstileWidget = forwardRef(function TurnstileWidget({ action, onToken, c
         widgetId.current = turnstile.render(box.current, {
           sitekey: siteKey,
           action,
-          theme: "dark",
+          theme: theme === "light" ? "light" : "dark",
           language: getLang(),
           appearance: "always",
           size: "flexible",
@@ -69,7 +72,7 @@ const TurnstileWidget = forwardRef(function TurnstileWidget({ action, onToken, c
       }
     };
     // eslint-disable-next-line
-  }, [siteKey, action]);
+  }, [siteKey, action, theme]);
 
   if (!siteKey) return null;
   return (

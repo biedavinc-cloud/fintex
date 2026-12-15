@@ -1,3 +1,4 @@
+import { cleanErrorMessage } from "@/lib/error-message";
 import { Link } from "@tanstack/react-router";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -7,6 +8,7 @@ import { returnToSearch } from "@/lib/authReturnTo";
 
 export function AuthError({ children }) {
   if (!children) return null;
+  if (typeof children === "string") children = cleanErrorMessage(children, "Lien invalide ou expiré. Demandez-en un nouveau.");
   return (
     <div role="alert" className="mb-4 rounded-lg bg-destructive/10 p-3 text-sm text-destructive">
       {children}

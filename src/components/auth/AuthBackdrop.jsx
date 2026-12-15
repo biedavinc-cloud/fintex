@@ -51,9 +51,9 @@ export default function AuthBackdrop() {
 
   return (
     <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-      <div className="absolute inset-0 bg-[radial-gradient(120%_110%_at_15%_0%,#12203A_0%,#080F1C_45%,#050A12_100%)]" />
+      <div className="absolute inset-0 bg-[radial-gradient(120%_110%_at_15%_0%,#FFFFFF_0%,#F2F5FA_45%,#E6ECF5_100%)] dark:bg-[radial-gradient(120%_110%_at_15%_0%,#12203A_0%,#080F1C_45%,#050A12_100%)]" />
       <motion.div
-        className="absolute -left-32 top-1/3 h-[420px] w-[420px] rounded-full bg-[#7F1020]/30 blur-[130px]"
+        className="absolute -left-32 top-1/3 h-[420px] w-[420px] rounded-full bg-[#C1121F]/10 blur-[130px] dark:bg-[#7F1020]/30"
         animate={{ opacity: [0.4, 0.8, 0.4], scale: [1, 1.1, 1] }}
         transition={{ duration: 11, repeat: Infinity, ease: "easeInOut" }}
       />
@@ -62,10 +62,10 @@ export default function AuthBackdrop() {
         animate={{ opacity: [0.6, 1, 0.6] }}
         transition={{ duration: 8, repeat: Infinity, ease: "easeInOut" }}
       />
-      <div className="absolute inset-0 opacity-[0.05] [background-image:radial-gradient(#7EA6FF_1px,transparent_1px)] [background-size:26px_26px]" />
+      <div className="absolute inset-0 opacity-[0.06] [background-image:radial-gradient(#64748B_1px,transparent_1px)] dark:opacity-[0.05] dark:[background-image:radial-gradient(#7EA6FF_1px,transparent_1px)] [background-size:26px_26px]" />
 
       {/* candle field */}
-      <svg viewBox={`0 0 ${W} ${H}`} className="absolute inset-x-0 bottom-16 h-[46vh] w-full opacity-45" preserveAspectRatio="none">
+      <svg viewBox={`0 0 ${W} ${H}`} className="absolute inset-x-0 bottom-16 h-[46vh] w-full opacity-25 dark:opacity-45" preserveAspectRatio="none">
         {[0, 1, 2, 3].map((line) => (
           <line
             key={line}
@@ -73,7 +73,7 @@ export default function AuthBackdrop() {
             y1={(line * H) / 4}
             x2={W}
             y2={(line * H) / 4}
-            stroke="#1A2330"
+            className="stroke-[#CBD5E1] dark:stroke-[#1A2330]"
             strokeWidth="1"
           />
         ))}
@@ -107,25 +107,25 @@ export default function AuthBackdrop() {
       {chips.map((chip) => (
         <motion.div
           key={chip.symbol}
-          className="absolute hidden items-center gap-2 rounded-full border border-white/10 bg-[#0A1220]/80 px-3 py-1.5 backdrop-blur sm:flex"
+          className="absolute hidden items-center gap-2 rounded-full border border-border bg-white/85 px-3 py-1.5 shadow-sm backdrop-blur sm:flex dark:border-white/10 dark:bg-[#0A1220]/80 dark:shadow-none"
           style={chip.style}
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: [0, -10, 0] }}
           transition={{ opacity: { duration: 0.8, delay: chip.delay }, y: { duration: 7 + chip.delay, repeat: Infinity, ease: "easeInOut" } }}
         >
-          <span className="text-[10px] font-semibold tracking-wide text-white/60">{chip.symbol}</span>
-          <span className="tnum text-[10.5px] font-semibold text-white">{chip.price}</span>
-          <span className={`tnum text-[9.5px] font-semibold ${chip.up ? "text-[#4ADE80]" : "text-[#F87171]"}`}>{chip.change}</span>
+          <span className="text-[10px] font-semibold tracking-wide text-ink/55 dark:text-white/60">{chip.symbol}</span>
+          <span className="tnum text-[10.5px] font-semibold text-ink dark:text-white">{chip.price}</span>
+          <span className={`tnum text-[9.5px] font-semibold ${chip.up ? "text-[#059669] dark:text-[#4ADE80]" : "text-[#DC2626] dark:text-[#F87171]"}`}>{chip.change}</span>
         </motion.div>
       ))}
 
       {/* ticker */}
-      <div className="absolute inset-x-0 bottom-0 overflow-hidden border-t border-white/[0.06] bg-ui-bg/80 py-2">
+      <div className="absolute inset-x-0 bottom-0 overflow-hidden border-t border-border bg-card/80 py-2 dark:border-white/[0.06] dark:bg-ui-bg/80">
         <div className="ticker-track gap-8" style={{ animationDuration: `${Math.max(40, ticker.length * 3.6)}s` }}>
           {[...ticker, ...ticker].map(({ symbol, price, up }, index) => (
             <span key={`${symbol}-${index}`} className="flex items-center gap-2 pr-8">
-              <span className="text-[10px] font-semibold tracking-[0.08em] text-white/45">{symbol}</span>
-              <span className="tnum text-[10.5px] font-semibold text-white/80">{price}</span>
+              <span className="text-[10px] font-semibold tracking-[0.08em] text-ink/50 dark:text-white/45">{symbol}</span>
+              <span className="tnum text-[10.5px] font-semibold text-ink/80 dark:text-white/80">{price}</span>
               <span className={`h-1 w-1 rounded-full ${up ? "bg-[#4ADE80]" : "bg-[#F87171]"}`} />
             </span>
           ))}

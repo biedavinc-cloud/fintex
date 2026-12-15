@@ -35,14 +35,14 @@ export const Route = createFileRoute("/_site/")({
 function HomePage() {
   return (
     <div className="min-h-screen bg-background">
-      <TickerBar tone="dark" />
+      <TickerBar />
       <SiteHeader />
-      <div className="dark border-b border-white/5 bg-ui-bg text-white">
+      <div className="border-b border-border bg-muted/60 text-ink dark:border-white/5 dark:bg-ui-bg dark:text-white">
         <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-2 px-5 py-2.5 lg:px-8">
-          <p className="text-[11px] font-medium text-white/70">
+          <p className="text-[11px] font-medium text-ink/70 dark:text-white/70">
             Espace client Fintex · terminal CFD, dépôts, alertes et analyse de performance
           </p>
-          <Link to="/terminal" className="text-[11px] font-semibold uppercase tracking-[0.12em] text-white hover:text-[#10B981]">
+          <Link to="/terminal" className="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink hover:text-[#059669] dark:text-white dark:hover:text-[#10B981]">
             Accéder au terminal →
           </Link>
         </div>

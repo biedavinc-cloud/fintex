@@ -38,5 +38,7 @@
  "Indiquez votre numéro de téléphone.": "Enter your phone number.",
  "Téléphone (format international)": "Phone (international format)",
  "Indicatif pays inclus, ex. +971 50 123 4567.": "Country code included, e.g. +971 50 123 4567.",
- "Format international, indicatif pays inclus.": "International format, country code included."
+ "Format international, indicatif pays inclus.": "International format, country code included.",
+ "Certaines informations sont invalides. Vérifiez le formulaire et réessayez.": "Some details are invalid. Check the form and try again.",
+ "Lien invalide ou expiré. Demandez-en un nouveau.": "Invalid or expired link. Request a new one."
 }

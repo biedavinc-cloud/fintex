@@ -128,13 +128,13 @@ export function LoginPage() {
         </SubmitButton>
       </form>
       <div className="my-5 flex items-center gap-3 text-[11px] uppercase tracking-[0.14em] text-muted-foreground">
-        <span className="h-px flex-1 bg-white/10" /> ou <span className="h-px flex-1 bg-white/10" />
+        <span className="h-px flex-1 bg-border dark:bg-white/10" /> ou <span className="h-px flex-1 bg-border dark:bg-white/10" />
       </div>
       <button
         type="button"
         onClick={sendMagicLink}
         disabled={busy}
-        className="flex h-12 w-full items-center justify-center gap-2 rounded-md border border-white/15 text-sm font-semibold text-foreground transition-colors hover:border-white/30 disabled:opacity-60"
+        className="flex h-12 w-full items-center justify-center gap-2 rounded-md border border-border text-sm font-semibold text-foreground transition-colors hover:border-ink/30 dark:border-white/15 dark:hover:border-white/30 disabled:opacity-60"
       >
         <Mail className="h-4 w-4" /> Recevoir un lien de connexion par e-mail
       </button>

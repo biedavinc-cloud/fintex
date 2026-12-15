@@ -1,11 +1,19 @@
 "use client";
-import { useTheme } from "next-themes"
-import { Toaster as Sonner } from "sonner"
+import { Toaster as Sonner, toast } from "sonner"
+import { useTheme } from "@/lib/ThemeContext"
+import { cleanErrorMessage } from "@/lib/error-message"
+
+// Error toasts never show raw validation JSON (patched once, for every toast.error call in the app).
+if (!toast.error.__clean) {
+  const raw = toast.error
+  toast.error = (message, options) => raw(typeof message === "string" ? cleanErrorMessage(message) : message, options)
+  toast.error.__clean = true
+}
 
 const Toaster = ({
   ...props
 }) => {
-  const { theme = "system" } = useTheme()
+  const { theme = "dark" } = useTheme()
 
   return (
     (<Sonner

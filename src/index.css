@@ -199,4 +199,12 @@
 .fx-live-dot { animation: fx-live-dot 1.8s ease-in-out infinite; }
 @keyframes fx-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-11px); } }
 .fx-float { animation: fx-float 8s ease-in-out infinite; }
-@media (prefers-reduced-motion: reduce) { .fx-glow-a, .fx-glow-b, .fx-live-dot, .fx-float { animation: none; } }
+@keyframes fx-rise { from { opacity: 0; transform: translateY(28px) scale(0.97); } to { opacity: 1; transform: none; } }
+@keyframes fx-rise-sm { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes fx-slide-in { from { opacity: 0; transform: translateX(-12px); } to { opacity: 1; transform: none; } }
+@keyframes fx-sheet-in { from { opacity: 0; transform: translateY(120px); } to { opacity: 1; transform: none; } }
+.fx-rise { animation: fx-rise 0.9s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.fx-rise-sm { animation: fx-rise-sm 0.7s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.fx-slide-in { animation: fx-slide-in 0.6s ease-out both; }
+.fx-sheet-in { animation: fx-sheet-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@media (prefers-reduced-motion: reduce) { .fx-glow-a, .fx-glow-b, .fx-live-dot, .fx-float, .fx-rise, .fx-rise-sm, .fx-slide-in, .fx-sheet-in { animation: none; } }

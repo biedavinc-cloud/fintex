@@ -17,6 +17,7 @@ import SpreadTable from "@/components/site/SpreadTable";
 import FaqSection, { FAQS } from "@/components/site/FaqSection";
 import { faqJsonLd, jsonLdScript, organizationJsonLd, seo } from "@/lib/seo";
 import CtaBand from "@/components/site/CtaBand";
+import HydrateOnVisible from "@/components/site/HydrateOnVisible";
 
 export const Route = createFileRoute("/_site/")({
   head: () => ({
@@ -48,21 +49,48 @@ function HomePage() {
       </div>
       <main>
         <HeroSection />
-        <LiveMarketsStrip />
-        <TrustStrip />
-        <SessionsSection />
-        <StatsSection />
-        <MarketsShowcase />
-        <PlatformsSection />
-        <AccountTiers />
-        <FundingSection />
-        <StepsSection />
-        <SpreadTable />
-        <FaqSection />
-        <CtaBand />
+        {/* Below the fold: full HTML from the server, components started only when the visitor gets near. */}
+        <HydrateOnVisible>
+          <LiveMarketsStrip />
+        </HydrateOnVisible>
+        <HydrateOnVisible>
+          <TrustStrip />
+        </HydrateOnVisible>
+        <HydrateOnVisible>
+          <SessionsSection />
+        </HydrateOnVisible>
+        <HydrateOnVisible>
+          <StatsSection />
+        </HydrateOnVisible>
+        <HydrateOnVisible>
+          <MarketsShowcase />
+        </HydrateOnVisible>
+        <HydrateOnVisible>
+          <PlatformsSection />
+        </HydrateOnVisible>
+        <HydrateOnVisible>
+          <AccountTiers />
+        </HydrateOnVisible>
+        <HydrateOnVisible>
+          <FundingSection />
+        </HydrateOnVisible>
+        <HydrateOnVisible>
+          <StepsSection />
+        </HydrateOnVisible>
+        <HydrateOnVisible>
+          <SpreadTable />
+        </HydrateOnVisible>
+        <HydrateOnVisible>
+          <FaqSection />
+        </HydrateOnVisible>
+        <HydrateOnVisible>
+          <CtaBand />
+        </HydrateOnVisible>
       </main>
-      <TickerBar tone="dark" />
-      <SiteFooter />
+      <HydrateOnVisible>
+        <TickerBar tone="dark" />
+        <SiteFooter />
+      </HydrateOnVisible>
     </div>
   );
 }

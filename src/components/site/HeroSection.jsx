@@ -1,21 +1,10 @@
 import { Link } from "@tanstack/react-router";
-import { motion } from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
 import { useLivePrices } from "@/hooks/useLivePrices";
 import { getInstrument } from "@/lib/instruments";
 import { bidAsk, spreadPips } from "@/lib/pricing";
 import { MIN_DEPOSIT } from "@/lib/psp";
 import HeroMockup from "@/components/site/HeroMockup";
-
-const container = {
-  hidden: {},
-  show: { transition: { staggerChildren: 0.09, delayChildren: 0.05 } },
-};
-
-const item = {
-  hidden: { opacity: 0, y: 20 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.65, ease: [0.22, 1, 0.36, 1] } },
-};
 
 const STATS = [
   { label: "Spreads dès", value: `${spreadPips("EUR/USD", "elite")} pip` },
@@ -46,34 +35,32 @@ export default function HeroSection() {
       <div className="pointer-events-none absolute inset-0 opacity-[0.05] [background-image:radial-gradient(#7EA6FF_1px,transparent_1px)] [background-size:24px_24px]" />
 
       <div className="relative mx-auto grid max-w-[1240px] items-center gap-14 px-5 pb-16 pt-14 lg:grid-cols-[0.84fr_1.16fr] lg:gap-6 lg:px-8 lg:pb-24 lg:pt-20">
-        <motion.div variants={container} initial={false} animate="show" className="max-w-[478px]">
-          <motion.span
-            variants={item}
+        <div className="max-w-[478px]">
+          <span
             className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#9FB3D1]"
           >
             <span className="fx-live-dot h-1.5 w-1.5 rounded-full bg-[#E5484D]" />
             Cotations CFD en direct
-          </motion.span>
+          </span>
 
-          <motion.h1
-            variants={item}
+          <h1
             className="mt-4 font-display text-[36px] font-bold leading-[1.04] tracking-[-0.03em] text-white sm:text-[46px] lg:text-[50px]"
           >
             Lisez le marché, tradez l'instant
-          </motion.h1>
+          </h1>
 
-          <motion.p variants={item} className="mt-5 max-w-[430px] text-[13.5px] leading-[1.75] text-[#A7B3C6] sm:text-[14.5px]">
+          <p className="mt-5 max-w-[430px] text-[13.5px] leading-[1.75] text-[#A7B3C6] sm:text-[14.5px]">
             Forex, indices, métaux, énergies et crypto sur un seul compte : graphiques interactifs, cotations en
             direct et exécution au prix du marché.
-          </motion.p>
+          </p>
 
-          <motion.p variants={item} className="mt-6 font-display text-[16px] font-semibold tracking-[-0.01em] text-[#E5484D] sm:text-[18px]">
+          <p className="mt-6 font-display text-[16px] font-semibold tracking-[-0.01em] text-[#E5484D] sm:text-[18px]">
             Graphiques <span className="px-1 text-white/15">|</span> Indicateurs <span className="px-1 text-white/15">|</span>{" "}
             Niveaux de prix
-          </motion.p>
+          </p>
 
-          <motion.div variants={item} className="mt-7 flex flex-wrap items-center gap-3">
-            <motion.div whileHover={{ y: -2 }} whileTap={{ y: 0 }} transition={{ type: "spring", stiffness: 380, damping: 22 }}>
+          <div className="mt-7 flex flex-wrap items-center gap-3">
+            <div className="transition-transform duration-200 hover:-translate-y-0.5 active:translate-y-0">
               <Link
                 to="/terminal"
                 search={{ symbol: heroSymbol }}
@@ -82,45 +69,40 @@ export default function HeroSection() {
                 Trader {heroSymbol}
                 <ArrowUpRight className="h-3.5 w-3.5 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
               </Link>
-            </motion.div>
-            <motion.div whileHover={{ y: -2 }} whileTap={{ y: 0 }} transition={{ type: "spring", stiffness: 380, damping: 22 }}>
+            </div>
+            <div className="transition-transform duration-200 hover:-translate-y-0.5 active:translate-y-0">
               <Link
                 to="/register"
                 className="inline-flex items-center rounded-[3px] border border-white/15 px-5 py-3 text-[12.5px] font-semibold text-white/80 transition-colors hover:border-white/30 hover:text-white"
               >
                 Ouvrir un compte
               </Link>
-            </motion.div>
-            <motion.div whileHover={{ y: -2 }} whileTap={{ y: 0 }} transition={{ type: "spring", stiffness: 380, damping: 22 }}>
+            </div>
+            <div className="transition-transform duration-200 hover:-translate-y-0.5 active:translate-y-0">
               <a
                 href="/register?returnTo=%2Fcompte-demo"
                 className="inline-flex items-center rounded-[3px] px-3 py-3 text-[12.5px] font-semibold text-white/70 underline-offset-4 transition-colors hover:text-white hover:underline"
               >
                 Compte démo gratuit · $10,000
               </a>
-            </motion.div>
-          </motion.div>
+            </div>
+          </div>
 
-          <motion.dl variants={item} className="mt-9 flex flex-wrap gap-x-8 gap-y-3 border-t border-white/10 pt-5">
+          <dl className="mt-9 flex flex-wrap gap-x-8 gap-y-3 border-t border-white/10 pt-5">
             {STATS.map((stat) => (
               <div key={stat.label}>
                 <dt className="text-[9.5px] uppercase tracking-[0.14em] text-white/35">{stat.label}</dt>
                 <dd className="tnum mt-0.5 font-display text-[15px] font-bold text-white">{stat.value}</dd>
               </div>
             ))}
-          </motion.dl>
-        </motion.div>
+          </dl>
+        </div>
 
-        <motion.div
-          initial={{ opacity: 0, y: 28, scale: 0.97 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
-          className="relative lg:translate-x-[5%]"
-        >
+        <div className="fx-rise relative lg:translate-x-[5%]">
           <div className="fx-float">
             <HeroMockup bid={quote.bid} ask={quote.ask} digits={heroInstrument.digits} symbol={heroSymbol} />
           </div>
-        </motion.div>
+        </div>
       </div>
 
       <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-b from-transparent to-ui-bg" />

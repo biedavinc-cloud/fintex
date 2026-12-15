@@ -1,5 +1,4 @@
 import { useMemo } from "react";
-import { motion } from "framer-motion";
 
 const W = 360;
 const H = 158;
@@ -247,11 +246,9 @@ export default function HeroMockup({ bid, ask, digits = 2, symbol = "XAU/USD" })
       </div>
 
       {/* order ticket */}
-      <motion.div
-        initial={{ opacity: 0, y: 14 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.5, duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-        className="absolute right-[-2%] top-[30%] w-[46%] min-w-[196px] max-w-[238px] rounded-[10px] border border-white/10 bg-ui-bg/95 p-2.5 shadow-[0_34px_70px_-22px_rgba(0,0,0,0.95)] backdrop-blur"
+      <div
+        style={{ animationDelay: "0.5s" }}
+        className="fx-rise-sm absolute right-[-2%] top-[30%] w-[46%] min-w-[196px] max-w-[238px] rounded-[10px] border border-white/10 bg-ui-bg/95 p-2.5 shadow-[0_34px_70px_-22px_rgba(0,0,0,0.95)] backdrop-blur"
       >
         <div className="flex items-center justify-between text-[5.5px] text-white/35">
           <span className="flex items-center gap-1">
@@ -301,21 +298,19 @@ export default function HeroMockup({ bid, ask, digits = 2, symbol = "XAU/USD" })
         <div className="mt-1.5 rounded-[2px] bg-[#1E7FE0] py-[3px] text-center text-[3.8px] font-bold uppercase tracking-[0.16em] text-white">
           Trading en un clic activé
         </div>
-      </motion.div>
+      </div>
 
       {/* floating pnl chip */}
-      <motion.div
-        initial={{ opacity: 0, x: -12 }}
-        animate={{ opacity: 1, x: 0 }}
-        transition={{ delay: 0.75, duration: 0.6 }}
-        className="absolute bottom-[6%] left-[2%] flex items-center gap-2 rounded-[8px] border border-white/10 bg-ui-bg/95 px-2.5 py-1.5 shadow-[0_20px_45px_-18px_rgba(0,0,0,0.9)] backdrop-blur"
+      <div
+        style={{ animationDelay: "0.75s" }}
+        className="fx-slide-in absolute bottom-[6%] left-[2%] flex items-center gap-2 rounded-[8px] border border-white/10 bg-ui-bg/95 px-2.5 py-1.5 shadow-[0_20px_45px_-18px_rgba(0,0,0,0.9)] backdrop-blur"
       >
         <span className="grid h-5 w-5 place-items-center rounded-[4px] bg-[#26A69A]/15 text-[8px] font-bold text-[#4ADE80]">▲</span>
         <div>
           <p className="text-[4.6px] uppercase tracking-[0.14em] text-white/35">Clôturé · XAU/USD</p>
           <p className="tnum text-[8px] font-bold leading-tight text-[#4ADE80]">+$318.40</p>
         </div>
-      </motion.div>
+      </div>
     </div>
   );
 }

@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
 import { Download, Share, SquarePlus, X } from "lucide-react";
 import { toast } from "@/lib/toast";
 
@@ -110,16 +109,12 @@ export function PwaManager() {
   };
 
   return (
-    <AnimatePresence>
+    <>
       {mode && (
-        <motion.div
+        <div
           role="dialog"
           aria-label="Installer l'application Fintex Capital"
-          initial={{ y: 120, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          exit={{ y: 120, opacity: 0 }}
-          transition={{ type: "spring", stiffness: 260, damping: 28 }}
-          className="fixed inset-x-3 z-[60] mx-auto max-w-[440px] overflow-hidden rounded-2xl border border-white/10 bg-[#0B1626]/95 p-4 text-white shadow-[0_30px_80px_-20px_rgba(0,0,0,0.8)] backdrop-blur-xl"
+          className="fx-sheet-in fixed inset-x-3 z-[60] mx-auto max-w-[440px] overflow-hidden rounded-2xl border border-white/10 bg-[#0B1626]/95 p-4 text-white shadow-[0_30px_80px_-20px_rgba(0,0,0,0.8)] backdrop-blur-xl"
           style={{ bottom: "calc(env(safe-area-inset-bottom) + 12px)" }}
         >
           <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(80%_90%_at_100%_100%,rgba(16,185,129,0.18),transparent_70%)]" />
@@ -160,8 +155,8 @@ export function PwaManager() {
               </button>
             </div>
           )}
-        </motion.div>
+        </div>
       )}
-    </AnimatePresence>
+    </>
   );
 }

@@ -43,7 +43,7 @@ export default function SiteFooter() {
           <div>
             <FintexLogo dark size={38} />
             <p className="mt-4 max-w-[280px] text-[13px] leading-relaxed text-white/55">
-              Courtier multi-actifs basé à Chypre, agréé et régulé par l'Autorité des marchés de capitaux des Émirats arabes unis (CMA), licence de catégorie 1 n° 20200000258.
+              Courtier multi-actifs basé à Chypre, agréé et régulé par l'Autorité des marchés de capitaux des Émirats arabes unis (CMA), licence de catégorie 1 n° 20200000248.
             </p>
           </div>
           {COLUMNS.map((column) => (
@@ -86,7 +86,7 @@ export default function SiteFooter() {
             <span className="font-semibold text-white/60">Avertissement sur les risques :</span> les CFD et produits à effet de levier comportent un risque élevé et ne conviennent pas à tous les investisseurs. Vous pouvez perdre davantage que votre mise initiale. Les performances passées ne préjugent pas des résultats futurs. Assurez-vous de bien comprendre les risques encourus.
           </p>
           <p>
-            Fintex Capital Financial Markets LLC est agréée et régulée aux Émirats arabes unis en tant que courtier de catégorie 1, licence n° 20200000258. Les fonds des clients sont conservés sur des comptes ségrégués auprès de banques de premier rang. Cotations : OKX, KuCoin et Kraken (crypto, Forex), gold-api (métaux), Yahoo Finance (indices, énergies, actions).
+            Fintex Capital Financial Markets LLC est agréée et régulée aux Émirats arabes unis en tant que courtier de catégorie 1, licence n° 20200000248. Les fonds des clients sont conservés sur des comptes ségrégués auprès de banques de premier rang. Cotations : OKX, KuCoin et Kraken (crypto, Forex), gold-api (métaux), Yahoo Finance (indices, énergies, actions).
           </p>
           <p>
             <span className="font-semibold text-white/60">Informations sur la société :</span> Metaloft Technologies Ltd est une société à responsabilité limitée constituée en Union des Comores sous le numéro d'immatriculation 15955, dont le siège social est situé à Hamchako, Mutsamudu, île autonome d'Anjouan, Union des Comores, et titulaire d'une licence internationale de courtage et de chambre de compensation délivrée par l'Anjouan Offshore Finance Authority sous le numéro L15955/MT.
@@ -95,7 +95,7 @@ export default function SiteFooter() {
 
         <div className="mt-8 flex flex-col gap-2 border-t border-white/10 pt-6 text-[11.5px] text-white/35 sm:flex-row sm:items-center sm:justify-between">
           <p>© 2026 Fintex Capital Financial Markets LLC. Tous droits réservés.</p>
-          <p>CMA Cat. 1 · Licence 20200000258 · AOFA Licence L15955/MT</p>
+          <p>CMA Cat. 1 · Licence 20200000248 · AOFA Licence L15955/MT</p>
         </div>
       </div>
     </footer>

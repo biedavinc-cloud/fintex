@@ -3,7 +3,7 @@
 > Fintex Capital is a regulated multi-asset CFD broker. Clients trade Forex, indices, metals, energies, crypto and US stocks as CFDs from a single account, on the web, on mobile (installable app) and on desktop. Website: https://fintexcapital.vip
 
 ## Regulation and company
-- Fintex Capital Financial Markets LLC: authorised by the UAE Capital Market Authority (CMA) as a Category 1 broker, licence no. 20200000258. Client funds are held in segregated accounts.
+- Fintex Capital Financial Markets LLC: authorised by the UAE Capital Market Authority (CMA) as a Category 1 broker, licence no. 20200000248. Client funds are held in segregated accounts.
 - Metaloft Technologies Ltd: limited liability company incorporated in the Union of Comoros (registration no. 15955), registered office Hamchako, Mutsamudu, Autonomous Island of Anjouan; holds an International Brokerage and Clearing House licence from the Anjouan Offshore Finance Authority, licence no. L15955/MT.
 - Office: Limassol, Cyprus. Support: support@fintexcapital.vip (English and French).
 

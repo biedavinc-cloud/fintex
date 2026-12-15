@@ -13,7 +13,7 @@ const SECTIONS = [
     id: "objet",
     title: t("1. Objet et acceptation"),
     body: [
-      "Les présentes conditions régissent l'utilisation de la plateforme de négociation de contrats sur la différence (CFD) exploitée par Fintex Capital Financial Markets LLC, société établie à Limassol (Chypre) et agréée par l'Autorité des marchés financiers des Émirats arabes unis (CMA) sous le numéro de licence 20200000258.",
+      "Les présentes conditions régissent l'utilisation de la plateforme de négociation de contrats sur la différence (CFD) exploitée par Fintex Capital Financial Markets LLC, société établie à Limassol (Chypre) et agréée par l'Autorité des marchés financiers des Émirats arabes unis (CMA) sous le numéro de licence 20200000248.",
       "Metaloft Technologies Ltd est une société à responsabilité limitée constituée en Union des Comores sous le numéro d'immatriculation 15955, dont le siège social est situé à Hamchako, Mutsamudu, île autonome d'Anjouan, Union des Comores, et titulaire d'une licence internationale de courtage et de chambre de compensation délivrée par l'Anjouan Offshore Finance Authority sous le numéro L15955/MT.",
       "L'ouverture d'un compte et l'émission d'un ordre valent acceptation pleine et entière de ces conditions. Si vous n'acceptez pas l'un de ces termes, vous ne devez pas utiliser la plateforme.",
     ],

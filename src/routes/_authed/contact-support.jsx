@@ -30,7 +30,7 @@ const channelsFor = (contact) =>
     contact.support_phone && { icon: Phone, label: "Téléphone", value: contact.support_phone, href: telHref(contact.support_phone) },
     contact.support_whatsapp && { icon: Phone, label: "WhatsApp", value: contact.support_whatsapp, href: whatsappHref(contact.support_whatsapp) },
     contact.support_hours && { icon: Clock, label: "Horaires", value: contact.support_hours },
-    { icon: MapPin, label: "Bureau", value: `${contact.office_address} · licence CMA 20200000258` },
+    { icon: MapPin, label: "Bureau", value: `${contact.office_address} · licence CMA 20200000248` },
     { icon: MapPin, label: "Société", value: "Metaloft Technologies Ltd · Mutsamudu, Anjouan (Comores) · licence AOFA L15955/MT" },
   ].filter(Boolean);
 

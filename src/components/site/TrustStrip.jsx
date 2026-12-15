@@ -1,6 +1,6 @@
 const MARQUEE = [
   "Licence CMA catégorie 1",
-  "Licence n° 20200000258",
+  "Licence n° 20200000248",
   "Licence AOFA n° L15955/MT",
   "Capital libéré $8,2M",
   "Fonds clients ségrégués",

@@ -105,7 +105,7 @@ function layout({ supportEmail, lang, preheader, eyebrow, title, paragraphs, cod
       )}</p>
       <p style="margin:0 0 10px">${escapeHtml(
         tr(
-          "Fintex Capital Financial Markets LLC, courtier de catégorie 1 (licence CMA n° 20200000258). Metaloft Technologies Ltd, société immatriculée en Union des Comores sous le n° 15955, Hamchako, Mutsamudu, Anjouan, titulaire de la licence de courtage international et de chambre de compensation n° L15955/MT délivrée par l'Anjouan Offshore Finance Authority."
+          "Fintex Capital Financial Markets LLC, courtier de catégorie 1 (licence CMA n° 20200000248). Metaloft Technologies Ltd, société immatriculée en Union des Comores sous le n° 15955, Hamchako, Mutsamudu, Anjouan, titulaire de la licence de courtage international et de chambre de compensation n° L15955/MT délivrée par l'Anjouan Offshore Finance Authority."
         )
       )}</p>
       ${

@@ -11,7 +11,7 @@ export default function CtaBand() {
           <div className="pointer-events-none absolute -bottom-24 right-24 h-52 w-52 rounded-full bg-[#c9a37c]/20 blur-3xl" />
           <div className="relative max-w-[640px]">
             <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-white/40">
-              CMA Cat. 1 · Licence 20200000258
+              CMA Cat. 1 · Licence 20200000248
             </p>
             <h2 className="mt-4 font-display text-[30px] font-extrabold leading-tight tracking-[-0.025em] sm:text-[42px]">
               Les marchés n'attendent pas. Vous non plus.

@@ -31,7 +31,7 @@ export const FAQS = [
   },
   {
     q: "Fintex Capital est-il régulé ?",
-    a: "Fintex Capital Financial Markets LLC est agréée par la CMA des Émirats arabes unis (catégorie 1, licence 20200000258). Metaloft Technologies Ltd détient une licence internationale de courtage et de chambre de compensation de l'Anjouan Offshore Finance Authority (licence L15955/MT).",
+    a: "Fintex Capital Financial Markets LLC est agréée par la CMA des Émirats arabes unis (catégorie 1, licence 20200000248). Metaloft Technologies Ltd détient une licence internationale de courtage et de chambre de compensation de l'Anjouan Offshore Finance Authority (licence L15955/MT).",
   },
   {
     q: "Mes fonds sont-ils ségrégués ?",

@@ -55,7 +55,7 @@ export function organizationJsonLd() {
         areaServed: "Worldwide",
         address: { "@type": "PostalAddress", addressLocality: "Limassol", addressCountry: "CY" },
         hasCredential: [
-          { "@type": "EducationalOccupationalCredential", credentialCategory: "Licence", name: "UAE Capital Market Authority (CMA), Category 1 broker, licence 20200000258" },
+          { "@type": "EducationalOccupationalCredential", credentialCategory: "Licence", name: "UAE Capital Market Authority (CMA), Category 1 broker, licence 20200000248" },
           {
             "@type": "EducationalOccupationalCredential",
             credentialCategory: "Licence",

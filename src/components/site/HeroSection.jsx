@@ -34,31 +34,24 @@ export default function HeroSection() {
   return (
     <section className="dark relative overflow-hidden bg-ui-bg">
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(120%_110%_at_12%_0%,#12203A_0%,#0A1220_42%,#050A12_100%)]" />
-      <motion.div
+      {/* Glows: CSS animations on opacity/transform only, run by the compositor, not by JavaScript. */}
+      <div
         aria-hidden="true"
-        className="pointer-events-none absolute -left-40 top-1/4 h-[420px] w-[420px] rounded-full bg-[#7F1020]/35 blur-[130px]"
-        animate={{ opacity: [0.45, 0.85, 0.45], scale: [1, 1.08, 1] }}
-        transition={{ duration: 9, repeat: Infinity, ease: "easeInOut" }}
+        className="fx-glow-a pointer-events-none absolute -left-40 top-1/4 h-[420px] w-[420px] rounded-full bg-[#7F1020]/35 blur-[130px]"
       />
-      <motion.div
+      <div
         aria-hidden="true"
-        className="pointer-events-none absolute right-0 top-0 h-[380px] w-[540px] rounded-full bg-[#0EA5E9]/12 blur-[120px]"
-        animate={{ opacity: [0.7, 1, 0.7] }}
-        transition={{ duration: 7, repeat: Infinity, ease: "easeInOut" }}
+        className="fx-glow-b pointer-events-none absolute right-0 top-0 h-[380px] w-[540px] rounded-full bg-[#0EA5E9]/12 blur-[120px]"
       />
       <div className="pointer-events-none absolute inset-0 opacity-[0.05] [background-image:radial-gradient(#7EA6FF_1px,transparent_1px)] [background-size:24px_24px]" />
 
       <div className="relative mx-auto grid max-w-[1240px] items-center gap-14 px-5 pb-16 pt-14 lg:grid-cols-[0.84fr_1.16fr] lg:gap-6 lg:px-8 lg:pb-24 lg:pt-20">
-        <motion.div variants={container} initial="hidden" animate="show" className="max-w-[478px]">
+        <motion.div variants={container} initial={false} animate="show" className="max-w-[478px]">
           <motion.span
             variants={item}
             className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#9FB3D1]"
           >
-            <motion.span
-              className="h-1.5 w-1.5 rounded-full bg-[#E5484D]"
-              animate={{ opacity: [1, 0.25, 1], scale: [1, 1.5, 1] }}
-              transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}
-            />
+            <span className="fx-live-dot h-1.5 w-1.5 rounded-full bg-[#E5484D]" />
             Cotations CFD en direct
           </motion.span>
 
@@ -124,12 +117,9 @@ export default function HeroSection() {
           transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
           className="relative lg:translate-x-[5%]"
         >
-          <motion.div
-            animate={{ y: [0, -11, 0] }}
-            transition={{ duration: 8, repeat: Infinity, ease: "easeInOut" }}
-          >
+          <div className="fx-float">
             <HeroMockup bid={quote.bid} ask={quote.ask} digits={heroInstrument.digits} symbol={heroSymbol} />
-          </motion.div>
+          </div>
         </motion.div>
       </div>
 

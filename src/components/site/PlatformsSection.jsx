@@ -1,8 +1,7 @@
-import { useState } from "react";
+import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRight, Globe, Monitor, Smartphone } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import ProChart from "@/components/terminal/ProChart";
 import { useLivePrices } from "@/hooks/useLivePrices";
 import { getInstrument } from "@/lib/instruments";
 import { LEVERAGE_LABEL, eurusdSpread } from "@/lib/tiers";
@@ -16,6 +15,38 @@ const SURFACES = [
 ];
 
 const SYMBOLS = ["XAU/USD", "EUR/USD", "BTC/USD"];
+const CHART_HEIGHT = "clamp(360px, 54vh, 540px)";
+// The chart library (~230 KB) is fetched only when this section comes near the screen.
+const ProChart = lazy(() => import("@/components/terminal/ProChart"));
+
+function DeferredChart({ instrument }) {
+  const ref = useRef(null);
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const node = ref.current;
+    if (!node || typeof IntersectionObserver === "undefined") return setVisible(true);
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        setVisible(true);
+        observer.disconnect();
+      }
+    }, { rootMargin: "400px 0px" });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+  const placeholder = <div style={{ height: CHART_HEIGHT }} className="animate-pulse bg-white/[0.02]" aria-hidden="true" />;
+  return (
+    <div ref={ref} style={{ minHeight: CHART_HEIGHT }}>
+      {visible ? (
+        <Suspense fallback={placeholder}>
+          <ProChart instrument={instrument} height={CHART_HEIGHT} forceTheme="dark" />
+        </Suspense>
+      ) : (
+        placeholder
+      )}
+    </div>
+  );
+}
 
 export default function PlatformsSection() {
   const prices = useLivePrices(SYMBOLS);
@@ -100,7 +131,7 @@ export default function PlatformsSection() {
                 ))}
               </div>
             </div>
-            <ProChart instrument={instrument} height="clamp(360px, 54vh, 540px)" forceTheme="dark" />
+            <DeferredChart instrument={instrument} />
           </div>
         </div>
       </div>

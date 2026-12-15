@@ -394,6 +394,8 @@ export default function ProChart({
         styles: chartStyles(chartType),
       });
       chartRef.current = chart;
+      // The library gives its canvas tabindex="1", which breaks the page's keyboard order.
+      hostRef.current.querySelectorAll('[tabindex="1"]').forEach((node) => node.setAttribute("tabindex", "0"));
       setReady(true);
     });
     const observer = new ResizeObserver(() => chartRef.current?.resize());

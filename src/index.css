@@ -1,3 +1,5 @@
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/manrope";
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -38,9 +40,9 @@
     --navy: 219 74% 15%;
     --cta: 356 74% 41%;
     --cta-foreground: 0 0% 100%;
-    --font-heading: "Manrope", ui-sans-serif, system-ui, sans-serif;
-    --font-body: "Inter", ui-sans-serif, system-ui, sans-serif;
-    --font-display: "Manrope", ui-sans-serif, system-ui, sans-serif;
+    --font-heading: "Manrope Variable", "Manrope", ui-sans-serif, system-ui, sans-serif;
+    --font-body: "Inter Variable", "Inter", ui-sans-serif, system-ui, sans-serif;
+    --font-display: "Manrope Variable", "Manrope", ui-sans-serif, system-ui, sans-serif;
     --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
     --sidebar-background: 0 0% 98%;
     --sidebar-foreground: 240 5.3% 26.1%;
@@ -188,3 +190,13 @@
     @apply text-[11px] font-semibold uppercase tracking-[0.22em] text-brand;
   }
 }
+/* Homepage hero: looping glows and live dot, compositor-only. */
+@keyframes fx-glow-a { 0%, 100% { opacity: 0.45; transform: scale(1); } 50% { opacity: 0.85; transform: scale(1.08); } }
+@keyframes fx-glow-b { 0%, 100% { opacity: 0.7; } 50% { opacity: 1; } }
+@keyframes fx-live-dot { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.25; transform: scale(1.5); } }
+.fx-glow-a { animation: fx-glow-a 9s ease-in-out infinite; will-change: opacity, transform; }
+.fx-glow-b { animation: fx-glow-b 7s ease-in-out infinite; will-change: opacity; }
+.fx-live-dot { animation: fx-live-dot 1.8s ease-in-out infinite; }
+@keyframes fx-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-11px); } }
+.fx-float { animation: fx-float 8s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .fx-glow-a, .fx-glow-b, .fx-live-dot, .fx-float { animation: none; } }

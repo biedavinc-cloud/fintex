@@ -3,6 +3,7 @@ import { toast } from "@/lib/toast";
 import { ArrowRight } from "lucide-react";
 import { saveClientProfile } from "@/lib/onboarding-fns";
 import { COUNTRIES, countryFromPhone } from "@/lib/countries";
+import { formatPhone, normalizePhone } from "@/lib/phone";
 import { PrimaryButton, SelectField, TextField } from "@/components/app/ui";
 
 const EMPLOYMENT = ["Salarié", "Indépendant", "Dirigeant", "Étudiant", "Retraité", "Sans emploi"];
@@ -20,7 +21,7 @@ export default function ProfileStep({ state, onSaved }) {
     city: profile.city || "",
     address: profile.address || "",
     postal_code: profile.postal_code || "",
-    phone: profile.phone || state.user?.phone || "",
+    phone: formatPhone(profile.phone || state.user?.phone || ""),
     occupation: profile.occupation || "",
     employment_status: profile.employment_status || EMPLOYMENT[0],
     annual_income: profile.annual_income || INCOME[1],
@@ -29,6 +30,14 @@ export default function ProfileStep({ state, onSaved }) {
   });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [phoneError, setPhoneError] = useState("");
+  // On leaving the field the number is rewritten in international form, or flagged.
+  const checkPhone = () => {
+    if (!form.phone.trim()) return setPhoneError("");
+    const result = normalizePhone(form.phone, form.country);
+    setPhoneError(result.ok ? "" : result.message);
+    if (result.ok) setForm((prev) => ({ ...prev, phone: result.display }));
+  };
 
   const set = (key) => (event) => setForm((prev) => ({ ...prev, [key]: event.target.value }));
 
@@ -79,7 +88,7 @@ export default function ProfileStep({ state, onSaved }) {
             <option key={country} value={country}>{country}</option>
           ))}
         </SelectField>
-        <TextField label="Téléphone" value={form.phone} onChange={set("phone")} placeholder="+971 50 000 0000" required />
+        <TextField label="Téléphone (format international)" type="tel" autoComplete="tel" value={form.phone} onChange={set("phone")} onBlur={checkPhone} error={phoneError} hint="Indicatif pays inclus, ex. +971 50 123 4567." placeholder="+971 50 123 4567" required />
         <TextField label="Ville" value={form.city} onChange={set("city")} placeholder="Dubai" />
         <TextField label="Adresse" value={form.address} onChange={set("address")} placeholder="Rue, immeuble, appartement" className="sm:col-span-2" />
         <TextField label="Code postal" value={form.postal_code} onChange={set("postal_code")} placeholder="00000" />

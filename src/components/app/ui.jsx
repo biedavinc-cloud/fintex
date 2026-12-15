@@ -1,11 +1,12 @@
 const BASE = "w-full border border-ui-line bg-ui-inset px-3 py-2 text-[12px] text-ui-strong placeholder:text-ui-subtle focus:border-[#10B981]/60 focus:outline-none";
 
-export function TextField({ label, hint, className = "", ...props }) {
+export function TextField({ label, hint, error, className = "", ...props }) {
   return (
     <label className="block">
       {label && <span className="mb-1 block text-[10px] font-semibold uppercase tracking-[0.14em] text-ui-subtle">{label}</span>}
-      <input {...props} className={`${BASE} ${className}`} />
-      {hint && <span className="mt-1 block text-[10px] text-ui-subtle">{hint}</span>}
+      <input {...props} aria-invalid={error ? true : undefined} className={`${BASE} ${error ? "!border-[#EF4444]" : ""} ${className}`} />
+      {error && <span className="mt-1 block text-[10px] text-[#EF4444]">{error}</span>}
+      {!error && hint && <span className="mt-1 block text-[10px] text-ui-subtle">{hint}</span>}
     </label>
   );
 }

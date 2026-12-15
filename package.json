@@ -60,6 +60,7 @@
     "input-otp": "^1.4.2",
     "jspdf": "^4.2.1",
     "klinecharts": "^10.1.1",
+    "libphonenumber-js": "^1.13.18",
     "lodash": "^4.17.21",
     "lucide-react": "^0.475.0",
     "moment": "^2.31.0",

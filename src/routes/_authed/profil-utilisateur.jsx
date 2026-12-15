@@ -12,7 +12,8 @@ import { formatDate } from "@/lib/format";
 import AppShell from "@/components/app/AppShell";
 import PageHeader from "@/components/app/PageHeader";
 import Panel from "@/components/app/Panel";
-import { Badge, PrimaryButton, SelectField, TextField } from "@/components/app/ui";
+import { Badge, PrimaryButton, SelectField, TextField } from "@/components/app/ui";import { formatPhone, normalizePhone } from "@/lib/phone";
+
 
 export const Route = createFileRoute("/_authed/profil-utilisateur")({
   head: () => ({ meta: [{ title: t("Profil · Fintex Capital") }] }),
@@ -34,16 +35,28 @@ function ProfilePage() {
   const { state: onboarding } = useOnboarding();
   const [form, setForm] = useState({ phone: "", country: COUNTRIES[0] });
   const [busy, setBusy] = useState(false);
+  const [phoneError, setPhoneError] = useState("");
+  const checkPhone = () => {
+    if (!form.phone.trim()) return setPhoneError("");
+    const result = normalizePhone(form.phone, form.country);
+    setPhoneError(result.ok ? "" : result.message);
+    if (result.ok) setForm((prev) => ({ ...prev, phone: result.display }));
+  };
 
   useEffect(() => {
     if (!user) return;
     setForm({
-      phone: pref(user, "phone", onboarding?.profile?.phone ?? ""),
+      phone: formatPhone(pref(user, "phone", onboarding?.profile?.phone ?? "")),
       country: pref(user, "country", onboarding?.profile?.country ?? COUNTRIES[0]),
     });
   }, [user, onboarding?.profile?.phone, onboarding?.profile?.country]);
 
   const save = async () => {
+    const phone = normalizePhone(form.phone, form.country);
+    if (!phone.ok) {
+      setPhoneError(phone.message);
+      return;
+    }
     setBusy(true);
     try {
       await db.auth.updateMe({ phone: form.phone, country: form.country });
@@ -81,8 +94,12 @@ function ProfilePage() {
               <TextField
                 label="Téléphone"
                 value={form.phone}
+                type="tel"
+                autoComplete="tel"
                 onChange={(event) => setForm({ ...form, phone: event.target.value })}
-                placeholder="+971 50 000 0000"
+                onBlur={checkPhone}
+                error={phoneError}
+                placeholder="+971 50 123 4567"
               />
               <SelectField
                 label="Pays de résidence"

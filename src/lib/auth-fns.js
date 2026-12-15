@@ -20,6 +20,8 @@ import { hashPassword, sha256, verifyPassword } from "@/lib/crypto.server";
 import { audit, query, queryOne } from "@/lib/db.server";
 import { appUrl, emailEnabled, sendEmail } from "@/lib/email.server";
 import { toUser } from "@/lib/entities.server";
+import { normalizePhone } from "@/lib/phone";
+
 
 const EMAIL = z.string().trim().toLowerCase().email().max(160);
 const PASSWORD = z
@@ -115,6 +117,9 @@ export const register = createServerFn({ method: "POST" })
     })
   )
   .handler(async ({ data }) => {
+    const phone = normalizePhone(data.phone, data.country);
+    if (!phone.ok) throw fail(phone.message, 400);
+    data = { ...data, phone: phone.e164 };
     await human(data.turnstile, "signup");
     const ipKey = `register:${clientIp()}`;
     if (await tooManyAttempts(ipKey, 10, 60)) throw fail("Trop de tentatives. Réessayez dans une heure.", 429);
@@ -358,6 +363,11 @@ export const updateMe = createServerFn({ method: "POST" })
       .strict()
   )
   .handler(async ({ data, context }) => {
+    if (data.phone !== undefined) {
+      const phone = normalizePhone(data.phone, data.country ?? context.user.country);
+      if (!phone.ok) throw fail(phone.message, 400);
+      data = { ...data, phone: phone.e164 };
+    }
     const user = await context.getDb().asServiceRole.entities.User.update(context.user.id, data);
     return publicUser(user);
   });

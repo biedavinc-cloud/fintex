@@ -9,7 +9,8 @@ import { formatMoney } from "@/lib/instruments";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { Badge, DangerButton, GhostButton, PrimaryButton, SelectField, TextField } from "@/components/app/ui";
 import KycReviewList from "@/components/admin/KycReviewList";
-import PaymentReviewList from "@/components/admin/PaymentReviewList";
+import PaymentReviewList from "@/components/admin/PaymentReviewList";import { formatPhone } from "@/lib/phone";
+
 
 export const Route = createFileRoute("/_authed/admin/clients/$clientId")({
   head: () => ({ meta: [{ title: t("Dossier client · Back-office Fintex") }] }),
@@ -146,7 +147,7 @@ function ClientDetail() {
           <div className="mt-2 grid grid-cols-2 gap-x-4">
             <Field label="Pays" value={profile?.country} />
             <Field label="Nationalité" value={profile?.nationality} />
-            <Field label="Téléphone" value={profile?.phone} />
+            <Field label="Téléphone" value={profile?.phone ? formatPhone(profile.phone) : profile?.phone} />
             <Field label="Naissance" value={profile?.date_of_birth} />
             <Field label="Ville" value={profile?.city} />
             <Field label="Code postal" value={profile?.postal_code} />

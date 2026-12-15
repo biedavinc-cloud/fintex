@@ -6,6 +6,8 @@ import { dispatchCrmEvent, getPlatformSettings } from "@/lib/crm.server";
 import { notifyUser } from "@/lib/notify.server";
 import { MIN_DEPOSIT, effectiveMinDeposit, MIN_WITHDRAWAL } from "@/lib/psp";
 import { QUESTIONS, riskToleranceFor, scoreAnswers } from "@/lib/questionnaire";
+import { normalizePhone } from "@/lib/phone";
+
 
 const asList = (result) => (Array.isArray(result) ? result : result?.items ?? []);
 
@@ -67,6 +69,9 @@ export const saveClientProfile = createServerFn({ method: "POST" })
     })
   )
   .handler(async ({ data, context }) => {
+    const phone = normalizePhone(data.phone, data.country);
+    if (!phone.ok) throw new Error(phone.message);
+    data = { ...data, phone: phone.e164 };
     const db = context.getDb();
     const profile = await getProfile(db, context.user.id, { create: true });
     const wasComplete = Boolean(profile.full_name && profile.country && profile.phone && profile.date_of_birth);

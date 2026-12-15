@@ -9,7 +9,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { register } from "@/lib/auth-fns";
 import { safeReturnTo } from "@/lib/authReturnTo";
-import { COUNTRIES } from "@/lib/countries";
+import { COUNTRIES } from "@/lib/countries";import { normalizePhone } from "@/lib/phone";
+
 
 /**
  * The /register page. When transactional email is configured the account is confirmed with a 6-digit code
@@ -40,6 +41,13 @@ export function RegisterPage() {
   const [fullName, setFullName] = useState("");
   const [country, setCountry] = useState(COUNTRIES[0]);
   const [phone, setPhone] = useState("");
+  const [phoneError, setPhoneError] = useState("");
+  const checkPhone = () => {
+    if (!phone.trim()) return setPhoneError("");
+    const result = normalizePhone(phone, country);
+    setPhoneError(result.ok ? "" : result.message);
+    if (result.ok) setPhone(result.display);
+  };
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -54,6 +62,11 @@ export function RegisterPage() {
   async function submit(e) {
     e.preventDefault();
     setError("");
+    const normalized = normalizePhone(phone, country);
+    if (!normalized.ok) {
+      setPhoneError(normalized.message);
+      return;
+    }
     if (password !== confirm) {
       setError("Les mots de passe ne correspondent pas.");
       return;
@@ -125,7 +138,8 @@ export function RegisterPage() {
           </div>
           <div className="space-y-2">
             <Label htmlFor="register-phone">Téléphone</Label>
-            <Input id="register-phone" type="tel" autoComplete="tel" placeholder="+971 50 000 0000" value={phone} onChange={(e) => setPhone(e.target.value)} className="h-12" disabled={busy} required />
+            <Input id="register-phone" type="tel" autoComplete="tel" placeholder="+971 50 123 4567" value={phone} onChange={(e) => setPhone(e.target.value)} onBlur={checkPhone} aria-invalid={phoneError ? true : undefined} aria-describedby="register-phone-help" className={`h-12 ${phoneError ? "border-destructive" : ""}`} disabled={busy} required />
+            <p id="register-phone-help" className={`text-xs ${phoneError ? "text-destructive" : "text-muted-foreground"}`}>{phoneError || "Format international, indicatif pays inclus."}</p>
           </div>
         </div>
         <div className="space-y-2">

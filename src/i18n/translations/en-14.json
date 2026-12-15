@@ -32,5 +32,11 @@
  "Suppression impossible": "Could not delete",
  "Suppression…": "Deleting…",
  "Seul un super administrateur peut supprimer une connexion CRM.": "Only a super administrator can delete a CRM connection.",
- "Supprimer": "Delete"
+ "Supprimer": "Delete",
+ "Numéro de téléphone invalide : indiquez-le au format international, par exemple +971 50 123 4567.": "Invalid phone number: enter it in international format, e.g. +971 50 123 4567.",
+ "Numéro de téléphone invalide : indiquez-le au format international, par exemple +971 50 123 4567. Ajoutez l'indicatif du pays (+…).": "Invalid phone number: enter it in international format, e.g. +971 50 123 4567. Add the country code (+…).",
+ "Indiquez votre numéro de téléphone.": "Enter your phone number.",
+ "Téléphone (format international)": "Phone (international format)",
+ "Indicatif pays inclus, ex. +971 50 123 4567.": "Country code included, e.g. +971 50 123 4567.",
+ "Format international, indicatif pays inclus.": "International format, country code included."
 }
